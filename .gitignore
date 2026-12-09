@@ -16,3 +16,10 @@
 local.properties
 .env
 debug.keystore
+
+# Added 2026-12-09
+.idea/
+*.apk
+*.aab
+*.jks
+*.keystore
