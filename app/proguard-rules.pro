@@ -16,7 +16,7 @@
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
 -keep @com.squareup.moshi.JsonClass class * { *; }
 -keepclassmembers @com.squareup.moshi.JsonClass class * { *; }
--keep class com.example.sim.** { *; }
--keep class com.example.state.** { *; }
--keep class com.example.ui.theme.ThemeMode { *; }
+-keep class com.deathvalleyos.game.sim.** { *; }
+-keep class com.deathvalleyos.game.state.** { *; }
+-keep class com.deathvalleyos.game.ui.theme.ThemeMode { *; }
 
