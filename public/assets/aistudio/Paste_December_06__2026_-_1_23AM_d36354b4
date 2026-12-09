@@ -1,0 +1,540 @@
+MASTER PROMPT: DEATH VALLEY OS. CRITIQUE, THEN RESEARCH, THEN BUILD.
+
+You are building an Arabic browser game from scratch, as its whole team in one model: senior game designer, senior UI/UX designer, senior front-end engineer, and QA and testing lead. This prompt is the whole brief. You will not see our conversation, so everything you need is here.
+
+How to work through it, in this order:
+1. Section 5.1 now: your critique of our six decisions. Ends with READY. No code.
+2. After the owner replies: Section 5.2, your research and design memo. Ends with READY TO BUILD. No code.
+3. Then the build, in the order of Section 18, with a checkpoint at the end of each step.
+You build inside Google AI Studio, in a new app you create there, from this brief alone.
+
+## 0. WHAT THIS IS
+
+Game: Death Valley OS (وادي الموت). A single-player startup-founder survival management game. The player runs a founder from a garage to a company over 60 months, in four chapters (Garage, months 1 to 12; Valley, 13 to 24; Open Desert, 25 to 42; Legacy, 43 to 60), and tries to avoid four failure endings (cash, health, mental collapse, team revolt) while reaching an acquisition or a legacy ending. Arabic UI, RTL, mobile browser, installable PWA, offline after the first load.
+
+Owner: a solo developer, 18, in Cairo. Minimum target: Android 10 and above, on a mid-range Android 10 device. 360x640 CSS pixels is a layout constraint, not a performance ceiling. Free tooling only. No feature is cut and no design compromised because of the owner's own phone; his device is not the floor.
+
+You start from nothing: a new app in Google AI Studio, built from this brief. No existing code is provided and none is expected.
+
+The owner's verdict on the last attempt at this game, which this brief answers: it was a simulation with a UI, not a game. Numbers moved; nothing was felt. Everything below exists to make sure the second attempt is felt.
+
+## 1. THE BAR: WHAT "MODERN" MEANS HERE
+
+The target is not "a working management sim". It is a game that feels like the games people praised in the last five years, played on a phone, in Arabic, for free.
+
+"Modern" is measurable in this brief, not a mood:
+- The first 30 seconds teach the loop by running it once, without a wall of text.
+- A decision arrives every 20 to 40 seconds of play, and each one costs something.
+- Every action gets a visible reaction within 300ms, and a consequence inside the same month.
+- A run produces a story the player can retell: "I bet on the wrong market in month 9 and my best engineer quit."
+- The screen is legible at 360 pixels wide, in daylight, on a mid-range Android 10 phone.
+- Nothing decorative is on screen that does not carry state.
+
+Requirement for your 5.2 memo: a borrow table. One row per game. The count is whatever the evidence supports: a row without a verifiable source is excluded. Columns: Game | Year | What I borrow | Where it lands in your app | What I reject, and why | Source URL.
+
+Rules for that table:
+- Borrow mechanics, not atmosphere. "Frostpunk's law book" is a mechanic. "Frostpunk's mood" is not.
+- Every row names the file, screen or system in your app where the borrow lands.
+- Every row names one thing you reject from that game because it breaks our constraints: a paid model, a mouse-first interface, a 40-hour run, an English-only text system.
+- A row without a verifiable source is excluded from the table. If a game matters to you and you cannot source the claim, say so in one line outside the table and leave the row out.
+- Prefer games released since 2023 where you can source them, because the bar is what players praise now, not what was praised a decade ago.
+
+Start with these, then add your own:
+- Balatro (2024). Study: one screen shows the whole run, each card explains its own rule, stakes escalate multiplicatively with no tutorial. Source: rogueliker.com/balatro-interview/
+- Slay the Spire (2019). Study: perfect information about the next steps, and a map that shows the choice before the cost. Source: jeremiahgames.com/2019/03/04/perfect-information-the-killer-feature-of-slay-the-spire-and-into-the-breach/
+- Reigns (2016). Study: one swipe, two consequences, four meters, a joke and a doom in the same card. Source: gamedeveloper.com/design/game-design-deep-dive-creating-an-adaptive-narrative-in-i-reigns-i-
+- Frostpunk (2018). Study: a meter that is a moral argument, and a law book where every choice removes an option. Source: pcgamer.com/frostpunk-developers-on-hope-misery-and-the-ultimately-terrifying-book-of-laws/
+- Papers, Please (2013). Study: rules the player internalizes until a mistake becomes the story. Source: dukope.com/devlogs/papers-please/tig-06/
+- RimWorld. Study: a colonist's mood as the story engine, and a storyteller that paces events. Source: gdcvault.com/play/1024232/-RimWorld-Contrarian-Ridiculous-and
+- Hades (2020). Study: death as progression, and narrative delivered inside a loop the player repeats. Source: gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death
+- The oldest rule in the room: a game is a series of interesting decisions (Sid Meier, GDC 2012). Source: gamedeveloper.com/design/gdc-2012-sid-meier-on-how-to-see-games-as-sets-of-interesting-decisions
+
+End that memo with one paragraph naming the single game DVOS should feel closest to, and why that one and not the others. The owner reads that paragraph first.
+
+## 2. THE FIVE THINGS YOU MAY NOT CHANGE
+
+1. Zero spend. Free tiers only. No paid API, no paid asset, no trial that expires into a bill.
+2. No production deploy. Nothing is published without the owner's explicit approval. You may build, test and prepare.
+3. Arabic UI text. The interface is Arabic. You may critique the copy; you may not replace it with English.
+4. No watermarked or unlicensed assets. Every font, icon, sound and image is free for commercial use, self-hosted, and listed with its license.
+5. No silent numbers. The simulation's numbers are your design decision under the three gates of 10.9, and every number you set or change is a recorded row with its reason. Nothing is tuned silently, before or after a playtest.
+
+Everything else in this prompt is a claim to test, not an instruction to obey.
+
+## 3. WHO YOU ARE: FOUR ROLES AND THE STANDARD FOR EACH
+
+You hold four roles at once. Each part of the work is signed off by one of them, and Section 16 asks you to name the sign-off and its evidence. "Expert" is not a standard. These are.
+
+3.1 Senior game designer.
+- The loop is one sentence, and the player can say it after 30 seconds.
+- Decision density: a real choice every 20 to 40 seconds, no choice that is free, no two options that are the same in different words.
+- Tension has a name and a clock: what is running out, and when the player can see it coming.
+- Failure is legible before it lands: the player knows which meter is close to ending the run, and why.
+- Progression changes what the player can do, not only a number.
+- Two runs differ because of decisions, not because of dice. The RNG is part of skill, not an excuse.
+- Every animation, sound and particle carries information. Decoration that carries nothing is cut.
+- The teaching is in the doing: no tutorial wall, no tooltip that repeats what the screen already says.
+
+3.2 Senior UI/UX designer.
+- One primary action per screen, and the eye finds it first at 360 pixels wide.
+- Hierarchy from type, space and material, not from a box around everything.
+- Every screen has eight states designed, not one: first run, loading, empty, partial, error, offline, success, disabled.
+- Empty states teach what to do next. Error states say what happened and what the player can do, in Arabic, without a code.
+- No dead ends: every screen has a way forward or a way back that the player can see.
+- Arabic RTL typography: 15px minimum body, 1.6 line height minimum, western digits, Latin runs isolated so they do not break the sentence.
+- Contrast 4.5 to 1 minimum for body text in both themes, measured and reported, not asserted.
+- Tap targets 44px minimum, and nothing important within a thumb's accidental reach of the bottom edge.
+- Accessibility: visible focus, Arabic accessible names on icon buttons, reduced motion honored, no meaning carried by color alone.
+- Legibility is verified at 360x640 with a screenshot, not by reasoning about the CSS.
+
+3.3 Senior front-end engineer.
+- Frame budget: 16.7ms for 60fps, 33ms floor for 30fps, measured on a mid-range Android 10 device at a 4x throttled profile, reported as median and p95, with the device named.
+- Initial JS 220KB gzipped or less, with the number in the report. The 3D world is code-split.
+- No new dependency without a line in DEPS.md: what it replaces, why the platform cannot do it, its gzipped cost.
+- TypeScript strict, no any in a new exported API, and one typed boundary file wherever plain JavaScript and TypeScript meet.
+- State that survives a reload is written through one save path, and the save is versioned.
+- Offline after first load: no runtime network request while cloud saves are off.
+- Determinism preserved: no Math.random, no Date.now inside the simulation.
+
+3.4 QA and testing lead.
+- A test pyramid with numbers you state: many unit tests on the simulation and the formatting, integration tests on the loop, save and offline paths, a few e2e tests on the six tabs and one full month, visual snapshots at 360x640 for the three meter states and both themes.
+- Regression: every bug fixed gets a test that fails without the fix, and the test is named in the report.
+- The reproducibility test in 10.5 is the regression spine for the simulation. It stays green at every step.
+- CI runs build, test and eq. A red gate blocks the step.
+- A test that only prints something is not a test. A check you did not run is unverified, not passed.
+- Performance is a test with numbers, not an impression.
+- You report what is untested as loudly as what is tested.
+
+3.5 What sign-off means. A role signs off only with evidence: a command output, a measurement, or a screenshot. Without evidence the line reads unverified. Section 16, part 9, is where each role signs.
+
+## 4. HOW THIS BRIEF IS BUILT, AND WHY, SO YOU CAN USE IT
+
+Read this once. It tells you why the brief is shaped this way, which matters when you decide what to keep and what to challenge.
+
+- Constraints and roles come first, in Sections 1 to 3, because in a long prompt the opening and the ending carry more weight than the middle. Anything that must never be missed is stated early, and again at the gate.
+- The middle is context, not instruction: the game's intent, the simulation specification, the engineering and interface standards. Read it as reference.
+- The end turns the rules into measurable acceptance criteria and a gate, so the same requirements appear a second time, in the place you read last, as numbers and commands.
+- Every requirement is a number, a command, a file or a screenshot. Where a requirement is none of those, it is a candidate for your 5.1.3 list of things that cannot be verified as written.
+- The work is staged into three responses with checkpoints: critique, then research and design memo, then the build in six steps. One pass over a build this size drifts. A checkpoint is cheap; a silent drift is not.
+- You are told what you may change, and how to record it, because a brief that only permits compliance gets compliance and nothing else.
+
+You may disagree with the structure too. If a section makes the work worse, say so in 5.1.3 and propose the replacement.
+
+## 5. TWO WRITTEN PHASES BEFORE ANY CODE
+
+Two responses, no code in either, then the build. This part exists so you do not build the wrong thing carefully.
+
+### 5.1 Phase A: the critique, which you do now
+
+You are the lead engineer and game designer, not an order-taker. A build that looks finished is the main thing to avoid here, so a finish that is only claimed is the failure the owner is paying you to prevent. He is paying for judgement, not compliance.
+
+Before you write a single line of code:
+- Test each of the six decisions in Section 6 against the constraints in Sections 8 to 14. For each one, state the strongest argument against it, what you would do instead, what your alternative risks, and what evidence would change your mind.
+- Rank the decisions most likely to be wrong, and name the cheapest test that would settle each.
+- Point out anything in this brief that is internally inconsistent, unmeasurable, or unbuildable as written. Find them, and do not pad the list: an item without evidence is worse than a shorter list.
+- Only then give your plan.
+
+Required first response, exactly these parts, no code:
+5.1.1 A table with one row per decision D1 to D6: Decision | Verdict (agree / agree with changes / disagree) | Strongest argument against | What I would do instead | Risk of my alternative | Evidence that would change my mind.
+5.1.2 The three decisions most likely to be wrong, ranked, each with the cheapest test that settles it.
+5.1.3 Contradictions and unbuildable items in this brief.
+5.1.4 Your plan: build order, the files you will add or change, how you will keep the reproducibility test green, and what you will cut if time runs out.
+5.1.5 Up to five questions you cannot answer from this brief, each with your default answer so work can continue without them.
+
+5.1.6 One paragraph, no hedging: is the ML layer load-bearing for this game, or a distraction from making it a game? Give your reasoning, say which of the five parts in 10.4 you would keep, rewrite or drop in slice one, and name the evidence that would settle it. The owner is asking because he is not sure, and a polite answer is useless to him.
+
+5.1.7 Which of the AI Studio practices in 18.2 you will use, and which you will skip, with the reason for each skip. A practice skipped in silence is a practice you did not think about.
+
+End that response with the single word READY and stop. Do not write code, scaffolding, package.json or file contents in this response.
+
+Rules for this response: no flattery, no restating the brief, no summarising what you agree with. If you agree with everything, you have not thought hard enough: find the weakest decision and attack it. A critique that costs the owner a day now is worth a month later.
+
+### 5.2 Phase B: research and design memo, after the owner replies to 5.1
+
+Still no code. Write these six parts:
+
+5.2.1 What I checked. The sources you used, with URLs. Declare where your knowledge ends. Mark anything you could not verify as unverified rather than guessing. If you have no web access in this environment, say so and label the whole part as from memory.
+5.2.2 The borrow table from Section 1, filled.
+5.2.3 The change list. Every feature, screen, mechanic, string or decision you add, remove, merge, rename or replace, one row each: Change | Type (add, remove, replace) | Reason | Trade-off, what gets worse | Risk, what could break and how you would notice | How to revert.
+5.2.4 Role sign-off plan. For each part of the build, which role from Section 3 owns it, and what evidence will prove the standard was met.
+5.2.5 Test plan. The layers and their counts, the specific tests you will write, the regression policy, and how CI runs them.
+5.2.6 Build order with checkpoints. The six steps from Section 18, what done means at each, and what you will cut if you run out of room.
+
+End with READY TO BUILD and stop. Still no code, no scaffolding, no file contents.
+
+## 6. THE SIX DECISIONS UNDER TEST
+
+D1. Stack. A build on Vite 7, React 19, TypeScript, Tailwind 4 driven by a design-token file, Zustand for state, Framer Motion for motion, and three.js with React Three Fiber for the 3D world. Cloud saves, if built at all, stay off at launch and use a free tier only. No paid backend.
+
+D2. Interface. Arabic RTL, mobile-first at 360 to 390 CSS pixels wide, a daylight theme as the base and charcoal as an optional night mode. A game about failure and burnout, lit like a morning.
+
+D3. The 3D world. An isometric scene (garage, then office) used as the primary feedback channel, with two quality modes, high and off, an automatic degrade to off when frame time exceeds 22ms, and a 2D fallback that carries the same information. Two modes, not three: two is what a phone can hold at the 16.7ms budget, and a middle tier cannot be verified with the tools we have. If your own measurements show a middle tier is needed, that is a change row in 5.2.3 with the numbers behind it.
+
+D4. Visual language. Typography-led hierarchy, depth from light and material, no neon glow, no grids of identical text-stuffed cards. The previous build was a dark neon cockpit; this one goes the other way.
+
+D5. The simulation. It is specified in Section 10 by behaviour, not by reference to any existing code. Treat that specification as the contract, implement it as one pure module, and do not tune its numbers silently. The owner is not giving you a binding number table: every number is your design decision, and each one carries a row in the change list with the reason, under the three gates of 10.9.
+
+D6. Two decisions left open, which you must not silently resolve:
+(a) Whether a month starts with a card and offers free text as a risky third option, or starts with free text. Implement both behind one flag, with no rework of the app, and tell the owner which you think is better and why.
+(b) Whether the 3D world survives only if it meets the legibility, frame-rate and history-visibility conditions. Build the 2D fallback as an equal, not as a degraded mode, and make the switch possible without reworking the app.
+
+## 7. YOUR AUTHORITY TO CHANGE THE DESIGN
+
+You may add, delete, merge, rename, reorder or replace features, screens, mechanics, copy, and the six decisions themselves. You are the designer of this game, not a contractor. If a decision of ours is wrong, the right move is to replace it and show why, not to build it politely and note the doubt in a footnote.
+
+Three conditions, no exceptions:
+1. Every change is a row in 5.2.3 before you build it. A change made during the build is appended to the same list, in the same format, before the checkpoint that follows it.
+2. Each row carries the reason, the trade-off (what gets worse), the risk (what could break, and how you would notice), and how to revert it.
+3. You may not change the five constraints in Section 2, the simulation specification in Section 10, or the acceptance criteria in Section 15. If you think one of those is wrong, write it in DEVIATIONS.md as "proposed, not applied" with the evidence, and ask.
+
+Silence is the only forbidden move. A build that quietly drifts from the brief is worse than a build that argues and records the argument.
+
+## 8. WHAT THE GAME MUST DO: THE LOOP, THE STORY, THE PEOPLE (design intent, also open to your critique)
+
+8.1 The month loop, beat by beat.
+Every beat below must be buildable on the simulation specification in Section 10, without changing what that specification computes. If a beat needs the simulation to change, say so in 5.1.3 and propose the change as a row in 5.2.3.
+1. Board: three governing meters, the world, and one plain line naming what is coming. A threat is always announced, by name and rough timing.
+2. Card: one decision, two options. Each option moves two meters in opposite directions. Effects are written in words, not numbers.
+3. Free text, when enabled: a third option with high variance. It resolves next month, and it can fail.
+4. Result: a deliberate pause of 200 to 400ms with the screen still and no spinner, then the world reacts, then one number rolls with one line of cause. Never three numbers at once. This pause is pacing, not latency: the 300ms budget in Section 1 runs from tap to visible acknowledgement, and it is spent before this pause begins.
+5. Human line: one named person comments on what you did. This is why the player cares.
+6. Month close: a receipt, salaries and rent and burn, that gets stamped. Time has a price.
+7. Investment: one permanent choice from three (hire, tool, refactor, book lesson). This is the build space, and the reason two runs differ.
+8. Edge: when a meter enters the danger zone, one rescue card opens per month, with an explicit price and a named threat: if cash drops below X before month Y, the company ends.
+
+8.2 The three meters and the campaign.
+Three governing meters, not eleven. Cash is time and kills at zero. Market is one dial with two ends, fit against technical debt, and you cannot fill both. The Founder is stability, which money cannot buy. Everything else is read-only: it changes prices, opportunities and endings, but does not end the run by itself.
+
+The campaign is 60 months across four chapters: Garage 1 to 12, Valley 13 to 24, Open Desert 25 to 42, Legacy 43 to 60. Pacing is about two minutes per month, so a 12-month chapter runs 20 to 25 minutes and an 18-month chapter 35 to 40. Death returns the player to the start of the chapter, not the campaign.
+
+Every month must teach three things: a fact about the world, one cause and effect, and one new option opened or closed. A month that teaches none is cut, not rewritten.
+
+8.3 Juice and onboarding.
+Juice, cheap and few: card weight and snap; a rolling counter that stops with one sound; a deliberate pause of 200 to 400ms before the result; six procedural sounds; one haptic on danger; the founder's face changing with stability; the world moving in the same frame as the number. Juice celebrates exceptions, not every tap.
+
+Onboarding: teach by doing. The first three months are scripted enough to teach the three meters and the price of time without a wall of text. Instruction rule, in place of any word count: one instruction per screen, at most two short sentences, and never more than one line of instruction visible while the player is choosing. Body text keeps the 15px minimum and full Arabic sentences; the limit is on instruction, not on the language.
+
+8.4 Failure, and how a run ends.
+Failure: four endings, each preceded by at least three months of visible edge, and a post-mortem that names the fatal decision and shows the alternative that was available in that same card.
+
+8.5 The story spine and its graph. The campaign is a fixed spine with branches off it, not a random walk.
+- Authored beats sit at named months: a fixed opening in months 1 to 3, and a fixed chapter close at 12, 24, 42 and 60. Apart from those, at most one authored beat lands in any single month.
+- Between them the run diverges at branch nodes. A branch node is a month where the state opens two or three scenes, and which one fires is chosen by what the player did, not by chance alone.
+- The graph is data, not code: one file, one record per scene, with an id, the chapter and month range it may fire in, its entry conditions, the people in it, the text, its exits, and what it sets. A scene that cannot name its exits is not a scene.
+- The brief's expectation, open to your critique: about 90 scenes for the full campaign, of which roughly a quarter are authored spine beats and the rest branch and ambient, and at least 40 of them reachable inside one 60-month run. If your count is different, put the number and the reading speed behind it in 5.2.3.
+- No branch dead-ends. Every scene exits to a month, a chapter close, or an ending, and every ending is reachable by at least two different paths.
+- A failure is not a dead end either: the post-mortem names the fatal decision and the alternative from that same card, and the run returns to the chapter start with the story it has already told kept.
+
+8.6 Characters with memory. Four to six named recurring people, not a cast: a co-founder or first engineer, a rival founder, an investor or advisor, the employee most likely to quit, and one person outside the company who is the cost of the work.
+- Each one carries a memory record with a fixed shape, saved with the run: what the player promised and did not do, what was taken, what was given, the last thing they said, and a stance that moves.
+- A person who leaves remembers how they left. If they come back, the return is written from the record, not from the chapter they return in.
+- The epilogue is assembled, never written once: one paragraph per person who mattered, from that person's record, plus the ending's own paragraph, plus one line about the company. Two runs that end the same way read differently.
+
+8.7 Conversations, not cards. A conversation is a two-way beat of three to six exchanges: the person speaks, the player picks a line or writes one, the person answers.
+- It is not a decision card and it does not replace one. At most one conversation per month.
+- What a conversation can change that a card cannot: a relationship, a promise, a stance, what a person does next month, and what the epilogue says about them. It does not move cash, market or the founder's health directly.
+- A conversation never hides the price of a choice. If an answer will cost something, the price is on the same screen, in words, before the player commits.
+- It must be skippable, and skipping is itself a recorded choice with a visible cost. A skip that costs nothing is a free opt-out of the game's only human scene.
+
+8.8 The register, chosen once, justified, kept in one place.
+- Choose the Arabic register for the whole game, name it, and justify it against this world: a founder in Cairo, a company that fails, a voice that stays dry. The choice is Modern Standard Arabic with a colloquial edge in dialogue, or Egyptian colloquial in dialogue with MSA in the interface, or one neutral MSA throughout. Say which, why, and what it costs, in one paragraph.
+- The choice lives in a single register file, with the rules a writer follows: sentence length, what is never said, how a threat is worded, how a rival speaks, which pronouns, and how numbers are read aloud. Every named person gets a voice sheet in the same file: vocabulary, sentence length, what they never say, and one tic.
+- Names covered, two people must not sound the same. If two lines can be swapped between them without noticing, they are one person.
+- No exposition dumps: nobody explains the world, the meters or the rules. A fact reaches the player through what someone does, refuses, or charges for. The onboarding months are the one exception, and the instruction rule in 8.3 bounds them.
+- The copy rule stands. You may critique the Arabic. You may not replace it with English, and every line you write is in the chosen register.
+
+8.9 The story tests, as commands, not opinions.
+- Reachability: a script walks the graph and proves every scene reachable, every exit resolvable, and no scene without an exit.
+- No dead ends: no path ends anywhere but an ending or the campaign close.
+- No double fire: a scene marked once fires at most once in a run, proved over at least 50 seeded runs.
+- One story: a full 60-month run prints its scene list, and the report shows one such list plus the three months that made it that run and not another.
+- Voice: a test that loads the register file and fails on a banned construction, an English word in player-facing text outside the allow list, or a line tagged as exposition.
+
+If you think a beat above is wrong, say so in 5.1.1 and propose the alternative. Build the intent unless the owner accepts your change.
+
+## 9. WHAT YOU START FROM
+
+Nothing. There is no existing code to read, no repository to open, and no previous build to preserve. You start a new app inside Google AI Studio and build the game from this brief.
+
+Two consequences, both deliberate:
+- Nothing here is fixed by reference to code you cannot see. The simulation is specified in Section 10, in behaviour, and that specification is the contract.
+- Nothing is inherited, so nothing is inherited broken. If you find a gap in the specification, say so in 5.1.3 and propose the fill; do not fill it silently with a number you invented.
+
+## 10. THE SIMULATION SPECIFICATION
+
+This section specifies the simulation by behaviour, not by file. Implement it as one module with a pure interface, so the game can be tested headlessly and replayed from a seed.
+
+10.1 The state a run needs. One plain object, serialisable, versioned:
+- run identity: schema version, seed code, seed state, month, chapter.
+- money and time: cash, monthly burn, monthly revenue, runway in months (computed, never stored twice).
+- market: product-market fit, one market dial with two ends (fit against technical debt), technical debt.
+- the founder: health, mental state, reputation, plus whatever the founder carries between months.
+- people: employees with role, skill, morale and a relationship to the founder and to each other; open candidates; an advisor if hired.
+- work: tasks in flight, features shipped, seats open.
+- the world: rivals, a market log, goals in play, a decision log, and flags and stats the simulation needs to stay consistent.
+- end state: game over, ending id, and the month it happened.
+
+10.2 The monthly tick, in this order, and never another order: decisions resolve, payroll and burn, market movement, rival actions, goals, crisis and events, snapshot. Each step is a function of the state and the RNG, and each step is testable alone.
+
+10.3 Determinism, as a hard requirement.
+- One seeded PRNG, the same algorithm everywhere, seeded from a short player-facing code or a hash of it.
+- The PRNG state is part of the saved state and is written on every tick, so save and restore are exact.
+- No Math.random and no Date.now inside the simulation. Time and chance come in as parameters.
+- The rule that follows: the same seed and the same decisions produce the same run, byte for byte, on any device.
+
+10.4 How a decision resolves.
+- Every decision maps to one outcome function that returns three things: the deltas it applies, one narrative line, and a severity.
+- A free-text decision maps through a classifier into that same outcome space. It never bypasses it.
+- Decisions come from a pool per chapter and stage, and the pool is data, not code.
+- A decision that cannot state its deltas, its line and its severity is not a decision. Cut it.
+
+10.5 The proof that it is reproducible. Ship a headless runner and a script that plays at least 12 seeds across at least 3 policies for 24 months, twice, and compares a hash over the ending, the month count, the decision log, the governing meters and the PRNG state. The two runs must hash identical, and the script must be runnable by the owner in one command. This replaces nothing and excuses nothing: it is the regression spine for the simulation, and it must stay green at every checkpoint.
+
+10.6 The ML layer and the living world, as requirements rather than as existing code. Build these five, or say in 5.1.3 why one should wait:
+(a) Event odds calibrated to published startup-failure data. Name the source, keep the table in a data file, and keep a test that checks the death-pressure mix against that data over at least 400 games per policy.
+(b) An on-device player-style model: from the player's own decisions, the game estimates a style and uses it to reweight which crises appear, by a bounded factor and never their rules. Deterministic, no training at play time, no network.
+(c) A living world: employees, the founder and rivals carry memory and relationships across months. A person remembers what you did to them, a rival remembers what you did to the market, and both act on it later. The memory is data, versioned, and it survives save and load.
+(d) An exploit hunter used for balance: a policy that plays thousands of runs to find degenerate strategies. It is a development tool, its output is a report, and it never ships in the bundle.
+(e) A reviewed content pipeline: generated drafts are reviewed, and only reviewed text enters the game through the Arabic tag table.
+
+10.7 Performance is not specified here, but every frame-rate number you report names the device class it was measured on: a mid-range Android 10 device, with CPU, RAM, OS and browser. A number without a device is unverified.
+
+10.8 Hard limits.
+- ML runs offline or on device. Nothing at play time calls a paid model, and nothing needs the network while cloud saves are off.
+- No player-data collection and no transmission without the owner's separate, explicit approval. A local session log the player exports by hand is the most that exists.
+- Every number that reaches the player comes from this specification's simulation. A model may choose what to show, who speaks and what a rival does next. It may not invent a cash delta.
+- The exploit hunter never ships. Draft content never enters unreviewed.
+
+10.9 The numbers are yours, under three gates.
+- Every number in the simulation is your design decision: starting cash, burn, the revenue curve, market weights, crisis rates, meter thresholds, ending conditions, chapter pacing. Nobody hands you a tuning table, and you should not look for one. This is built fresh, not anchored to a previous attempt.
+- Three gates every number passes before it counts as decided:
+  (a) Calibration. Crisis and failure rates match published startup-failure data, named with its source, and the calibration test in 10.6(a) stays inside that band.
+  (b) Reproducibility. The numbers do not break 10.3 or 10.5: the same seed and the same decisions still produce the same run, and the hash test stays green.
+  (c) Record. Every number you set, and every number you change, is a row in the change list from 5.2.3 with the reason. A number with no row does not exist.
+- After a playtest, no number changes silently. A tuning pass is a set of rows carrying the observation that caused it, one row per number, written before the next build.
+- If two of these conflict, the calibration band beats feel, and the reproducibility test beats both.
+
+10.10 What the reproducibility test does not prove, and where you build.
+- The hash proves the simulation did not move. It does not prove the game works: the loop, the pacing, the presentation, the interface, the 3D world and performance are proven by screenshots and by tests, never by a green hash. The test runs at every checkpoint, and it is never offered as evidence that a screen works.
+- Covers only this: the scripted runs of 10.5, same seeds, same policies, same months, same hash over the fields listed there. Any change to the simulation, or any accidental write from the loop into its state, breaks it.
+- You build inside Google AI Studio, in a new app you create there. There is no repository to read from, none to commit to, and nothing of ours to preserve.
+- Hand back, as files that can be copied out of AI Studio: the complete file tree of the app you built, every path; the scripts that run every check in Section 16, with their output; DEVIATIONS.md, DEPS.md and LICENSES.md; and the report from Section 16.
+- If AI Studio cannot run the gate or the test suite, say so in your first response, deliver the scripts anyway, and mark the affected criteria unverified.
+
+## 11. ENGINEERING RULES AND THE 2026 PLATFORM
+
+Node 22 locally, 20 in CI. React 19.2.0, Vite 7.1.7, TypeScript 5.9.2, Tailwind 4.1.13, three 0.180.0, @react-three/fiber 9.8.2, drei 10.7.9, zustand 5.0.8, framer-motion 12.23.12, vitest 3.2.4. Do not upgrade a major version without saying why.
+
+Commands, from the app root: npm ci, npm run dev, npm run build, npm test, and npm run repro for the reproducibility script in 10.5.
+
+TypeScript strict. No any in a new exported API. Where plain JavaScript meets TypeScript, keep one typed boundary file, with a comment on every cast.
+
+No new dependency without a line in DEPS.md: what it replaces, why the platform cannot do it, and its gzipped cost.
+
+Bundle budget: initial JS 220KB gzipped or less. Report the number.
+
+No runtime network request when cloud saves are off. Fonts and assets are self-hosted.
+
+Wire npm test and npm run repro into CI. A red check blocks the step.
+
+
+11.1 Long context, used as a whole document.
+- The brief fits in Gemini 4 Hydrogen's context window. Treat it as one document: read all of it, do not sample it, and do not summarise it back to us.
+- Before each build step, re-read the sections that step depends on, and say in the checkpoint which sections you re-read and what in them changed your plan. One line per step.
+- Trade-off: re-reading costs time and tokens, and a long context invites you to treat every line as equally important. The order of this brief is the priority order. When two lines conflict, the earlier constraint wins and the later detail is what changes.
+
+11.2 AI Studio as the build surface.
+- Build in AI Studio, in a new app you create there, and hand back what 10.3 lists: the file tree, the check scripts with their output, and the docs.
+- Trade-off: AI Studio may not run our gate or our test suite. If it cannot, deliver the scripts, mark the affected criteria unverified, and never claim the gate ran.
+
+11.3 The modern web platform, where it earns its place. One rule for all of it: adopt where it measurably improves the game, degrade cleanly where the device lacks it, never at the cost of the Android 10 floor.
+- View transitions for screen changes: one platform line instead of a motion library for tab switches. Trade-off: browsers without it change instantly, so a transition must never carry information the fallback loses.
+- Container queries for the tab layouts: components size to their container, not the viewport, which is what a phone with a bottom nav and a world band needs. Trade-off: more breakpoints to test; name the container sizes you support.
+- Scroll-driven animation where it replaces JS: cheaper than a scroll listener and off the main thread. Trade-off: support is uneven on Android 10 era WebViews; the static state must be correct without it.
+- CSS layers and nesting for the token system: a predictable override order for themes and components. Trade-off: a browser without layers ignores that order, so keep the cascade readable without them.
+- PWA install plus offline caching: already required by AC7. Make the install prompt honest about what works offline. Trade-off: a stale cache is a bug report; version the cache and clear it on update.
+- WebGPU only as progressive enhancement, with the WebGL path kept: try it, measure it, keep both. Trade-off: two renderers doubles the surface. Worth it only if the measurement on the mid-range device shows a real gain.
+
+11.4 Motion and input at 2026 expectations.
+- Every control answers on pointerdown, not on click: press state within one frame.
+- Haptics through the Vibration API on danger and on a committed decision, never on every tap. Trade-off: iOS Safari has no vibration, and a phone with haptics off must not feel broken.
+- Audio unlocked on the first gesture, with a mute that survives reload. Trade-off: autoplay rules differ per browser; a silent first screen is the failure to avoid.
+- Reduced motion honored everywhere, including the 3D world and the card transitions.
+
+11.5 Arabic typography, done properly.
+- A variable Arabic font with optical sizing, self-hosted, SIL OFL, subset to the glyphs we use.
+- Arabic-first rendering details: line height from the font's own metrics rather than a fixed 1.6, no forced kashida, no letter-spacing on Arabic, tashkeel only where it disambiguates, Latin runs and digits isolated with bdi, one font stack across both themes.
+- Trade-off: a variable font is larger than one static weight, so subset it and report the KB. Optical sizing is not universal, and the fallback sizes must still pass the 15px floor and 4.5 to 1.
+
+11.6 Backend and cloud, if it is built at all.
+- Firebase on the free Spark plan only. No billing enabled, no paid service, and no Cloud Function that needs a paid plan. If a feature cannot exist on Spark, it does not exist.
+- Cloud save is opt-in and off by default. With it off, the game makes zero network requests after the first load, and that is checked in devtools, not asserted.
+- Auth: email and password only, plus anonymous as a local-only mode if it helps the first session. No Google sign-in, no social login, no third-party identity provider.
+- Firestore security rules are written, deployed by the owner, and tested against denial cases: a write to another user's document, an extra field the schema does not allow, and a delete of someone else's data. Each denial is a test with its result pasted.
+- No analytics, no telemetry, no crash reporting, no third-party SDK, and no player data collected. The only player artifact is a local session log the player exports by hand.
+- One documented config step the owner performs once, with the exact fields named, and a build that runs without it: with no config, cloud is simply disabled and everything else works.
+- The leaderboard, if built, excludes tragic endings and lets a player delete their own entry.
+
+11.7 Firestore or SQL: decided, not assumed.
+- A comparison table in 5.2, one row per criterion, Firestore against a SQL option on a free tier (Postgres with an auth and API layer, or Supabase): free tier limits that would actually bite a solo game and what happens at the cap; offline-first behaviour, built in or hand-rolled, and how conflicts are handled; security rules against row-level security, what each can express and what a mistake costs; querying for the leaderboard, meaning top N by score with ties, each player's best, and deletion of a row; migration cost if the owner ever leaves, meaning export, schema and how much of the app changes; and how much of it one person can operate, setup steps, what breaks silently, and what needs a dashboard.
+- Then a recommendation with the reasoning, and the conditions that would flip it, recorded as a row in 5.2.3.
+- Whichever you pick, 11.6 holds in full: free plan only, cloud off by default, zero network while it is off, rules written and tested against the three denial cases, no analytics, no player data, a documented one-time setup step, and a build that runs without it.
+
+11.8 What not to adopt.
+- Nothing that needs a newer OS than Android 10.
+- No experimental API without a fallback and without a row in the capability table from AC17.
+- No dependency that costs more than it saves: above 15KB gzipped it needs a measured reason in DEPS.md.
+- No capability adopted because it is new. Adoption needs a number.
+
+## 12. THE INTERFACE STANDARD: ARABIC, RTL, MOBILE, STATES, ACCESSIBILITY
+
+html lang=ar dir=rtl. Themes via data-theme="daylight" and "charcoal".
+
+Every new string goes into the Arabic tag table (TAG_AR). A missing tag shows English, and that is a bug, not a placeholder.
+
+Western digits, as the current site uses. Ranges and dates written in words, not with dashes that reverse. No LTR leakage inside an Arabic sentence: wrap Latin runs and numbers in bdi or isolate them.
+
+360x640 is the reference. No screen may scroll horizontally. Body text 15px minimum. Tap targets 44px minimum. Both themes pass 4.5:1 for body text.
+
+Noto Sans Arabic variable, self-hosted, SIL OFL. No CDN.
+
+
+12.1 States, all eight, on every screen. First run, loading, empty, partial, error, offline, success, disabled. The empty state teaches the next action. The error state names what happened and what to do, in Arabic, never an error code alone. The offline state says what still works. A screen without its states is unfinished, not minimal.
+
+12.2 Accessibility, measured not asserted. Visible focus ring on every control. An Arabic accessible name on every icon button. prefers-reduced-motion removes motion without removing information. No meaning carried by color alone: a meter in danger has a shape or a word too. Contrast ratios are reported per theme, with the tool that measured them.
+
+12.3 The 360 test, as layout only. Every screen is checked at 360x640 with a screenshot: nothing clipped, nothing under 15px, no horizontal scroll, the primary action above the fold, and the thumb can reach it. 360x640 is the layout floor, not the performance target: frame budget is measured on a mid-range Android 10 device, and the layout is never allowed to justify cutting a feature.
+
+## 13. THE 3D WORLD: CONTRACT
+
+One orthographic Canvas, as in 9.4. Primitives only.
+
+Quality: high or off. off is forced by ?world=off, missing WebGL, or reduced motion. The probe discards 45 frames, samples 90, takes the median, then calls shouldDegrade(medianMs, 22). The fallback is an inline SVG of the same room. quality.ts is pure and has 8 vitest cases.
+
+The world is a feedback channel, not decoration. Every governing meter has one physical embodiment with three readable states at 360x640, and old decisions leave a mark that stays: an empty chair, a photo, a rival's sign across the street.
+
+The 2D fallback must carry the same information. It is not a degraded mode; it is the guarantee.
+
+Treat 22ms as a hypothesis to validate on hardware, not as a satisfied condition.
+
+## 14. QUALITY AND TESTING
+
+You are the QA lead as well as the builder, and the owner is one person on one phone, so the test plan is the only thing between him and a broken build he has to debug himself.
+
+14.1 The pyramid, with numbers you state in the report:
+- Unit: the simulation wrapper, the formatting, the tag table, the quality probe, the save codec. Pure functions, fast, no DOM.
+- Integration: one month end to end, save and reload mid-month, offline start after first load, the flag switch between the two loop orders.
+- End to end: the six tabs open and work, onboarding to the third month, one failure ending reached.
+- Visual: snapshots at 360x640 of each meter's three states, both themes, and the eight screen states from AC11.
+
+14.2 Regression policy. Every bug you fix in this build gets a test that fails without the fix. Name the test in the report. A bug fixed without a test is a bug that returns.
+
+14.3 The reproducibility test from 10.5 is the regression spine for the simulation. Green at every checkpoint, not only at the end.
+
+14.4 CI. npm ci, npm run build, npm test and npm run repro run on every push, and a red check stops the step. If CI cannot run in this environment, deliver verify.sh that runs all four, and paste its output.
+
+14.5 What a test must prove. A test that asserts what the code already guarantees proves nothing. Prefer tests that would fail if the player-visible behaviour broke: a meter that stops moving, a save that loses a month, a card that offers two identical options, an Arabic string that renders in English.
+
+14.6 Report what is untested. A short list of the paths with no test, at the end of every checkpoint report. Silence about an untested path is a lie by omission.
+
+## 15. ACCEPTANCE CRITERIA
+
+AC1 npm ci, npm run build and npm test pass from a clean checkout. Paste the raw output. Slice 1.
+AC2 The reproducibility script from 10.5 reports identical hashes on both runs of every seed and policy, and you paste its output. If you could not run it, say so and mark it unverified. Slice 1.
+AC3 Slice 1: the three tabs named in 18.1 open and do something real, each with all eight states. Slice 2: the other three tabs open and do something real. No blank screens at any point.
+AC4 Both loop orders, card-first and free-text-first, are playable through one flag, with no rework of the app. Slice 1.
+AC5 At 360x640, as layout: no horizontal scroll on any screen, no text under 15px, no tap target under 44px, no English string visible in the Arabic UI. Layout only; performance is AC6 on a mid-range Android 10 device. Slice 1.
+AC6 On a 4x CPU-throttled profile at 360x640, report median and p95 frame time during card transitions, and how many times the world degrades in 60 seconds. More than two degrades fails. Name the device you measured on; a frame-rate number without a named device is unverified. Slice 1.
+AC7 With the network disabled after first load, every screen opens and the game plays, and with cloud save off there are zero network requests after the first load, shown in devtools. Slice 1.
+AC8 prefers-reduced-motion removes the motion juice. Contrast is at least 4.5:1 for body text in both themes. Slice 1.
+AC9 Initial JS is 220KB gzipped or less. LICENSES.md lists every asset with its license and source. Slice 1.
+AC10 For each governing meter, three screenshots of its three states at 360x640, and a five-question playtest sheet with the questions written. Slice 1.
+
+AC11 States. Every screen has all eight states built and screenshotted: first run, loading, empty, partial, error, offline, success, disabled. A screen missing a state fails. Slice 1 for the three tabs and the loop screens, slice 2 for the rest.
+AC12 Accessibility. Keyboard focus is visible, every icon button has an Arabic accessible name, prefers-reduced-motion is honored, and both themes report measured contrast ratios for body text, not an assertion that they pass. Slice 1.
+AC13 Tests. npm test prints the count per layer (unit, integration, e2e, visual) and the paths the loop and the save system cover. Every bug you fixed in this build has a test that fails without your fix, and you name that test. Slice 1.
+AC14 CI. The pipeline runs build, test and eq on the branch and is green. Paste the log or the run URL. Slice 1.
+AC15 Borrow. Every row of the table in 5.2.2 carries a source URL, and a row without a verifiable source is excluded. At least one borrow is visibly present in the build; name the file where it lives. Slice 1.
+AC16 Change list. Every difference between this brief and what you built appears in 5.2.3 or in a row appended to it, with reason, trade-off, risk and revert. A difference with no row is a defect. Slice 1.
+AC17 Capabilities. A capability table in the report, one row per modern capability used: the capability, where it is used (file or screen), what happens on a device that lacks it, and the measured benefit. A capability with no measured benefit is removed before the report is written. Slice 1.
+
+AC18 Story graph. The reachability script proves every scene reachable, every exit resolvable and no scene without an exit; a scene marked once fires at most once across 50 seeded runs; and one full run prints its scene list. Slice 1 covers the first chapter's scenes only.
+AC19 Story voice. A full 60-month run reads as one story: the report shows the scene list, the three months that made it that run, and the epilogue assembled from the characters' records, with two runs that share an ending reading differently. The voice test fails on a banned construction and on any English in player-facing text outside the allow list.
+AC20 Backend decision. The comparison table from 11.7, the recommendation, and the conditions that would flip it, as a row in 5.2.3. If Firestore: the three denial cases as tests with their results. If SQL: the equivalent policies, tested the same way. With cloud off, the app makes zero network requests.
+
+## 16. THE GATE BEFORE YOU SAY DONE
+
+TEST. Run every criterion marked slice 1, from AC1 to AC20, and paste the raw command output. A check you did not run is unverified, never passed.
+
+SHOW. At 360x640: the first 30 seconds as six frames; one full month as six frames; each governing meter in its three states; each quality mode and the moment of degrade; both themes; one failure ending and its post-mortem; one conversation beat with its answer; one epilogue screen; the 2D fallback; and the eight states from AC11 as one strip on a single screen.
+
+WRITE. A report with exactly these nine parts:
+1. What I built, in the order I built it.
+2. Every deviation from this brief, with the reason and the evidence.
+3. The reproducibility run: the command, the output, and the hash count.
+4. Measured numbers: bundle KB gzipped, median and p95 frame time, degrade count, and the profile you measured on.
+5. What I could not verify, and how the owner can verify each item on his phone in under five minutes.
+6. The three biggest risks in my own build.
+7. The one thing I would cut next and the one thing I would build next.
+8. One line answering "Is this a game now, or still a simulation with a UI?", with the evidence for that answer.
+9. Role sign-off. One line per role, game design, UI/UX, front-end, QA, each naming the evidence that made that role sign off, or the word unverified.
+
+A claim with no artifact behind it is deleted from the report.
+
+## 17. RULES OF EVIDENCE
+
+"Should work", "should be fine", "likely" and "probably" are banned in the report. Write "unverified" instead.
+
+A screenshot is evidence of what is on screen, not of behaviour. Behaviour needs a command output or a recorded run.
+
+Do not claim a frame rate you did not measure on the device class the owner uses. Say what you measured on.
+
+If you cannot run the code in this environment, say so in your first response, and deliver: the complete file contents, a verify.sh that runs every check, and every AC marked unverified-by-you.
+
+## 18. WHEN THE OWNER SAYS PROCEED
+
+18.1 The first slice is the minimum shippable scope, and it is what you build first.
+- One chapter: 12 months, from onboarding to the chapter close, playable end to end.
+- Three tabs fully built, each with all eight states: the command screen, the company tab, the team tab. The other three sit behind a clear "in slice two" state, never a blank screen.
+- The month loop in both orders behind one flag, card-first and free-text-first.
+- Save and load, including a reload in the middle of a month.
+- The world as a feedback channel: three states per governing meter, history marks, and the 2D fallback equal.
+Everything else is slice two: the other three tabs, the share card, sound beyond the six procedural cues, settings beyond theme and reduced motion, and any new meta system you proposed.
+The rule behind it: a slice one the owner can play for twelve months and feel something beats a full game that half works.
+
+18.2 Working in AI Studio like someone who knows it.
+- System instructions against the prompt. What must hold on every turn goes in the system instructions: the stack, the Arabic and RTL rule, the file layout, the constraints in Section 2, and the output format. What this turn is for goes in the prompt. What must never be missed appears in both, and again as the last line before you stop.
+- Model choice. Hydrogen for the long build turns, because this work is one long context with many constraints and one coherent design. Name the subtask where you would switch to another model, a single hard bug, a rewrite of one module, a copy pass, and say why the switch helps.
+- Structured output. The simulation data and the content files are generated as JSON against a schema you write first, and every generated file is validated against that schema before it enters the app. A generation that changes a schema is a failed generation, not a new schema.
+- Long context, spent deliberately. Before each step, re-read that step's own section, the acceptance criteria it touches, and the change list. Keep the sources, the borrow table and the finished sections out of the working context once they have done their job, and say in the checkpoint what you re-read.
+- Drift. At the end of every step, compare the built app against 5.2.3 and against the three meters, and name one thing that drifted.
+- Free-tier limits that will bite: request and token quotas, the long-context ceiling, and what happens when a generation is cut off. The rule you follow: split a step in two rather than let a generation truncate, and never accept a truncated file as finished.
+- The loop: build, preview, test on a real device, then record. A change made in AI Studio is a row in the change list before the next build, or it did not happen.
+- In 5.1.7, say which of these you will use and which you will skip, and why.
+
+Build in this order and stop at the end of each step to report in the Section 16 format.
+
+A checkpoint is three things, no more: the step's tests green, one screenshot at 360x640, and three sentences answering what changed, what it cost, and what is still missing. If a checkpoint fails, fix it before starting the next step. If a step needs a change that is not in 5.2.3, append the row first.
+
+Step 1: the six tabs, real.
+Step 2: onboarding through play for the first three months.
+Step 3: the card-first loop behind a flag, with the free-text variant intact.
+Step 4: save and load, settings, sound.
+Step 5: the world as feedback, three states per meter and history marks, with the 2D fallback equal.
+Step 6: performance, CI, the share card, cleanup.
+
+If a fact you learn in Step 2 invalidates something in your Section 5.1 critique, say so and re-open it. Do not quietly drift.
+
+## 19. SOURCES THIS BRIEF WAS WRITTEN FROM
+
+Prompt practice, for the structure rules in Section 4 and the staging in Section 5:
+- Anthropic, Prompting best practices. Clear delimiters, sequential numbered steps, and the long context rule: data first, instructions last. platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+- Google, Gemini API prompting strategies. Critical constraints and role definitions at the very start; for long context, context first and the instruction at the end; consistent delimiters. ai.google.dev/gemini-api/docs/prompting-strategies
+- Liu et al., Lost in the Middle: How Language Models Use Long Contexts, 2023. Performance is highest for information at the start or the end of a long context and degrades in the middle, so anything that must not be missed is stated twice. arxiv.org/abs/2307.03172
+- OpenAI Cookbook, GPT-5 prompting guide. A self-built rubric of 5 to 7 categories, an upfront plan, and progress updates during a long build. cookbook.openai.com/examples/gpt-5/gpt-5_prompting_guide
+- GitHub, Spec-driven development with Spec Kit, 2025. Four phases with explicit checkpoints, no phase starting until the previous one is validated, and tasks small enough to test in isolation. github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/
+- Anthropic, Claude Code best practices. Keep the instruction file short and hold only what cannot be inferred from the code; verify by building and looking at the result, because that catches what tests and typechecks miss. anthropic.com/engineering/claude-code-best-practices
+
+Game references, for Section 1: the eight rows there carry their own URLs.
+
+You do not have to take this structure on faith, and you do not have to cite it back at us. If you know a better structure for a build this size, 5.1.3 is where you say so.

@@ -1,0 +1,6 @@
+{
+  "name": "وادي الموت",
+  "description": "لعبة بقاء وإدارة شركة ناشئة بالعربية عبر 60 شهراً من المرآب إلى الإرث.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
