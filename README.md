@@ -15,7 +15,7 @@ This is the Android source of the Death Valley OS game, ported from the earlier 
 
 ## Requirements
 
-- JDK 17 or newer
+- JDK 21 (Robolectric 4.16 needs Java 21 to run the SDK 36 tests; the app itself still targets Java 11 source compatibility)
 - Android SDK with API 36 (compileSdk 36, minSdk 24, targetSdk 36)
 - Gradle 9.3.1 (the wrapper in `gradle/wrapper` pins this version)
 
@@ -37,7 +37,7 @@ A release build reads the keystore from the environment: `KEYSTORE_PATH`, `STORE
 
 `.github/workflows/android-ci.yml` runs on every push and pull request to `main` (and on manual dispatch):
 
-1. checks out the repository, sets up JDK 17, Gradle (with build caching) and the Android SDK;
+1. checks out the repository, sets up JDK 21, Gradle (with build caching) and the Android SDK;
 2. generates a throwaway `debug.keystore` with `keytool` - no keystore is committed;
 3. runs `./gradlew :app:testDebugUnitTest`;
 4. builds `./gradlew :app:assembleDebug` and uploads the APK as the `death-valley-os-debug-apk` workflow artifact (14-day retention).

@@ -24,11 +24,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
+        # JDK 21, not 17: Robolectric 4.16 refuses to build a sandbox for Android SDK 36 on
+        # Java 17 ("Android SDK 36 requires Java 21 (have Java 17)"). The app still compiles
+        # against Java 11 source/target compatibility.
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v4
