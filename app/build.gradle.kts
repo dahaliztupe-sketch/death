@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.deathvalleyos.game"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.deathvalleyos.kqwzxm"
+    applicationId = "com.deathvalleyos.game"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
