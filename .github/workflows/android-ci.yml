@@ -33,14 +33,22 @@ jobs:
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Pre-install SDK packages (best effort)
+      - name: Prepare Android SDK
+        # The ubuntu runner ships the Android SDK (ANDROID_HOME) and sdkmanager, so there is
+        # nothing to install here beyond accepting licenses and pre-fetching the compile SDK.
+        # AGP also downloads any missing platform or build-tools package on its own.
         run: |
-          # AGP downloads whatever it still needs on its own; this just warms the SDK
-          # so a missing package does not fail the first build of a PR.
-          sdkmanager --install "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0" >/dev/null 2>&1 || true
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+          sdkmanager --version
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          for pkg in "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"; do
+            if sdkmanager --install "$pkg" > /dev/null 2>&1; then
+              echo "pre-installed $pkg"
+            else
+              echo "skipped $pkg (not offered by sdkmanager; AGP will resolve what it needs)"
+            fi
+          done
 
       - name: Generate throwaway debug keystore
         # app/build.gradle.kts points the debug signing config at <repo>/debug.keystore.
