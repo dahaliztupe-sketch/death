@@ -307,7 +307,7 @@ fun CinematicEffectsOverlay(
                                         colors = listOf(
                                             Color.Transparent,
                                             palette.goldGlow.copy(alpha = 0.24f),
-                                            Color.White.copy(alpha = 0.16f),
+                                            palette.specularHighlight.copy(alpha = 0.18f),
                                             Color.Transparent,
                                         ),
                                         start = Offset(sweepCenter - bandHalf, 0f),

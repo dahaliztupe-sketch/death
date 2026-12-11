@@ -71,9 +71,11 @@ object TagAr {
     const val RECEIPT_TITLE = "كشف مصروفات الشهر"
     const val RECEIPT_REVENUE = "الإيراد الشهري"
     const val RECEIPT_SALARIES = "الرواتب"
-    const val RECEIPT_RENT = "إيجار المرآب"
+    const val RECEIPT_RENT = "إيجار المقر"
     const val RECEIPT_LIVING = "معيشة المؤسِّس"
     const val RECEIPT_NET = "صافي الحركة"
+    const val RECEIPT_CRISIS_IMPACT = "أثر أزمات الشهر الطارئة"
+    const val RECEIPT_CASH_AFTER = "الرصيد الختامي بعد الحركة"
     const val RECEIPT_STAMP_CTA = "ختم الكشف والانتقال"
     const val INVESTMENT_TITLE = "اختر استثماراً دائماً واحداً"
     const val EDGE_RESCUE_BADGE = "بطاقة إنقاذ طارئة"
@@ -254,6 +256,68 @@ object TagAr {
     const val HALL_OF_FAME_EMPTY_LEDGER = "أكمل مساراً أو اعبر الستين شهراً لتوثيق أول سجلّ خالد في صالة العرض."
     const val COMPANY_OPEN_HALL_OF_FAME_CTA = "صالة العرض الكبرى والأوسمة"
     const val EPILOGUE_OPEN_HALL_OF_FAME_CTA = "عرض الإنجاز في صالة العرض الكبرى"
+
+    // Storage, Fallback & Migration
+    const val STORAGE_SAVE_FAILED = "تعذّر حفظ ملف الجولة على الذاكرة الداخلية."
+    const val CONSERVATIVE_PLAN_FALLBACK = "الالتزام بالخطة التحفظية"
+    const val BOARD_PRESERVE_EQUITY_BADGE = "حفظ الملكية"
+    const val MIGRATION_DISMISS_CTA = "إغلاق"
+
+    // Itemized Receipt Breakdown
+    const val RECEIPT_BASE_REVENUE = "إيراد المنتج الأساسي"
+    const val RECEIPT_EXPANSION_REVENUE = "عوائد التوسع الجغرافي"
+    const val RECEIPT_EXPANSION_BURN = "تشغيل الفروع الجغرافية"
+    const val RECEIPT_DEBT_SHOCK_BURN = "التزامات التمويل والصدمات"
+    const val RECEIPT_OFFICE_SAVINGS = "وفورات تجهيز المقر"
+
+    // Product & Tech Debt Screen
+    const val NAV_PRODUCT_TECH = "المنتج والتقنية"
+    const val PRODUCT_TECH_TITLE = "إدارة المنتج والدين التقني"
+    const val PRODUCT_TECH_SUBTITLE = "توجيه دورات التطوير وإزالة الأعطال لتعظيم ملاءمة السوق وحماية الإيراد"
+    const val PRODUCT_PMF_LABEL = "ملاءمة السوق"
+    const val PRODUCT_DEBT_LABEL = "الدين التقني"
+    const val PRODUCT_FEATURES_LABEL = "الميزات المطلقة"
+    const val PRODUCT_REVENUE_DRAG_LABEL = "أثر الدين على الإيراد"
+    const val PRODUCT_SPRINTS_TITLE = "سباقات الهندسة والجودة (مرة واحدة شهرياً)"
+    const val PRODUCT_SPRINT_DONE_BADGE = "تم تنفيذ سباق هندسي في هذا الشهر؛ يتجدد مع الشهر القادم."
+    const val PRODUCT_SPRINT_RUN_CTA = "تنفيذ المسار الهندسي"
+    const val COMPANY_OPEN_PRODUCT_TECH_CTA = "إدارة المنتج والتقنية"
+
+    // Market & Rivals Screen
+    const val NAV_MARKET_RIVALS = "السوق والمنافسون"
+    const val MARKET_RIVALS_TITLE = "تحليل السوق والمنافسين"
+    const val MARKET_RIVALS_SUBTITLE = "مراقبة حصة المنافِسة وتوازنات السوق والردّ التكتيكي عبر الفصول"
+    const val MARKET_PLAYER_SHARE_LABEL = "قوة حضورك في السوق"
+    const val MARKET_RIVAL_SHARE_LABEL = "حصة المنافِسة المقدّرة"
+    const val MARKET_RIVAL_HOSTILITY_LABEL = "حدّة التنافس والضغط"
+    const val MARKET_LOG_TITLE = "سجلّ تحركات السوق والصدمات"
+    const val COMPANY_OPEN_MARKET_RIVALS_CTA = "تحليل السوق والمنافسين"
+
+    // Team Promises & Check-ins
+    const val TEAM_KEPT_PROMISES_PREFIX = "وعود منفّذة:"
+    const val TEAM_FULFILL_PROMISE_CTA = "الوفاء بالوعد"
+    const val TEAM_CHECKIN_CTA = "جلسة دعم ثنائية (مرة لكل فصل)"
+    const val TEAM_CHECKIN_DONE_BADGE = "أُقيمت جلسة الدعم لهذا الفصل"
+
+    // Campaign Setup & Founder Guide Screens
+    const val NAV_CAMPAIGN_SETUP = "إعداد الجولة"
+    const val SETUP_TITLE = "إعداد الجولة الجديدة"
+    const val SETUP_SUBTITLE = "اختر رمز البذرة ومستوى الصعوبة وأسلوب اللعب قبل الانطلاق"
+    const val SETUP_SEED_LABEL = "رمز البذرة الحتمية"
+    const val SETUP_RANDOM_SEED_CTA = "بذرة عشوائية"
+    const val SETUP_DIFFICULTY_LABEL = "مستوى الصعوبة والتأسيس"
+    const val SETUP_LOOP_MODE_LABEL = "نمط عرض البطاقات"
+    const val SETUP_START_CTA = "بدء المسار بهذه الإعدادات"
+    const val SETUP_OPEN_FROM_FIRST_RUN = "تخصيص البذرة والصعوبة"
+    const val NAV_GUIDE = "دليل المؤسس"
+    const val GUIDE_TITLE = "دليل المؤسس وقواعد النجاة"
+    const val GUIDE_SUBTITLE = "مرجع موجز لفهم المؤشرات الثلاثة وآلية الفصول الأربعة والعبور حتى الشهر الستين"
+    const val GUIDE_OPEN_CTA = "دليل المؤسس"
+
+    // Accessible Chart Steppers
+    const val CHART_PREV_MONTH_CTA = "الشهر السابق"
+    const val CHART_NEXT_MONTH_CTA = "الشهر التالي"
+    const val CHART_LATEST_MONTH_CTA = "آخر شهر"
 
     fun bidiIsolate(value: String): String = "\u2068$value\u2069"
 

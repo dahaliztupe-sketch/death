@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import com.deathvalleyos.game.sim.Chapter
-import com.deathvalleyos.game.sim.HistoryMark
 import com.deathvalleyos.game.sim.MeterTier
 import com.deathvalleyos.game.sim.WorldViewState
 import com.deathvalleyos.game.ui.theme.ThemeMode
@@ -43,7 +42,7 @@ fun World3DGLView(
     }
     renderer.updateState(world, themeMode, reducedMotion)
 
-    val a11ySummary = "مشهد ${world.chapter.titleAr} ثلاثي الأبعاد"
+    val a11ySummary = "مشهد ${world.chapter.titleAr} ثلاثي الأبعاد (${world.officeCustomization.theme.labelAr})"
 
     val glView = remember {
         createIsometricGLSurfaceView(context, renderer)
@@ -56,6 +55,19 @@ fun World3DGLView(
 
     AndroidView(
         factory = { glView },
+        update = { view ->
+            val targetMode = if (reducedMotion) {
+                GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            } else {
+                GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            }
+            if (view.renderMode != targetMode) {
+                view.renderMode = targetMode
+            }
+            if (reducedMotion) {
+                view.requestRender()
+            }
+        },
         modifier = modifier
             .fillMaxSize()
             .semantics { contentDescription = a11ySummary },
@@ -98,6 +110,7 @@ private class IsometricPrimitivesRenderer(
     private var normalHandle = 0
     private var mvpHandle = 0
     private var colorHandle = 0
+    private var lightTintHandle = 0
 
     private val projMatrix = FloatArray(16)
     private val viewMatrix = FloatArray(16)
@@ -126,10 +139,13 @@ private class IsometricPrimitivesRenderer(
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         program = buildProgram(VERTEX_SHADER, FRAGMENT_SHADER)
-        posHandle = GLES20.glGetAttribLocation(program, "aPosition")
-        normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
-        mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
-        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        if (program != 0) {
+            posHandle = GLES20.glGetAttribLocation(program, "aPosition")
+            normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
+            mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
+            colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+            lightTintHandle = GLES20.glGetUniformLocation(program, "uLightTint")
+        }
         lastFrameNanos = System.nanoTime()
     }
 
@@ -149,12 +165,14 @@ private class IsometricPrimitivesRenderer(
         lastFrameNanos = now
 
         val dark = currentTheme == ThemeMode.CHARCOAL
-        if (dark) {
-            GLES20.glClearColor(0.086f, 0.082f, 0.078f, 1f)
-        } else {
-            GLES20.glClearColor(0.96f, 0.937f, 0.902f, 1f)
-        }
+        val scene = World3DSceneLayout.buildScene(currentWorld, dark)
+        val clear = scene.clearRgb
+        GLES20.glClearColor(clear[0], clear[1], clear[2], 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+
+        if (program == 0 || posHandle < 0 || mvpHandle < 0 || colorHandle < 0) {
+            return
+        }
 
         if (!reducedMotion) {
             angle = (angle + 0.015f) % 6.28318f
@@ -169,102 +187,13 @@ private class IsometricPrimitivesRenderer(
         )
 
         GLES20.glUseProgram(program)
-        val w = currentWorld
-
-        // Chapter-specific environment geometry and palette
-        when (w.chapter) {
-            Chapter.GARAGE -> {
-                drawPrism(0f, -0.1f, 0f, 3.6f, 0.2f, 3.6f, if (dark) floatArrayOf(0.17f, 0.16f, 0.14f) else floatArrayOf(0.89f, 0.85f, 0.77f))
-                drawPrism(-1.7f, 0.9f, 0f, 0.16f, 1.8f, 3.6f, if (dark) floatArrayOf(0.22f, 0.20f, 0.18f) else floatArrayOf(0.84f, 0.78f, 0.68f))
-                drawPrism(0f, 0.9f, -1.7f, 3.6f, 1.8f, 0.16f, if (dark) floatArrayOf(0.20f, 0.18f, 0.17f) else floatArrayOf(0.80f, 0.74f, 0.64f))
-            }
-            Chapter.VALLEY -> {
-                // Expanded office floor + slate glass partition + rival tower silhouette
-                drawPrism(0f, -0.1f, 0f, 4.2f, 0.2f, 4.2f, if (dark) floatArrayOf(0.16f, 0.18f, 0.21f) else floatArrayOf(0.86f, 0.87f, 0.84f))
-                drawPrism(-1.95f, 0.95f, 0f, 0.16f, 1.9f, 4.2f, if (dark) floatArrayOf(0.20f, 0.23f, 0.28f) else floatArrayOf(0.75f, 0.79f, 0.82f))
-                drawPrism(0f, 0.95f, -1.95f, 4.2f, 1.9f, 0.16f, if (dark) floatArrayOf(0.18f, 0.21f, 0.26f) else floatArrayOf(0.71f, 0.75f, 0.79f))
-                // Slate glass partition panel
-                drawPrism(0.15f, 0.85f, -1.75f, 1.9f, 1.35f, 0.08f, if (dark) floatArrayOf(0.24f, 0.36f, 0.44f) else floatArrayOf(0.45f, 0.62f, 0.72f))
-                // Rival tower silhouette outside
-                drawPrism(-2.25f, 1.2f, -1.25f, 0.55f, 2.35f, 0.55f, if (dark) floatArrayOf(0.32f, 0.19f, 0.16f) else floatArrayOf(0.58f, 0.35f, 0.28f))
-                // Cluster side desk
-                drawPrism(0.85f, 0.24f, 0.75f, 0.72f, 0.42f, 0.50f, if (dark) floatArrayOf(0.28f, 0.29f, 0.31f) else floatArrayOf(0.68f, 0.66f, 0.60f))
-            }
-            Chapter.OPEN_DESERT -> {
-                // Warm ochre sand horizon slab + low perimeter wall + solar panel & comms mast
-                drawPrism(0f, -0.12f, 0f, 4.6f, 0.22f, 4.6f, if (dark) floatArrayOf(0.23f, 0.18f, 0.13f) else floatArrayOf(0.90f, 0.77f, 0.55f))
-                drawPrism(-1.85f, 0.55f, 0f, 0.16f, 1.1f, 3.8f, if (dark) floatArrayOf(0.27f, 0.20f, 0.15f) else floatArrayOf(0.84f, 0.66f, 0.46f))
-                drawPrism(0f, 0.55f, -1.85f, 3.8f, 1.1f, 0.16f, if (dark) floatArrayOf(0.24f, 0.18f, 0.13f) else floatArrayOf(0.79f, 0.61f, 0.42f))
-                // Communications mast & solar array
-                drawPrism(-1.45f, 0.9f, -1.45f, 0.14f, 1.85f, 0.14f, floatArrayOf(0.62f, 0.43f, 0.18f))
-                drawPrism(-1.25f, 1.45f, -1.25f, 0.68f, 0.10f, 0.55f, floatArrayOf(0.14f, 0.44f, 0.44f))
-                // Distant dusk monolith
-                drawPrism(1.65f, 0.75f, -1.65f, 0.52f, 1.45f, 0.45f, if (dark) floatArrayOf(0.35f, 0.23f, 0.15f) else floatArrayOf(0.74f, 0.48f, 0.30f))
-            }
-            Chapter.LEGACY -> {
-                // Sandstone plinth platform + colonnade pillars + emerald-teal archive monument
-                drawPrism(0f, -0.10f, 0f, 4.5f, 0.24f, 4.5f, if (dark) floatArrayOf(0.19f, 0.19f, 0.17f) else floatArrayOf(0.93f, 0.89f, 0.82f))
-                drawPrism(-1.85f, 0.95f, 0f, 0.16f, 1.85f, 4.1f, if (dark) floatArrayOf(0.24f, 0.23f, 0.20f) else floatArrayOf(0.88f, 0.83f, 0.74f))
-                drawPrism(0f, 0.95f, -1.85f, 4.1f, 1.85f, 0.16f, if (dark) floatArrayOf(0.22f, 0.21f, 0.19f) else floatArrayOf(0.84f, 0.79f, 0.70f))
-                // Colonnade pillars
-                val pillarRgb = if (dark) floatArrayOf(0.34f, 0.32f, 0.28f) else floatArrayOf(0.95f, 0.92f, 0.86f)
-                drawPrism(-1.55f, 1.0f, -1.55f, 0.26f, 2.0f, 0.26f, pillarRgb)
-                drawPrism(1.55f, 1.0f, -1.55f, 0.26f, 2.0f, 0.26f, pillarRgb)
-                drawPrism(-1.55f, 1.0f, 1.25f, 0.26f, 2.0f, 0.26f, pillarRgb)
-                // Emerald-teal archive monument
-                drawPrism(0f, 0.95f, -1.48f, 0.68f, 1.75f, 0.34f, floatArrayOf(0.11f, 0.45f, 0.42f))
-            }
+        if (lightTintHandle >= 0) {
+            val tint = scene.lightTintRgb
+            GLES20.glUniform3f(lightTintHandle, tint[0], tint[1], tint[2])
         }
 
-        // Desk centerpiece
-        drawPrism(0f, 0.3f, 0f, 1.25f, 0.5f, 0.75f, if (dark) floatArrayOf(0.32f, 0.29f, 0.26f) else floatArrayOf(0.75f, 0.67f, 0.56f))
-
-        // Embodiment 1: Cash Vault Plinth (left)
-        val cashH = when (w.cashTier) {
-            MeterTier.HEALTHY -> 1.25f
-            MeterTier.WARNING -> 0.72f
-            MeterTier.DANGER -> 0.28f
-        }
-        drawPrism(-1.15f, cashH * 0.5f, 0.75f, 0.55f, cashH, 0.55f, tierRgb(w.cashTier))
-
-        // Embodiment 2: Market/Server Tower (right)
-        val debtShift = when (w.marketTier) {
-            MeterTier.HEALTHY -> 0f
-            MeterTier.WARNING -> 0.08f
-            MeterTier.DANGER -> 0.18f
-        }
-        drawPrism(1.1f + debtShift, 0.65f, -0.45f, 0.55f, 1.3f, 0.55f, tierRgb(w.marketTier))
-
-        // Embodiment 3: Founder block figure (posture drops on strain/danger)
-        val slump = when (w.founderTier) {
-            MeterTier.HEALTHY -> 0f
-            MeterTier.WARNING -> 0.12f
-            MeterTier.DANGER -> 0.26f
-        }
-        val founderRgb = tierRgb(w.founderTier)
-        drawPrism(0f, 0.85f - slump, -0.55f, 0.36f, 0.55f, 0.30f, founderRgb)
-        drawPrism(0f, 1.26f - slump, -0.55f, 0.26f, 0.26f, 0.26f, founderRgb)
-
-        // Employee blocks
-        repeat(w.employeeCount.coerceAtMost(4)) { idx ->
-            drawPrism(-0.85f - idx * 0.22f, 0.45f, -0.55f + idx * 0.30f, 0.25f, 0.55f, 0.25f, floatArrayOf(0.12f, 0.42f, 0.40f))
-        }
-
-        // Persistent History Marks
-        if (HistoryMark.RIVAL_BILLBOARD in w.historyMarks) {
-            drawPrism(-1.58f, 1.2f, -0.7f, 0.1f, 0.65f, 0.8f, floatArrayOf(0.72f, 0.24f, 0.16f))
-        }
-        if (HistoryMark.FRAMED_MILESTONE in w.historyMarks) {
-            drawPrism(0.7f, 1.25f, -1.58f, 0.55f, 0.45f, 0.08f, floatArrayOf(0.75f, 0.55f, 0.15f))
-        }
-        if (HistoryMark.EMPTY_CHAIR in w.historyMarks) {
-            drawPrism(0.65f, 0.25f, 0.9f, 0.35f, 0.42f, 0.35f, floatArrayOf(0.45f, 0.42f, 0.39f))
-        }
-        if (HistoryMark.SERVER_PATCH in w.historyMarks) {
-            drawPrism(0.68f, 0.32f, -0.2f, 0.30f, 0.62f, 0.30f, floatArrayOf(0.15f, 0.45f, 0.43f))
-        }
-        if (HistoryMark.COFFEE_CLUTTER in w.historyMarks) {
-            drawPrism(-0.35f, 0.62f, 0.15f, 0.14f, 0.18f, 0.14f, floatArrayOf(0.68f, 0.25f, 0.18f))
+        scene.prisms.forEach { prism ->
+            drawPrism(prism.x, prism.y, prism.z, prism.sx, prism.sy, prism.sz, prism.rgb)
         }
     }
 
@@ -291,27 +220,47 @@ private class IsometricPrimitivesRenderer(
         GLES20.glDisableVertexAttribArray(normalHandle)
     }
 
-    private fun tierRgb(tier: MeterTier): FloatArray = when (tier) {
-        MeterTier.HEALTHY -> floatArrayOf(0.12f, 0.39f, 0.37f)
-        MeterTier.WARNING -> floatArrayOf(0.76f, 0.50f, 0.11f)
-        MeterTier.DANGER -> floatArrayOf(0.72f, 0.24f, 0.16f)
-    }
-
     private fun buildProgram(vSrc: String, fSrc: String): Int {
         val vs = compileShader(GLES20.GL_VERTEX_SHADER, vSrc)
         val fs = compileShader(GLES20.GL_FRAGMENT_SHADER, fSrc)
-        return GLES20.glCreateProgram().also {
-            GLES20.glAttachShader(it, vs)
-            GLES20.glAttachShader(it, fs)
-            GLES20.glLinkProgram(it)
+        if (vs == 0 || fs == 0) {
+            if (vs != 0) GLES20.glDeleteShader(vs)
+            if (fs != 0) GLES20.glDeleteShader(fs)
+            return 0
         }
+        val prog = GLES20.glCreateProgram()
+        if (prog == 0) {
+            GLES20.glDeleteShader(vs)
+            GLES20.glDeleteShader(fs)
+            return 0
+        }
+        GLES20.glAttachShader(prog, vs)
+        GLES20.glAttachShader(prog, fs)
+        GLES20.glLinkProgram(prog)
+        val linked = IntArray(1)
+        GLES20.glGetProgramiv(prog, GLES20.GL_LINK_STATUS, linked, 0)
+        GLES20.glDeleteShader(vs)
+        GLES20.glDeleteShader(fs)
+        if (linked[0] == 0) {
+            GLES20.glDeleteProgram(prog)
+            return 0
+        }
+        return prog
     }
 
-    private fun compileShader(type: Int, src: String): Int =
-        GLES20.glCreateShader(type).also {
-            GLES20.glShaderSource(it, src)
-            GLES20.glCompileShader(it)
+    private fun compileShader(type: Int, src: String): Int {
+        val shader = GLES20.glCreateShader(type)
+        if (shader == 0) return 0
+        GLES20.glShaderSource(shader, src)
+        GLES20.glCompileShader(shader)
+        val compiled = IntArray(1)
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compiled, 0)
+        if (compiled[0] == 0) {
+            GLES20.glDeleteShader(shader)
+            return 0
         }
+        return shader
+    }
 
     companion object {
         private const val VERTEX_SHADER = """
@@ -329,9 +278,10 @@ private class IsometricPrimitivesRenderer(
         private const val FRAGMENT_SHADER = """
             precision mediump float;
             uniform vec3 uColor;
+            uniform vec3 uLightTint;
             varying float vLight;
             void main() {
-                gl_FragColor = vec4(uColor * vLight, 1.0);
+                gl_FragColor = vec4(uColor * uLightTint * vLight, 1.0);
             }
         """
 

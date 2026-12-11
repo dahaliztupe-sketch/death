@@ -79,14 +79,18 @@ fun TimelineScreen(
                     selected = selectedChapter == null,
                     onClick = { selectedChapter = null },
                     label = { Text(TagAr.TIMELINE_FILTER_ALL, style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.testTag("timeline_filter_all"),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("timeline_filter_all"),
                 )
                 Chapter.entries.forEach { chapter ->
                     FilterChip(
                         selected = selectedChapter == chapter,
                         onClick = { selectedChapter = chapter },
                         label = { Text(chapter.titleAr, style = MaterialTheme.typography.labelMedium) },
-                        modifier = Modifier.testTag("timeline_filter_${chapter.name.lowercase()}"),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("timeline_filter_${chapter.name.lowercase()}"),
                     )
                 }
             }

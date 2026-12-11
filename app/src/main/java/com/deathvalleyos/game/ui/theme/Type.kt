@@ -8,11 +8,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.deathvalleyos.game.R
 
+val CairoDisplayFamily = FontFamily(
+    Font(R.font.cairo),
+)
+
 val NotoSansArabicFamily = FontFamily(
-    Font(R.font.noto_sans_arabic, FontWeight.Normal),
-    Font(R.font.noto_sans_arabic, FontWeight.Medium),
-    Font(R.font.noto_sans_arabic, FontWeight.SemiBold),
-    Font(R.font.noto_sans_arabic, FontWeight.Bold),
+    Font(R.font.noto_sans_arabic),
 )
 
 /**
@@ -23,28 +24,28 @@ val NotoSansArabicFamily = FontFamily(
  */
 val DvosTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = NotoSansArabicFamily,
+        fontFamily = CairoDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 38.sp,
         letterSpacing = 0.sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = NotoSansArabicFamily,
+        fontFamily = CairoDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 30.sp,
         letterSpacing = 0.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = NotoSansArabicFamily,
+        fontFamily = CairoDisplayFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 27.sp,
         letterSpacing = 0.sp,
     ),
     titleSmall = TextStyle(
-        fontFamily = NotoSansArabicFamily,
+        fontFamily = CairoDisplayFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 24.sp,

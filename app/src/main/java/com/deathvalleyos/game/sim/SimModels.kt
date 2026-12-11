@@ -2,65 +2,6 @@ package com.deathvalleyos.game.sim
 
 import com.squareup.moshi.JsonClass
 
-enum class Chapter(val startMonth: Int, val endMonth: Int, val titleAr: String) {
-    GARAGE(1, 12, "المرآب"),
-    VALLEY(13, 24, "الوادي"),
-    OPEN_DESERT(25, 42, "الصحراء المفتوحة"),
-    LEGACY(43, 60, "الإرث"),
-}
-
-enum class LoopMode {
-    CARD_FIRST,
-    FREE_TEXT_FIRST,
-}
-
-enum class LoopBeat {
-    DECISION,
-    RESULT_PAUSE,
-    RESULT_REVEALED,
-    CONVERSATION,
-    RECEIPT,
-    INVESTMENT,
-    ECONOMIC_SHOCK,
-    BOARD_MEETING,
-    EDGE_RESCUE,
-    CHAPTER_COMPLETE,
-    GAME_OVER,
-}
-
-enum class MeterTier {
-    HEALTHY,
-    WARNING,
-    DANGER,
-}
-
-enum class Severity {
-    CALM,
-    STRAIN,
-    CRITICAL,
-}
-
-enum class FailureEnding(val titleAr: String, val category: String) {
-    CASH_DEPLETION("نفاد السيولة", "cash"),
-    HEALTH_COLLAPSE("انهيار الصحة الجسدية", "health"),
-    MENTAL_COLLAPSE("الاحتراق النفسي", "mental"),
-    TEAM_REVOLT("تمرد الفريق ورحيله", "team"),
-    MARKET_OBSOLESCENCE("فقدان ملاءمة السوق", "market"),
-}
-
-enum class HistoryMark {
-    EMPTY_CHAIR,
-    FRAMED_MILESTONE,
-    RIVAL_BILLBOARD,
-    COFFEE_CLUTTER,
-    SERVER_PATCH,
-}
-
-enum class RivalCounterMoveType {
-    CUSTOMER_RETENTION,
-    QUALITY_SPRINT,
-}
-
 @JsonClass(generateAdapter = true)
 data class MeterDelta(
     val cash: Int = 0,
@@ -170,8 +111,14 @@ data class MonthReceipt(
     val salaries: Int,
     val rent: Int,
     val founderLiving: Int,
+    val expansionRevenue: Int = 0,
+    val expansionBurn: Int = 0,
+    val officeSavings: Int = 0,
+    val debtAndShockBurn: Int = 0,
     val netChange: Int,
     val cashAfter: Int,
+    val chapter: Chapter = Chapter.GARAGE,
+    val crisisCashDelta: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -303,6 +250,10 @@ data class ChapterSnapshot(
     val investorEquityPercent: Int = BoardAndReportsData.INITIAL_INVESTOR_EQUITY_PERCENT,
     val quarterlyReports: List<QuarterlyFinancialReport> = emptyList(),
     val completedBoardQuarters: List<Int> = emptyList(),
+    val difficulty: CampaignDifficulty = CampaignDifficulty.STANDARD,
+    val ventureDebtBurnDelta: Int = 0,
+    val ongoingOperationalBurnDelta: Int = 0,
+    val lastProductSprintMonth: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -389,6 +340,10 @@ data class RunState(
     val lastShockId: String? = null,
     val resolvedShockCount: Int = 0,
     val activeEdgeRescue: EdgeRescueCard? = null,
+    val difficulty: CampaignDifficulty = CampaignDifficulty.STANDARD,
+    val ventureDebtBurnDelta: Int = 0,
+    val ongoingOperationalBurnDelta: Int = 0,
+    val lastProductSprintMonth: Int = 0,
     val gameOver: Boolean = false,
     val ending: FailureEnding? = null,
     val endedMonth: Int? = null,

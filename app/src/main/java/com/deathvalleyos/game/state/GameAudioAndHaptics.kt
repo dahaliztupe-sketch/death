@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -123,7 +124,7 @@ class GameAudioAndHaptics(private val context: Context) {
                     if (track.state == AudioTrack.STATE_INITIALIZED) {
                         track.write(pcm, 0, pcm.size)
                         track.play()
-                        Thread.sleep((pcm.size * 1000L / SAMPLE_RATE) + 25L)
+                        delay((pcm.size * 1000L / SAMPLE_RATE) + 25L)
                     }
                 } finally {
                     runCatching { track.release() }

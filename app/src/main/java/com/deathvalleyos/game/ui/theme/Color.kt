@@ -29,6 +29,10 @@ data class DvosPalette(
     val onSteel: Color,
     val goldTrim: Color,
     val goldGlow: Color,
+    val onGold: Color,
+    val solarPanelTop: Color,
+    val solarPanelSide: Color,
+    val specularHighlight: Color,
 )
 
 val DaylightPalette = DvosPalette(
@@ -51,6 +55,10 @@ val DaylightPalette = DvosPalette(
     onSteel = Color(0xFFFCF8EE),
     goldTrim = Color(0xFFC79B3B),
     goldGlow = Color(0xFFF5DC8E),
+    onGold = Color(0xFF1A1816),
+    solarPanelTop = Color(0xFF1F4E79),
+    solarPanelSide = Color(0xFF153554),
+    specularHighlight = Color(0xFFFFFFFF),
 )
 
 val CharcoalPalette = DvosPalette(
@@ -73,6 +81,10 @@ val CharcoalPalette = DvosPalette(
     onSteel = Color(0xFFF2EDE4),
     goldTrim = Color(0xFFD2A948),
     goldGlow = Color(0xFFE7C772),
+    onGold = Color(0xFF1A1816),
+    solarPanelTop = Color(0xFF286399),
+    solarPanelSide = Color(0xFF1A4369),
+    specularHighlight = Color(0xFFF6EFE0),
 )
 
 fun relativeLuminance(color: Color): Double {

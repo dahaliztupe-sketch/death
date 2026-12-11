@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Apartment
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,7 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.R
 import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.HallOfFameData
+import com.deathvalleyos.game.sim.MissionsData
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameUiState
@@ -85,7 +89,7 @@ fun DepartmentHubView(
         DepartmentTileItem(
             tag = "dept_tile_decision",
             titleAr = TagAr.DEPT_DECISION,
-            badgeAr = TagAr.formatMonthAr(run.month, com.deathvalleyos.game.sim.BalanceConfig.FULL_CAMPAIGN_MONTHS),
+            badgeAr = TagAr.formatMonthAr(run.month, BalanceConfig.FULL_CAMPAIGN_MONTHS),
             icon = Icons.Filled.Gavel,
             accent = palette.primary,
             artRes = R.drawable.img_card_growth_1796562023566,
@@ -103,11 +107,11 @@ fun DepartmentHubView(
         DepartmentTileItem(
             tag = "dept_tile_product",
             titleAr = TagAr.DEPT_PRODUCT,
-            badgeAr = "سوق ${TagAr.bidiIsolate(run.productMarketFit.toString())}",
+            badgeAr = "سوق ${TagAr.bidiIsolate(run.productMarketFit.toString())} • دين ${TagAr.bidiIsolate(run.techDebt.toString())}",
             icon = Icons.Filled.Build,
             accent = palette.steelHeaderLight,
             artRes = R.drawable.img_card_stability_1796562024035,
-            onClick = onOpenDecision,
+            onClick = { onSelectDestination(AppDestination.PRODUCT_TECH) },
         ),
         DepartmentTileItem(
             tag = "dept_tile_team",
@@ -125,7 +129,7 @@ fun DepartmentHubView(
             icon = Icons.AutoMirrored.Filled.TrendingUp,
             accent = palette.terracotta,
             artRes = R.drawable.img_card_crisis_1796562024637,
-            onClick = { onSelectDestination(AppDestination.COMPANY) },
+            onClick = { onSelectDestination(AppDestination.MARKET_RIVALS) },
         ),
         DepartmentTileItem(
             tag = "dept_tile_timeline",
@@ -157,7 +161,7 @@ fun DepartmentHubView(
         DepartmentTileItem(
             tag = "dept_tile_missions",
             titleAr = TagAr.NAV_MISSIONS,
-            badgeAr = "${TagAr.bidiIsolate(run.claimedMissionIds.distinct().size.toString())}/${TagAr.bidiIsolate(com.deathvalleyos.game.sim.MissionsData.allMissions.size.toString())}",
+            badgeAr = "${TagAr.bidiIsolate(run.claimedMissionIds.distinct().size.toString())}/${TagAr.bidiIsolate(MissionsData.allMissions.size.toString())}",
             icon = Icons.Filled.EmojiEvents,
             accent = palette.amber,
             artRes = null,
@@ -189,6 +193,24 @@ fun DepartmentHubView(
             accent = palette.goldTrim,
             artRes = null,
             onClick = { onSelectDestination(AppDestination.HALL_OF_FAME) },
+        ),
+        DepartmentTileItem(
+            tag = "dept_tile_campaign_setup",
+            titleAr = TagAr.NAV_CAMPAIGN_SETUP,
+            badgeAr = run.difficulty.postureBadgeAr,
+            icon = Icons.Filled.Tune,
+            accent = palette.primary,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.CAMPAIGN_SETUP) },
+        ),
+        DepartmentTileItem(
+            tag = "dept_tile_guide",
+            titleAr = TagAr.NAV_GUIDE,
+            badgeAr = TagAr.GUIDE_OPEN_CTA,
+            icon = Icons.AutoMirrored.Filled.MenuBook,
+            accent = palette.teal,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.GUIDE) },
         ),
         DepartmentTileItem(
             tag = "dept_tile_settings",

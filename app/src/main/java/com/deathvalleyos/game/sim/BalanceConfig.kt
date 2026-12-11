@@ -4,18 +4,18 @@ package com.deathvalleyos.game.sim
  * All simulation constants recorded in Section 5.2.3B under Calibration, Reproducibility, and Record gates.
  */
 object BalanceConfig {
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 4
     const val CHAPTER_1_MONTHS = 12
     const val CHAPTER_2_MONTHS = 24
     const val CHAPTER_3_MONTHS = 42
     const val FULL_CAMPAIGN_MONTHS = 60
 
     // Cash & Burn
-    const val STARTING_CASH = 165_000
+    const val STARTING_CASH = 170_000
     const val BASE_RENT_GARAGE = 6_000
-    const val BASE_RENT_VALLEY = 15_000
-    const val BASE_RENT_DESERT = 24_000
-    const val BASE_RENT_LEGACY = 34_000
+    const val BASE_RENT_VALLEY = 14_000
+    const val BASE_RENT_DESERT = 22_000
+    const val BASE_RENT_LEGACY = 30_000
     const val FOUNDER_LIVING_DRAW = 5_000
     const val BASE_ENGINEER_SALARY = 11_000
     const val BASE_SPECIALIST_SALARY = 9_000
@@ -23,10 +23,17 @@ object BalanceConfig {
     // Market Dial (PMF vs Technical Debt)
     const val STARTING_PMF = 20
     const val STARTING_TECH_DEBT = 22
-    const val REVENUE_PMF_MULTIPLIER = 480.0
-    const val TECH_DEBT_PENALTY_FACTOR = 0.015
-    const val MAX_TECH_DEBT_BEFORE_COLLAPSE = 78
+    const val REVENUE_PMF_MULTIPLIER = 520.0
+    const val TECH_DEBT_PENALTY_FACTOR = 0.016
+    const val MAX_TECH_DEBT_BEFORE_COLLAPSE = 75
     const val MIN_PMF_BEFORE_OBSOLESCENCE = 15
+
+    fun minPmfBeforeObsolescence(chapter: Chapter): Int = when (chapter) {
+        Chapter.GARAGE -> MIN_PMF_BEFORE_OBSOLESCENCE
+        Chapter.VALLEY -> 20
+        Chapter.OPEN_DESERT -> 24
+        Chapter.LEGACY -> 28
+    }
 
     // Founder
     const val FOUNDER_START_HEALTH = 72

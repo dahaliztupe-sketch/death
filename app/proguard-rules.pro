@@ -12,11 +12,20 @@
 #   public *;
 #}
 
-# Keep Moshi-annotated simulation and persistence models/enums intact if R8 minification is enabled
+# Moshi codegen adapters and serialized model constructors
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
--keep @com.squareup.moshi.JsonClass class * { *; }
--keepclassmembers @com.squareup.moshi.JsonClass class * { *; }
--keep class com.deathvalleyos.game.sim.** { *; }
--keep class com.deathvalleyos.game.state.** { *; }
--keep class com.deathvalleyos.game.ui.theme.ThemeMode { *; }
+-keep class * extends com.squareup.moshi.JsonAdapter {
+    public <init>(com.squareup.moshi.Moshi);
+    public <init>(com.squareup.moshi.Moshi, java.lang.reflect.Type[]);
+}
+-keep @com.squareup.moshi.JsonClass class * {
+    <init>(...);
+}
+-keepclassmembers @com.squareup.moshi.JsonClass class * {
+    <fields>;
+}
+-keepclassmembers enum com.example.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
 

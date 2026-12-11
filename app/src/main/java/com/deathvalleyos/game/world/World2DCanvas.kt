@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.deathvalleyos.game.sim.Chapter
+import com.deathvalleyos.game.sim.CustomizationData
 import com.deathvalleyos.game.sim.HistoryMark
 import com.deathvalleyos.game.sim.MeterTier
 import com.deathvalleyos.game.sim.WorldViewState
@@ -105,7 +106,6 @@ fun World2DCanvas(
             Chapter.LEGACY -> themeWall
         }
 
-        // Isometric floor diamond
         val floorPath = Path().apply {
             moveTo(cx, cy - ry)
             lineTo(cx + rx, cy)
@@ -116,7 +116,6 @@ fun World2DCanvas(
         drawPath(floorPath, color = floorTint)
         drawPath(floorPath, color = palette.hairline, style = Stroke(width = 2f))
 
-        // Left & Right back walls (lower open horizon in OPEN_DESERT)
         val wallHeight = if (world.chapter == Chapter.OPEN_DESERT) h * 0.20f else h * 0.34f
         val leftWall = Path().apply {
             moveTo(cx - rx, cy)
@@ -137,11 +136,9 @@ fun World2DCanvas(
         drawPath(leftWall, color = palette.hairline, style = Stroke(width = 1.5f))
         drawPath(rightWall, color = palette.hairline, style = Stroke(width = 1.5f))
 
-        // Chapter-specific architectural features
         when (world.chapter) {
             Chapter.GARAGE -> Unit
             Chapter.VALLEY -> {
-                // Slate glass partition & rival tower silhouette
                 drawIsoBox(
                     centerX = cx - rx * 0.62f,
                     baseY = cy - ry * 0.55f - wallHeight * 0.25f,
@@ -162,7 +159,6 @@ fun World2DCanvas(
                 )
             }
             Chapter.OPEN_DESERT -> {
-                // Solar array & comms mast
                 drawIsoBox(
                     centerX = cx - rx * 0.52f,
                     baseY = cy - ry * 0.35f,
@@ -183,7 +179,6 @@ fun World2DCanvas(
                 )
             }
             Chapter.LEGACY -> {
-                // Colonnade pillars & emerald-teal archive monument
                 drawIsoBox(
                     centerX = cx - rx * 0.68f,
                     baseY = cy - ry * 0.20f,
@@ -214,7 +209,6 @@ fun World2DCanvas(
             }
         }
 
-        // History Mark 1: Rival Billboard visible in back-left window
         if (HistoryMark.RIVAL_BILLBOARD in world.historyMarks) {
             drawIsoBox(
                 centerX = cx - rx * 0.45f,
@@ -227,7 +221,6 @@ fun World2DCanvas(
             )
         }
 
-        // History Mark 2: Framed Milestone on right wall
         if (HistoryMark.FRAMED_MILESTONE in world.historyMarks) {
             drawIsoBox(
                 centerX = cx + rx * 0.42f,
@@ -240,7 +233,6 @@ fun World2DCanvas(
             )
         }
 
-        // Embodiment 1: Cash Vault Plinth (left foreground)
         val maxCashH = h * 0.25f
         drawIsoBox(
             centerX = cx - rx * 0.46f,
@@ -252,7 +244,6 @@ fun World2DCanvas(
             strokeColor = palette.ink,
         )
 
-        // Embodiment 2: Market / Server Tower (right foreground, tilts with tech debt)
         drawIsoBox(
             centerX = (cx + rx * 0.46f) + towerTilt,
             baseY = cy + ry * 0.14f,
@@ -263,7 +254,6 @@ fun World2DCanvas(
             strokeColor = palette.ink,
         )
 
-        // History Mark 3: Server Patch unit beside Market Tower
         if (HistoryMark.SERVER_PATCH in world.historyMarks) {
             drawIsoBox(
                 centerX = cx + rx * 0.25f,
@@ -276,15 +266,14 @@ fun World2DCanvas(
             )
         }
 
-        // Installed HQ upgrades (Solar Microgrid, Trophy Gallery, R&D Lab, Executive Lounge, Hologram Warroom, Legacy Monument)
         if ("upgrade_solar_microgrid" in installedUpgrades) {
             drawIsoBox(
                 centerX = cx - rx * 0.34f,
                 baseY = cy - ry * 0.56f - wallHeight * 0.32f,
                 width = w * 0.12f,
                 height = h * 0.08f,
-                topColor = Color(0xFF1F4E79),
-                sideColor = Color(0xFF153554),
+                topColor = palette.solarPanelTop,
+                sideColor = palette.solarPanelSide,
                 strokeColor = palette.goldGlow,
             )
         }
@@ -344,7 +333,6 @@ fun World2DCanvas(
             )
         }
 
-        // Center Founder Desk (upgraded frame if ergonomic desks installed)
         val ergonomic = "upgrade_ergonomic_desks" in installedUpgrades
         drawIsoBox(
             centerX = cx,
@@ -356,7 +344,6 @@ fun World2DCanvas(
             strokeColor = palette.ink,
         )
 
-        // Embodiment 3: Customized Founder Silhouette & Posture (center behind desk)
         val slumpOffset = when (world.founderTier) {
             MeterTier.HEALTHY -> 0f
             MeterTier.WARNING -> h * 0.025f
@@ -381,14 +368,12 @@ fun World2DCanvas(
             cornerRadius = CornerRadius(8f, 8f),
         )
 
-        // Active Employees beside desk
         repeat(world.employeeCount.coerceAtMost(3)) { idx ->
             val ex = cx - w * 0.14f - (idx * w * 0.07f)
             val ey = cy - h * 0.03f + (idx * h * 0.04f)
             drawCircle(color = palette.primary, radius = w * 0.026f, center = Offset(ex, ey))
         }
 
-        // History Mark 4: Empty Chair
         if (HistoryMark.EMPTY_CHAIR in world.historyMarks) {
             drawIsoBox(
                 centerX = cx + rx * 0.18f,
@@ -401,7 +386,6 @@ fun World2DCanvas(
             )
         }
 
-        // History Mark 5: Coffee Clutter on desk
         if (HistoryMark.COFFEE_CLUTTER in world.historyMarks) {
             repeat(3) { i ->
                 drawCircle(
@@ -412,8 +396,7 @@ fun World2DCanvas(
             }
         }
 
-        // Chapter-specific dynamic lighting cone across 2D viewport
-        val lightProfile = com.deathvalleyos.game.sim.CustomizationData.lightingProfileFor(world.chapter, office.lightingPreset)
+        val lightProfile = CustomizationData.lightingProfileFor(world.chapter, office.lightingPreset)
         val beamPath = Path().apply {
             moveTo(cx - w * 0.12f, 0f)
             lineTo(cx + w * 0.12f, 0f)

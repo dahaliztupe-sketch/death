@@ -4,17 +4,14 @@ import com.deathvalleyos.game.sim.ArchiveStore
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.RunState
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
 
 /**
  * Single versioned local save path (Section 3.3 & 10.1).
- * Uses atomic write-then-rename and validates schemaVersion without network calls.
+ * Uses atomic write-then-rename and validates schemaVersion using KSP-generated Moshi adapters.
  */
 object SaveCodec {
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi: Moshi = Moshi.Builder().build()
 
     private val runAdapter = moshi.adapter(RunState::class.java)
     private val settingsAdapter = moshi.adapter(SettingsState::class.java)
@@ -23,6 +20,7 @@ object SaveCodec {
     sealed class LoadResult<out T> {
         data class Success<T>(val value: T) : LoadResult<T>()
         data object Missing : LoadResult<Nothing>()
+        data class LegacyMigrated(val fromSchemaVersion: Int, val noticeAr: String) : LoadResult<Nothing>()
         data class Corrupt(val reasonAr: String) : LoadResult<Nothing>()
     }
 
@@ -34,13 +32,13 @@ object SaveCodec {
             LoadResult.Corrupt("ملف الحفظ فارغ أو تالف.")
         } else if (parsed.schemaVersion > BalanceConfig.SCHEMA_VERSION) {
             LoadResult.Corrupt("إصدار الحفظ أحدث من هذه النسخة.")
+        } else if (parsed.schemaVersion < BalanceConfig.SCHEMA_VERSION) {
+            LoadResult.LegacyMigrated(
+                fromSchemaVersion = parsed.schemaVersion,
+                noticeAr = "تم تحديث موازنة المحاكاة؛ بدأت جولة متوافقة مع الإبقاء على الأرشيف والإعدادات.",
+            )
         } else {
-            val migrated = if (parsed.schemaVersion < BalanceConfig.SCHEMA_VERSION) {
-                parsed.copy(schemaVersion = BalanceConfig.SCHEMA_VERSION)
-            } else {
-                parsed
-            }
-            LoadResult.Success(migrated)
+            LoadResult.Success(parsed)
         }
     } catch (_: Exception) {
         LoadResult.Corrupt("تعذّر قراءة ملف الحفظ المحلي.")

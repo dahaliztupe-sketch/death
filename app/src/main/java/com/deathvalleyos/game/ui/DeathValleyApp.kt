@@ -1,7 +1,6 @@
 package com.deathvalleyos.game.ui
 
 import android.app.Application
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -16,13 +15,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,17 +40,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameViewModel
 import com.deathvalleyos.game.state.ScreenState
 import com.deathvalleyos.game.ui.theme.DeathValleyTheme
+import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 @Composable
 fun DeathValleyApp(
@@ -67,11 +76,17 @@ fun DeathValleyApp(
                     uiState.activeDestination == AppDestination.ARCHIVE -> {
                     gameViewModel.selectDestination(AppDestination.SETTINGS)
                 }
+                uiState.activeDestination == AppDestination.CAMPAIGN_SETUP ||
+                    uiState.activeDestination == AppDestination.GUIDE -> {
+                    gameViewModel.navigateBackFromSubFlow()
+                }
                 uiState.activeDestination == AppDestination.ANALYTICS ||
                     uiState.activeDestination == AppDestination.MISSIONS ||
                     uiState.activeDestination == AppDestination.HQ_STUDIO ||
                     uiState.activeDestination == AppDestination.BOARDROOM ||
-                    uiState.activeDestination == AppDestination.HALL_OF_FAME -> {
+                    uiState.activeDestination == AppDestination.HALL_OF_FAME ||
+                    uiState.activeDestination == AppDestination.PRODUCT_TECH ||
+                    uiState.activeDestination == AppDestination.MARKET_RIVALS -> {
                     gameViewModel.selectDestination(AppDestination.COMPANY)
                 }
                 else -> gameViewModel.selectDestination(AppDestination.COMMAND)
@@ -80,6 +95,7 @@ fun DeathValleyApp(
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWide = maxWidth >= 600.dp || maxWidth > maxHeight
+            val palette = LocalDvosPalette.current
 
             ModernAgeDesertMapBackdrop(themeMode = uiState.settings.themeMode)
 
@@ -90,6 +106,46 @@ fun DeathValleyApp(
                     onPortraitClick = { gameViewModel.selectDestination(AppDestination.TEAM) },
                     onChapterClick = { gameViewModel.toggleDepartmentHub() },
                 )
+
+                val migrationNotice = uiState.migrationNoticeAr
+                if (migrationNotice != null) {
+                    Surface(
+                        color = palette.surfaceVariant,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.2.dp, palette.goldTrim),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("migration_notice_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = migrationNotice,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = gameViewModel::dismissMigrationNotice,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("migration_notice_dismiss_button"),
+                            ) {
+                                Text(
+                                    text = TagAr.MIGRATION_DISMISS_CTA,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = palette.primary,
+                                )
+                            }
+                        }
+                    }
+                }
 
                 val isMapMode = uiState.activeDestination == AppDestination.COMMAND &&
                     uiState.commandSurfaceMode == CommandSurfaceMode.MAP_ONLY
@@ -159,6 +215,10 @@ fun DeathValleyApp(
                             AppDestination.HQ_STUDIO -> TagAr.HQ_STUDIO_TITLE
                             AppDestination.BOARDROOM -> TagAr.BOARDROOM_TITLE
                             AppDestination.HALL_OF_FAME -> TagAr.HALL_OF_FAME_TITLE
+                            AppDestination.PRODUCT_TECH -> TagAr.PRODUCT_TECH_TITLE
+                            AppDestination.MARKET_RIVALS -> TagAr.MARKET_RIVALS_TITLE
+                            AppDestination.CAMPAIGN_SETUP -> TagAr.SETUP_TITLE
+                            AppDestination.GUIDE -> TagAr.GUIDE_TITLE
                             AppDestination.SETTINGS -> TagAr.NAV_SETTINGS
                         }
 
@@ -220,126 +280,13 @@ fun DeathValleyApp(
                                 },
                                 label = "destinationTransition",
                             ) { dest ->
-                                when (dest) {
-                                    AppDestination.COMMAND -> CommandScreen(
-                                        uiState = uiState,
-                                        isWide = isWide,
-                                        onStartFirstRun = gameViewModel::startFirstRun,
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                        onFrameMeasured = gameViewModel::reportWorldFrameMs,
-                                        onChooseOption = gameViewModel::chooseCardOption,
-                                        onToggleFreeText = gameViewModel::toggleFreeTextComposer,
-                                        onUpdateFreeText = gameViewModel::updateFreeTextDraft,
-                                        onCommitFreeText = gameViewModel::commitFreeTextDecision,
-                                        onContinueAfterResult = gameViewModel::proceedAfterResult,
-                                        onAnswerConversation = gameViewModel::answerConversation,
-                                        onSkipConversation = gameViewModel::skipConversation,
-                                        onStampReceipt = gameViewModel::stampReceipt,
-                                        onChooseInvestment = gameViewModel::chooseInvestment,
-                                        onResolveEdgeRescue = gameViewModel::resolveEdgeRescue,
-                                        onResolveEconomicShock = gameViewModel::resolveEconomicShock,
-                                        onNegotiateBoard = { stance -> gameViewModel.negotiateBoardProposal(stance) },
-                                        onShareCard = {
-                                            val shareText = SimEngine.buildShareCardText(uiState.runState)
-                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_SUBJECT, "${TagAr.APP_TITLE} — ${TagAr.SHARE_CARD_TITLE}")
-                                                putExtra(Intent.EXTRA_TEXT, shareText)
-                                            }
-                                            runCatching {
-                                                context.startActivity(Intent.createChooser(sendIntent, TagAr.SHARE_CARD_CTA))
-                                            }
-                                            gameViewModel.markShareCardPrepared()
-                                        },
-                                        onContinueNextChapter = gameViewModel::continueToNextChapter,
-                                        onRetryChapter = gameViewModel::retryChapter,
-                                        onNewRun = { gameViewModel.startFreshCampaign() },
-                                        onSelectDestination = gameViewModel::selectDestination,
-                                        onOpenDecision = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT) },
-                                        onOpenHallOfFame = { gameViewModel.selectDestination(AppDestination.HALL_OF_FAME) },
-                                    )
-                                    AppDestination.COMPANY -> CompanyScreen(
-                                        uiState = uiState,
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                        onExecuteRivalCounterMove = gameViewModel::executeRivalCounterMove,
-                                        onOpenExpansionMap = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.MAP_ONLY) },
-                                        onOpenAnalytics = { gameViewModel.selectDestination(AppDestination.ANALYTICS) },
-                                        onOpenMissions = { gameViewModel.selectDestination(AppDestination.MISSIONS) },
-                                        onOpenHqStudio = { gameViewModel.selectDestination(AppDestination.HQ_STUDIO) },
-                                        onOpenBoardroom = { gameViewModel.selectDestination(AppDestination.BOARDROOM) },
-                                        onOpenHallOfFame = { gameViewModel.selectDestination(AppDestination.HALL_OF_FAME) },
-                                    )
-                                    AppDestination.TEAM -> TeamScreen(
-                                        uiState = uiState,
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.TIMELINE -> TimelineScreen(
-                                        uiState = uiState,
-                                        onSelectSubDestination = gameViewModel::selectDestination,
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.ARCHIVE -> ArchiveScreen(
-                                        uiState = uiState,
-                                        onSelectSubDestination = gameViewModel::selectDestination,
-                                        onReplaySeed = { seed -> gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.ANALYTICS -> AnalyticsScreen(
-                                        uiState = uiState,
-                                        onOpenMissions = { gameViewModel.selectDestination(AppDestination.MISSIONS) },
-                                        onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.MISSIONS -> MissionsScreen(
-                                        uiState = uiState,
-                                        onClaimMission = gameViewModel::claimMission,
-                                        onOpenAnalytics = { gameViewModel.selectDestination(AppDestination.ANALYTICS) },
-                                        onBackToCommand = { gameViewModel.selectDestination(AppDestination.COMMAND) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.HQ_STUDIO -> HqStudioScreen(
-                                        uiState = uiState,
-                                        isWide = isWide,
-                                        onUpdateFounder = gameViewModel::updateFounderCustomization,
-                                        onSelectOfficeTheme = gameViewModel::selectOfficeTheme,
-                                        onSelectOfficeDecorStyle = gameViewModel::selectOfficeDecorStyle,
-                                        onSelectOfficeLighting = gameViewModel::selectOfficeLighting,
-                                        onInstallUpgrade = gameViewModel::installOfficeUpgrade,
-                                        onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.BOARDROOM -> BoardroomScreen(
-                                        uiState = uiState,
-                                        isWide = isWide,
-                                        onNegotiateProposal = gameViewModel::negotiateBoardProposal,
-                                        onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.HALL_OF_FAME -> HallOfFameScreen(
-                                        uiState = uiState,
-                                        isWide = isWide,
-                                        onReplaySeed = { seed -> gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true) },
-                                        onOpenHqStudio = { gameViewModel.selectDestination(AppDestination.HQ_STUDIO) },
-                                        onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
-                                        onRetryError = gameViewModel::retryStorageRecovery,
-                                    )
-                                    AppDestination.SETTINGS -> MoreAndSettingsScreen(
-                                        uiState = uiState,
-                                        onSelectSubDestination = gameViewModel::selectDestination,
-                                        onSetTheme = gameViewModel::setThemeMode,
-                                        onSetReducedMotion = gameViewModel::setReducedMotion,
-                                        onSetSoundMuted = gameViewModel::setSoundMuted,
-                                        onSetSfxDecisions = gameViewModel::setSfxDecisionsEnabled,
-                                        onSetSfxEvents = gameViewModel::setSfxEventsEnabled,
-                                        onSetSfxNotifications = gameViewModel::setSfxNotificationsEnabled,
-                                        onPreviewCue = gameViewModel::previewSoundCue,
-                                        onSetLoopMode = gameViewModel::setLoopMode,
-                                        onSetWorldPref = gameViewModel::setWorldQualityPref,
-                                        onExportLog = gameViewModel::exportLocalSessionLog,
-                                        onPreviewScreenState = gameViewModel::setPreviewScreenState,
-                                        onNewRun = { gameViewModel.startFreshCampaign() },
-                                    )
-                                }
+                                DeathValleyDestinationContent(
+                                    dest = dest,
+                                    uiState = uiState,
+                                    isWide = isWide,
+                                    gameViewModel = gameViewModel,
+                                    context = context,
+                                )
                             }
                         }
                     }

@@ -1,0 +1,173 @@
+package com.deathvalleyos.game.ui
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.state.AppDestination
+import com.deathvalleyos.game.state.CommandSurfaceMode
+import com.deathvalleyos.game.state.GameUiState
+import com.deathvalleyos.game.state.GameViewModel
+
+@Composable
+internal fun DeathValleyDestinationContent(
+    dest: AppDestination,
+    uiState: GameUiState,
+    isWide: Boolean,
+    gameViewModel: GameViewModel,
+    context: Context,
+) {
+    when (dest) {
+        AppDestination.COMMAND -> CommandScreen(
+            uiState = uiState,
+            isWide = isWide,
+            onStartFirstRun = gameViewModel::startFirstRun,
+            onRetryError = gameViewModel::retryStorageRecovery,
+            onFrameMeasured = gameViewModel::reportWorldFrameMs,
+            onChooseOption = gameViewModel::chooseCardOption,
+            onToggleFreeText = gameViewModel::toggleFreeTextComposer,
+            onUpdateFreeText = gameViewModel::updateFreeTextDraft,
+            onCommitFreeText = gameViewModel::commitFreeTextDecision,
+            onContinueAfterResult = gameViewModel::proceedAfterResult,
+            onAnswerConversation = gameViewModel::answerConversation,
+            onSkipConversation = gameViewModel::skipConversation,
+            onStampReceipt = gameViewModel::stampReceipt,
+            onChooseInvestment = gameViewModel::chooseInvestment,
+            onResolveEdgeRescue = gameViewModel::resolveEdgeRescue,
+            onResolveEconomicShock = gameViewModel::resolveEconomicShock,
+            onNegotiateBoard = { stance -> gameViewModel.negotiateBoardProposal(stance) },
+            onShareCard = {
+                val shareText = SimEngine.buildShareCardText(uiState.runState)
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "${TagAr.APP_TITLE} — ${TagAr.SHARE_CARD_TITLE}")
+                    putExtra(Intent.EXTRA_TEXT, shareText)
+                }
+                runCatching {
+                    context.startActivity(Intent.createChooser(sendIntent, TagAr.SHARE_CARD_CTA))
+                }
+                gameViewModel.markShareCardPrepared()
+            },
+            onContinueNextChapter = gameViewModel::continueToNextChapter,
+            onRetryChapter = gameViewModel::retryChapter,
+            onNewRun = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
+            onSelectDestination = gameViewModel::selectDestination,
+            onOpenDecision = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT) },
+            onOpenHallOfFame = { gameViewModel.selectDestination(AppDestination.HALL_OF_FAME) },
+        )
+        AppDestination.COMPANY -> CompanyScreen(
+            uiState = uiState,
+            onRetryError = gameViewModel::retryStorageRecovery,
+            onExecuteRivalCounterMove = gameViewModel::executeRivalCounterMove,
+            onOpenExpansionMap = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.MAP_ONLY) },
+            onOpenAnalytics = { gameViewModel.selectDestination(AppDestination.ANALYTICS) },
+            onOpenMissions = { gameViewModel.selectDestination(AppDestination.MISSIONS) },
+            onOpenHqStudio = { gameViewModel.selectDestination(AppDestination.HQ_STUDIO) },
+            onOpenBoardroom = { gameViewModel.selectDestination(AppDestination.BOARDROOM) },
+            onOpenHallOfFame = { gameViewModel.selectDestination(AppDestination.HALL_OF_FAME) },
+            onOpenProductTech = { gameViewModel.selectDestination(AppDestination.PRODUCT_TECH) },
+            onOpenMarketRivals = { gameViewModel.selectDestination(AppDestination.MARKET_RIVALS) },
+        )
+        AppDestination.TEAM -> TeamScreen(
+            uiState = uiState,
+            onFulfillPromise = gameViewModel::fulfillPromise,
+            onHoldCheckIn = gameViewModel::holdTeamCheckIn,
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.TIMELINE -> TimelineScreen(
+            uiState = uiState,
+            onSelectSubDestination = gameViewModel::selectDestination,
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.ARCHIVE -> ArchiveScreen(
+            uiState = uiState,
+            onSelectSubDestination = gameViewModel::selectDestination,
+            onReplaySeed = { seed -> gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.ANALYTICS -> AnalyticsScreen(
+            uiState = uiState,
+            onOpenMissions = { gameViewModel.selectDestination(AppDestination.MISSIONS) },
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.MISSIONS -> MissionsScreen(
+            uiState = uiState,
+            onClaimMission = gameViewModel::claimMission,
+            onOpenAnalytics = { gameViewModel.selectDestination(AppDestination.ANALYTICS) },
+            onBackToCommand = { gameViewModel.selectDestination(AppDestination.COMMAND) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.HQ_STUDIO -> HqStudioScreen(
+            uiState = uiState,
+            isWide = isWide,
+            onUpdateFounder = gameViewModel::updateFounderCustomization,
+            onSelectOfficeTheme = gameViewModel::selectOfficeTheme,
+            onSelectOfficeDecorStyle = gameViewModel::selectOfficeDecorStyle,
+            onSelectOfficeLighting = gameViewModel::selectOfficeLighting,
+            onInstallUpgrade = gameViewModel::installOfficeUpgrade,
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.BOARDROOM -> BoardroomScreen(
+            uiState = uiState,
+            isWide = isWide,
+            onNegotiateProposal = gameViewModel::negotiateBoardProposal,
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.HALL_OF_FAME -> HallOfFameScreen(
+            uiState = uiState,
+            isWide = isWide,
+            onReplaySeed = { seed -> gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true) },
+            onOpenHqStudio = { gameViewModel.selectDestination(AppDestination.HQ_STUDIO) },
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.PRODUCT_TECH -> ProductAndTechScreen(
+            uiState = uiState,
+            onRunSprint = gameViewModel::runProductSprint,
+            onOpenTeam = { gameViewModel.selectDestination(AppDestination.TEAM) },
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.MARKET_RIVALS -> MarketAndRivalsScreen(
+            uiState = uiState,
+            onExecuteRivalCounterMove = gameViewModel::executeRivalCounterMove,
+            onOpenExpansionMap = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.MAP_ONLY) },
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
+        AppDestination.CAMPAIGN_SETUP -> CampaignSetupScreen(
+            uiState = uiState,
+            suggestedRandomSeed = gameViewModel::suggestedRandomSeed,
+            onSetLoopMode = gameViewModel::setLoopMode,
+            onStartCampaign = { seed, difficulty ->
+                gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true, difficulty = difficulty)
+            },
+            onOpenGuide = { gameViewModel.selectDestination(AppDestination.GUIDE) },
+            onBack = gameViewModel::navigateBackFromSubFlow,
+        )
+        AppDestination.GUIDE -> FounderGuideScreen(
+            onOpenCampaignSetup = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
+            onBack = gameViewModel::navigateBackFromSubFlow,
+        )
+        AppDestination.SETTINGS -> MoreAndSettingsScreen(
+            uiState = uiState,
+            onSelectSubDestination = gameViewModel::selectDestination,
+            onSetTheme = gameViewModel::setThemeMode,
+            onSetReducedMotion = gameViewModel::setReducedMotion,
+            onSetSoundMuted = gameViewModel::setSoundMuted,
+            onSetSfxDecisions = gameViewModel::setSfxDecisionsEnabled,
+            onSetSfxEvents = gameViewModel::setSfxEventsEnabled,
+            onSetSfxNotifications = gameViewModel::setSfxNotificationsEnabled,
+            onPreviewCue = gameViewModel::previewSoundCue,
+            onSetLoopMode = gameViewModel::setLoopMode,
+            onSetWorldPref = gameViewModel::setWorldQualityPref,
+            onExportLog = gameViewModel::exportLocalSessionLog,
+            onPreviewScreenState = gameViewModel::setPreviewScreenState,
+            onNewRun = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
+        )
+    }
+}
