@@ -1049,7 +1049,9 @@ internal object SimShiftKernel {
         val cashBefore = state.cash
         val afterOutcome = applyTicketGradeOutcome(state, ticket, grade)
         val deltaCash = afterOutcome.cash - cashBefore
-        val slaExpired = if (wasEscalated || shift.slaSecondsRemaining <= 0) 1 else 0
+        // The clock already counted this breach when it fired; counting it again here recorded two
+        // expirations for one ticket.
+        val slaExpired = if (!wasEscalated && shift.slaSecondsRemaining <= 0) 1 else 0
         val updatedShift = shift.copy(
             completedGrades = shift.completedGrades + grade,
             slaExpiredCount = shift.slaExpiredCount + slaExpired,
