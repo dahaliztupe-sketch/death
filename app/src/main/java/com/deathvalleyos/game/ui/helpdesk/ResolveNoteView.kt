@@ -223,6 +223,19 @@ fun ResolveNoteView(
                 )
             }
 
+            val noteComplete = draft.problem.isNotBlank() &&
+                draft.cause.isNotBlank() &&
+                draft.fix.isNotBlank() &&
+                draft.verification.isNotBlank()
+            if (!noteComplete) {
+                Text(
+                    text = TagAr.NOTE_SUBMIT_BLOCKED_HINT,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.terracotta,
+                    modifier = Modifier.testTag("note_submit_blocked_hint"),
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,6 +252,7 @@ fun ResolveNoteView(
                 }
                 Button(
                     onClick = onSubmitResolution,
+                    enabled = noteComplete,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
                     border = BorderStroke(1.2.dp, palette.goldGlow),
                     modifier = Modifier

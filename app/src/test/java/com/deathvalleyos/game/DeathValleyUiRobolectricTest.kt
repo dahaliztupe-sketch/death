@@ -62,6 +62,7 @@ class DeathValleyUiRobolectricTest {
             composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
             composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
+            NoteTestSupport.fillResolutionNote(composeRule)
             composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
@@ -363,6 +364,7 @@ class DeathValleyUiRobolectricTest {
                     composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("submit_resolution_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    NoteTestSupport.fillResolutionNote(composeRule)
                     composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("grade_continue_button")).fetchSemanticsNodes().isNotEmpty() -> {
