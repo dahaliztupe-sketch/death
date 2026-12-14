@@ -1029,8 +1029,12 @@ internal object SimShiftKernel {
     }
 
     fun submitTicketResolution(state: RunState): RunState {
+        // A ticket is graded exactly once: a duplicate call (double tap on the note screen, a
+        // replay of the same intent) must not apply cash, stats, morale and a grade a second time.
+        if (state.gameOver || state.beat == LoopBeat.TICKET_GRADE) return state
         val shift = state.activeShift ?: return state
         val ticket = shift.activeTicket ?: return state
+        if (shift.completedGrades.any { it.ticketId == ticket.id }) return state
         val device = shift.activeDevice ?: return state
         val wasEscalated = ticket.id in shift.slaBreachedTicketIds
         val rawGrade = TicketGrader.evaluate(
@@ -1061,7 +1065,11 @@ internal object SimShiftKernel {
     }
 
     fun advanceAfterTicketGrade(state: RunState): RunState {
+        // Only a shown grade card advances the shift, and a completed shift never advances again:
+        // otherwise a duplicate call re-runs the whole month's payroll and ticks.
+        if (state.gameOver || state.beat != LoopBeat.TICKET_GRADE) return state
         val shift = state.activeShift ?: return state
+        if (shift.shiftCompleted) return state
         val resolvedSet = shift.completedGrades.map { it.ticketId }.toSet()
         val nextTicketId = shift.queueTicketIds.firstOrNull { it !in resolvedSet }
         if (nextTicketId != null) {
@@ -1104,6 +1112,8 @@ internal object SimShiftKernel {
     }
 
     private fun finalizeShiftIfComplete(state: RunState, shift: ShiftState): RunState {
+        // Payroll, market, rivals, goals, crisis and the snapshot run once per month.
+        if (state.gameOver || shift.shiftCompleted) return state
         val grades = shift.completedGrades
         val avgScore = if (grades.isEmpty()) 0 else grades.sumOf { it.totalScore } / grades.size
         val passedCount = grades.count { it.totalScore >= 60 && !it.forbiddenTripped }
