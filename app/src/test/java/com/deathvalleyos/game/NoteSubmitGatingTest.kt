@@ -40,7 +40,7 @@ class NoteSubmitGatingTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-            composeRule.onNodeWithTag("note_submit_blocked_hint").assertIsDisplayed()
+            composeRule.onNodeWithTag("note_submit_blocked_hint").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
             composeRule.onNodeWithTag("note_field_problem").performScrollTo()
