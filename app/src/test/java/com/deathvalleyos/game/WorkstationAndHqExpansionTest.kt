@@ -328,6 +328,11 @@ class WorkstationAndHqExpansionTest {
         val lastGrade = graded.activeShift!!.completedGrades.last()
         assertTrue(lastGrade.slaEscalated)
         assertTrue(lastGrade.timeScore <= 85)
+        assertEquals(
+            "One breach must be counted once, not once by the clock and again at submit",
+            1,
+            graded.activeShift!!.slaExpiredCount,
+        )
     }
 
     @Test
