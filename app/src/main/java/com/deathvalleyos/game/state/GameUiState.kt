@@ -14,7 +14,6 @@ data class GameUiState(
     val returnDestinationAfterSubFlow: AppDestination = AppDestination.SETTINGS,
     val returnCommandSurfaceAfterSubFlow: CommandSurfaceMode = CommandSurfaceMode.ACTIVE_BEAT,
     val tabStates: Map<AppDestination, ScreenState> = defaultTabStates(firstRun = true, hasDecisions = false, hasArchive = false),
-    val showFreeTextComposer: Boolean = false,
     val freeTextDraft: String = "",
     val freeTextPreview: ArabicClassifier.ClassificationResult? = null,
     val isResultPauseActive: Boolean = false,

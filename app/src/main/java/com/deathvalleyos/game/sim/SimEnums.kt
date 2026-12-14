@@ -7,11 +7,6 @@ enum class Chapter(val startMonth: Int, val endMonth: Int, val titleAr: String) 
     LEGACY(43, 60, "الإرث"),
 }
 
-enum class LoopMode {
-    CARD_FIRST,
-    FREE_TEXT_FIRST,
-}
-
 enum class LoopBeat {
     TICKET_QUEUE,
     TICKET_OPEN,

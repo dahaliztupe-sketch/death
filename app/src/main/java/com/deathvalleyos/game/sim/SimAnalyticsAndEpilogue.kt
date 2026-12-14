@@ -209,7 +209,6 @@ internal object SimAnalyticsAndEpilogue {
         }
         return SimEngine.createNewRun(
             seedCode = state.seedCode,
-            loopMode = state.loopMode,
             retryCount = state.retryCount + 1,
             carriedPeople = state.people,
             difficulty = state.difficulty,

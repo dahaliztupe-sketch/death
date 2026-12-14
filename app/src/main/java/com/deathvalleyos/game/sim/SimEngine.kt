@@ -23,7 +23,6 @@ object SimEngine {
 
     fun createNewRun(
         seedCode: String = "بذرة-01",
-        loopMode: LoopMode = LoopMode.CARD_FIRST,
         retryCount: Int = 0,
         carriedPeople: List<PersonRecord>? = null,
         difficulty: CampaignDifficulty = CampaignDifficulty.STANDARD,
@@ -55,7 +54,6 @@ object SimEngine {
             rngState = initialRng,
             month = 1,
             chapter = Chapter.GARAGE,
-            loopMode = loopMode,
             beat = LoopBeat.TICKET_QUEUE,
             cash = startCash,
             monthlyBurn = initialBurn,

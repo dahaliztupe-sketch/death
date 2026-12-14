@@ -6,7 +6,6 @@ import com.deathvalleyos.game.sim.CardOption
 import com.deathvalleyos.game.sim.ConversationChoice
 import com.deathvalleyos.game.sim.InvestmentOption
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.Severity
 import com.deathvalleyos.game.sim.SimEngine
@@ -158,7 +157,6 @@ internal class GameLoopController(
             settingsUsed = current.settings
             current.copy(
                 runState = next,
-                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return
@@ -196,7 +194,6 @@ internal class GameLoopController(
             settingsUsed = current.settings
             current.copy(
                 runState = next,
-                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return

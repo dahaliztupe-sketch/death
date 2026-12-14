@@ -7,7 +7,6 @@ import com.deathvalleyos.game.sim.ArchiveStore
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.HallOfFameData
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.SimEngine
 import java.io.File
@@ -42,7 +41,7 @@ class GameStorageManager(
         val archive = SaveCodec.readArchive(archiveFile)
         return when (val loaded = SaveCodec.readRun(runFile)) {
             is SaveCodec.LoadResult.Success -> {
-                val restored = loaded.value.copy(loopMode = settings.loopMode)
+                val restored = loaded.value
                 InitialLoadBundle(
                     uiState = GameUiState(
                         runState = restored,
@@ -53,14 +52,12 @@ class GameStorageManager(
                             hasDecisions = restored.decisionLog.isNotEmpty(),
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
-                        showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST &&
-                            restored.beat == LoopBeat.TICKET_QUEUE,
                     ),
                     shouldPersistFreshRun = false,
                 )
             }
             is SaveCodec.LoadResult.LegacyMigrated -> {
-                val fresh = SimEngine.createNewRun(loopMode = settings.loopMode)
+                val fresh = SimEngine.createNewRun()
                 InitialLoadBundle(
                     uiState = GameUiState(
                         runState = fresh,
@@ -71,14 +68,13 @@ class GameStorageManager(
                             hasDecisions = false,
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
-                        showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST,
                         migrationNoticeAr = loaded.noticeAr,
                     ),
                     shouldPersistFreshRun = true,
                 )
             }
             is SaveCodec.LoadResult.Missing -> {
-                val fresh = SimEngine.createNewRun(loopMode = settings.loopMode)
+                val fresh = SimEngine.createNewRun()
                 InitialLoadBundle(
                     uiState = GameUiState(
                         runState = fresh,
@@ -89,13 +85,12 @@ class GameStorageManager(
                             hasDecisions = false,
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
-                        showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST,
                     ),
                     shouldPersistFreshRun = false,
                 )
             }
             is SaveCodec.LoadResult.Corrupt -> {
-                val fresh = SimEngine.createNewRun(loopMode = settings.loopMode)
+                val fresh = SimEngine.createNewRun()
                 InitialLoadBundle(
                     uiState = GameUiState(
                         runState = fresh,

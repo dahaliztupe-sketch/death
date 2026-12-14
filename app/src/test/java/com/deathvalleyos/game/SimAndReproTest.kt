@@ -26,7 +26,6 @@ import com.deathvalleyos.game.sim.HallOfFameData
 import com.deathvalleyos.game.sim.HistoryMark
 import com.deathvalleyos.game.sim.HonorMedalTier
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.MissionsData
 import com.deathvalleyos.game.sim.Mulberry32
 import com.deathvalleyos.game.sim.NegotiationStance
@@ -264,15 +263,14 @@ class SimAndReproTest {
     }
 
     @Test
-    fun `loop mode flag supports both card_first and free_text_first over full 12 month chapter`() {
+    fun `a played month logs one decision per ticket and lands on the shift report`() {
         val cardFirstRun = CalibrationAndRepro.simulateSinglePolicyRun("LOOP-A", CalibrationAndRepro.BotPolicy.MIXED, 12)
         assertTrue(cardFirstRun.decisionLog.size >= 3)
 
-        var freeTextState = SimEngine.createNewRun("LOOP-B", loopMode = LoopMode.FREE_TEXT_FIRST)
-        assertEquals(LoopMode.FREE_TEXT_FIRST, freeTextState.loopMode)
-        freeTextState = ShiftPolicyBot.playMonthShift(freeTextState, ShiftPolicyBot.TicketPolicy.ALL_PASS)
-        assertEquals(3, freeTextState.decisionLog.size)
-        assertEquals(LoopBeat.RESULT_REVEALED, freeTextState.beat)
+        var playedMonth = SimEngine.createNewRun("LOOP-B")
+        playedMonth = ShiftPolicyBot.playMonthShift(playedMonth, ShiftPolicyBot.TicketPolicy.ALL_PASS)
+        assertEquals(3, playedMonth.decisionLog.size)
+        assertEquals(LoopBeat.RESULT_REVEALED, playedMonth.beat)
     }
 
     @Test

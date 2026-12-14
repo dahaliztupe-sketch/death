@@ -304,7 +304,6 @@ data class RunState(
     val rngState: Long,
     val month: Int = 1,
     val chapter: Chapter = Chapter.GARAGE,
-    val loopMode: LoopMode = LoopMode.CARD_FIRST,
     val beat: LoopBeat = LoopBeat.TICKET_QUEUE,
     val cash: Int = BalanceConfig.STARTING_CASH,
     val monthlyBurn: Int = BalanceConfig.BASE_RENT_GARAGE + BalanceConfig.FOUNDER_LIVING_DRAW,

@@ -6,7 +6,6 @@ import com.deathvalleyos.game.sim.CustomizationData
 import com.deathvalleyos.game.sim.EconomicShockOption
 import com.deathvalleyos.game.sim.FounderCustomization
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.MissionsData
 import com.deathvalleyos.game.sim.NegotiationStance
 import com.deathvalleyos.game.sim.OfficeDecorStyle
@@ -46,7 +45,6 @@ internal class GameStrategicActions(
             nextRun = next
             current.copy(
                 runState = next,
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         audio.playCue(decisionCueFor(option.severity), settingsUsed)
@@ -80,7 +78,6 @@ internal class GameStrategicActions(
                 tabStates = current.tabStates +
                     (AppDestination.BOARDROOM to ScreenState.SUCCESS) +
                     (AppDestination.COMPANY to ScreenState.SUCCESS),
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return

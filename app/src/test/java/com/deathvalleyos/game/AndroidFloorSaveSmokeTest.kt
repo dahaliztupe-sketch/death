@@ -58,7 +58,7 @@ class AndroidFloorSaveSmokeTest {
         assertTrue(runBlocking { storage.persistArchive(archive) }.isSuccess)
 
         val bundle = storage.loadInitialBundle(context)
-        assertEquals(settings.loopMode, bundle.uiState.settings.loopMode)
+        assertEquals(settings, bundle.uiState.settings)
         assertTrue(bundle.uiState.archive.entries.isEmpty())
     }
 
