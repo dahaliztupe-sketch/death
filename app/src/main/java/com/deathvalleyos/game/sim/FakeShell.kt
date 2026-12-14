@@ -451,8 +451,9 @@ object FakeShell {
                         k.equals(targetHost, ignoreCase = true)
                     }?.value
                     if (targetNode == null) {
-                        val res = execute(activeNode, rawCommand)
-                        ShiftCommandResult(res.state, activeNode.hostname, res.outputLine)
+                        // No such node: say so. Falling through to the local restore printed
+                        // "restored upstream services on <typo>" while nothing upstream changed.
+                        ShiftCommandResult(activeNode, activeNode.hostname, "unknown host '$targetHost'")
                     } else {
                         val nextServices = targetNode.services.toMutableMap().apply {
                             if ("dir_sync" in this) put("dir_sync", true)
