@@ -146,8 +146,6 @@ object TagAr {
     const val SETTINGS_SFX_PREVIEW_EVENT = "صوت حدث"
     const val SETTINGS_SFX_PREVIEW_NOTIFICATION = "صوت إشعار"
     const val SETTINGS_SFX_MUTED_NOTE = "الصوت مكتوم حالياً؛ فعّل الصوت أولاً للاستماع إلى المعاينة."
-    const val SETTINGS_LOOP_CARD_FIRST = "البدء بطابور التذاكر"
-    const val SETTINGS_LOOP_TEXT_FIRST = "إبراز الإرشاد التفاعلي"
     const val SETTINGS_EXPORT_LOG = "نسخ سجل الجولة المحلي"
     const val PLAYTEST_SHEET_TITLE = "أسئلة اختبار اللعب الخمسة"
 

@@ -1,6 +1,5 @@
 package com.deathvalleyos.game.state
 
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.ui.theme.ThemeMode
 import com.squareup.moshi.JsonClass
 
@@ -55,7 +54,6 @@ data class SettingsState(
     val sfxDecisionsEnabled: Boolean = true,
     val sfxEventsEnabled: Boolean = true,
     val sfxNotificationsEnabled: Boolean = true,
-    val loopMode: LoopMode = LoopMode.CARD_FIRST,
     val worldQualityPref: WorldQualityPreference = WorldQualityPreference.AUTO,
     val compactHqDuringTicket: Boolean = true,
     val autoPauseOnEscalation: Boolean = false,

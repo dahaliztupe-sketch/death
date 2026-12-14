@@ -12,7 +12,6 @@ import com.deathvalleyos.game.sim.ConversationChoice
 import com.deathvalleyos.game.sim.EconomicShockOption
 import com.deathvalleyos.game.sim.FounderCustomization
 import com.deathvalleyos.game.sim.InvestmentOption
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.NegotiationStance
 import com.deathvalleyos.game.sim.OfficeDecorStyle
 import com.deathvalleyos.game.sim.OfficeLightingPreset
@@ -174,7 +173,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     hasDecisions = fresh.decisionLog.isNotEmpty(),
                     hasArchive = current.archive.entries.isNotEmpty(),
                 ),
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
                 storageErrorMessageAr = null,
             )
         }
@@ -366,7 +364,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             current.copy(
                 runState = next,
                 shareCardNoticeAr = null,
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
             )
         }
         audio.playCue(GameAudioAndHaptics.Cue.CARD_SNAP, settingsUsed)
@@ -382,7 +379,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             current.copy(
                 runState = next,
                 shareCardNoticeAr = null,
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
             )
         }
         nextRun?.let(::enqueuePersistRun)
@@ -399,7 +395,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { current ->
             val next = SimEngine.createNewRun(
                 seedCode = cleanSeed,
-                loopMode = current.settings.loopMode,
                 difficulty = difficulty,
             )
             nextRun = next
@@ -414,7 +409,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 ),
                 shareCardNoticeAr = null,
                 migrationNoticeAr = null,
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
             )
         }
         nextRun?.let(::enqueuePersistRun)
@@ -427,7 +421,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setSfxEventsEnabled(enabled: Boolean) = settingsController.setSfxEventsEnabled(enabled)
     fun setSfxNotificationsEnabled(enabled: Boolean) = settingsController.setSfxNotificationsEnabled(enabled)
     fun previewSoundCue(cue: GameAudioAndHaptics.Cue) = settingsController.previewSoundCue(cue)
-    fun setLoopMode(mode: LoopMode) = settingsController.setLoopMode(mode)
     fun setCompactHqDuringTicket(enabled: Boolean) = settingsController.setCompactHqDuringTicket(enabled)
     fun setAutoPauseOnEscalation(enabled: Boolean) = settingsController.setAutoPauseOnEscalation(enabled)
 

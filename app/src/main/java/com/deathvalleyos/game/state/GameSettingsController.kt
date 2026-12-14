@@ -2,8 +2,6 @@ package com.deathvalleyos.game.state
 
 import android.app.Application
 import com.deathvalleyos.game.i18n.TagAr
-import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,20 +63,6 @@ internal class GameSettingsController(
 
     fun setAutoPauseOnEscalation(enabled: Boolean) =
         updateSettings { it.copy(autoPauseOnEscalation = enabled) }
-
-    fun setLoopMode(mode: LoopMode) {
-        updateSettings { it.copy(loopMode = mode) }
-        var updatedRun: RunState? = null
-        uiState.update { current ->
-            val updated = current.runState.copy(loopMode = mode)
-            updatedRun = updated
-            current.copy(
-                runState = updated,
-                showFreeTextComposer = mode == LoopMode.FREE_TEXT_FIRST && updated.beat == LoopBeat.TICKET_QUEUE,
-            )
-        }
-        updatedRun?.let(enqueuePersistRun)
-    }
 
     private fun updateSettings(transform: (SettingsState) -> SettingsState) {
         var nextSettingsToSave: SettingsState? = null
