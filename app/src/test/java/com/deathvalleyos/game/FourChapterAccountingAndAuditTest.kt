@@ -110,7 +110,8 @@ class FourChapterAccountingAndAuditTest {
                             receipt.expansionBurn -
                             receipt.debtAndShockBurn +
                             receipt.officeSavings +
-                            receipt.crisisCashDelta
+                            receipt.crisisCashDelta +
+                            receipt.automationSavings
                         assertEquals(
                             "Itemized net mismatch at $difficulty m$beforeMonth",
                             receipt.netChange,
@@ -208,7 +209,8 @@ class FourChapterAccountingAndAuditTest {
             receipt.expansionBurn -
             receipt.debtAndShockBurn +
             receipt.officeSavings +
-            receipt.crisisCashDelta
+            receipt.crisisCashDelta +
+            receipt.automationSavings
         assertEquals(receipt.netChange, computedNet)
         assertEquals(afterDecision.cash, receipt.cashAfter)
     }

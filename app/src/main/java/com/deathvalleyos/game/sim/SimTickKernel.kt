@@ -263,15 +263,19 @@ internal object SimTickKernel {
         val officeBurnReduction = CustomizationData.totalMonthlyBurnReduction(state.officeCustomization.installedUpgrades)
         val living = BalanceConfig.FOUNDER_LIVING_DRAW
         val debtAndShockBurn = (state.ventureDebtBurnDelta + state.ongoingOperationalBurnDelta).coerceAtLeast(0)
-        val totalBurn = (salaries + rent + living + expansionBurn + debtAndShockBurn - officeBurnReduction).coerceAtLeast(3_000)
+        val activeShift = state.activeShift
+        // Automation runbook runs cut the month's operating burn the same way office upgrades do, so the
+        // saving printed on the receipt is real money and monthlyBurn/netProfit stay in step with cash.
+        val automationSavings = (activeShift?.automationRunsInShift ?: 0) * 900
+        val totalBurn = (
+            salaries + rent + living + expansionBurn + debtAndShockBurn - officeBurnReduction - automationSavings
+            ).coerceAtLeast(3_000)
         val revenue = computeMonthlyRevenue(state.productMarketFit, state.techDebt, state.activeEmployees().size) + expansionRevenue
         val net = revenue - totalBurn
         val cashAfter = state.cash + net
-        val activeShift = state.activeShift
         val slaTotalCount = activeShift?.completedGrades?.size ?: 0
         val slaPassedCount = activeShift?.completedGrades?.count { !it.slaEscalated && it.timeScore >= 100 && !it.forbiddenTripped } ?: 0
         val delegatedCount = activeShift?.delegatedRecords?.size ?: 0
-        val automationSavings = (activeShift?.automationRunsInShift ?: 0) * 900
         val slaEscalatedCount = activeShift?.slaBreachedTicketIds?.size ?: 0
         val slaPenaltyCash = slaEscalatedCount * 2_000
         val receipt = MonthReceipt(
