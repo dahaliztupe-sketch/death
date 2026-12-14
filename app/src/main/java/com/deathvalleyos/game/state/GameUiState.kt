@@ -4,7 +4,6 @@ import com.deathvalleyos.game.sim.ArabicClassifier
 import com.deathvalleyos.game.sim.ArchiveStore
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.StrategicMapData
-import com.deathvalleyos.game.world.WorldQuality
 
 data class GameUiState(
     val runState: RunState,
@@ -19,9 +18,6 @@ data class GameUiState(
     val freeTextDraft: String = "",
     val freeTextPreview: ArabicClassifier.ClassificationResult? = null,
     val isResultPauseActive: Boolean = false,
-    val worldQuality: WorldQuality = WorldQuality.HIGH,
-    val autoDegradedNotice: Boolean = false,
-    val lastMeasuredMedianMs: Double = 0.0,
     val exportedSessionLog: String? = null,
     val shareCardNoticeAr: String? = null,
     val storageErrorMessageAr: String? = null,

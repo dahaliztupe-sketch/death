@@ -146,7 +146,7 @@ internal object SimStrategicActions {
     }
 
     fun resolveEconomicShock(state: RunState, option: EconomicShockOption): RunState {
-        val shock = state.activeEconomicShock ?: return state.copy(beat = LoopBeat.DECISION)
+        val shock = state.activeEconomicShock ?: return state.copy(beat = LoopBeat.TICKET_QUEUE)
         val d = option.delta
         val hasSolarMitigation = shock.category == EconomicShockCategory.ENERGY &&
             "upgrade_solar_microgrid" in state.officeCustomization.installedUpgrades
@@ -190,11 +190,11 @@ internal object SimStrategicActions {
                 activeEconomicShock = null,
                 lastShockId = shock.id,
                 resolvedShockCount = state.resolvedShockCount + 1,
-                beat = LoopBeat.DECISION,
+                beat = LoopBeat.TICKET_QUEUE,
                 marketLog = (state.marketLog + "صدمة ${shock.category.labelAr}: ${option.labelAr}$logSuffix.").takeLast(24),
             ),
         )
-        return next.copy(forecastLineAr = SimTickKernel.computeForecast(next, next.activeCard))
+        return next.copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
     }
 
     fun updateFounderCustomization(state: RunState, custom: FounderCustomization): RunState {
@@ -236,12 +236,19 @@ internal object SimStrategicActions {
                 add(HistoryMark.FRAMED_MILESTONE)
             }
         }.distinct()
+        val automationBonus = when (spec.id) {
+            "upgrade_ergonomic_desks" -> 1
+            "upgrade_rnd_lab", "upgrade_hologram_warroom" -> 2
+            "upgrade_legacy_monument" -> 3
+            else -> 0
+        }
         return SimTickKernel.syncCurrentMonthMetricSnapshot(
             state.copy(
                 cash = state.cash - spec.costCash,
                 monthlyBurn = (state.monthlyBurn - spec.monthlyBurnReduction).coerceAtLeast(3_000),
                 productMarketFit = (state.productMarketFit + spec.pmfBonus).coerceIn(0, 100),
                 techDebt = (state.techDebt + spec.debtDelta).coerceIn(0, 100),
+                automationCredits = state.automationCredits + automationBonus,
                 founder = state.founder.copy(
                     health = (state.founder.health + spec.stabilityBonus).coerceIn(0, 100),
                     mental = (state.founder.mental + spec.stabilityBonus).coerceIn(0, 100),

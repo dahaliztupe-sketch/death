@@ -7,9 +7,9 @@ package com.deathvalleyos.game.sim
 object CalibrationAndRepro {
 
     enum class BotPolicy {
-        AGGRESSIVE,
-        BALANCED,
-        NEGLECTFUL,
+        ALL_PASS,
+        MIXED,
+        ALL_FAIL,
     }
 
     data class ReproRunResult(
@@ -44,46 +44,32 @@ object CalibrationAndRepro {
                 val shock = state.activeEconomicShock
                 if (shock != null) {
                     val shockOption = when (policy) {
-                        BotPolicy.AGGRESSIVE -> shock.options.first()
-                        BotPolicy.BALANCED -> shock.options.maxByOrNull { opt ->
+                        BotPolicy.ALL_PASS -> shock.options.maxByOrNull { opt ->
                             val cashWeight = if (state.runwayMonths() <= 5) opt.delta.cash / 500 else opt.delta.cash / 2500
                             cashWeight + opt.delta.pmf * 2 - opt.delta.techDebt * 2 + opt.delta.teamMorale + opt.delta.mental
                         } ?: shock.options.first()
-                        BotPolicy.NEGLECTFUL -> shock.options.last()
+                        BotPolicy.MIXED -> shock.options.first()
+                        BotPolicy.ALL_FAIL -> shock.options.last()
                     }
                     state = SimEngine.resolveEconomicShock(state, shockOption)
                 }
             }
-            val card = state.activeCard ?: break
-            val option = when (policy) {
-                BotPolicy.AGGRESSIVE -> card.optionA
-                BotPolicy.BALANCED -> {
-                    val urgentDebt = state.techDebt >= 42 && card.optionB.delta.techDebt < card.optionA.delta.techDebt
-                    val urgentFounder = state.founder.stability <= 48 &&
-                        minOf(card.optionB.delta.health, card.optionB.delta.mental) > minOf(card.optionA.delta.health, card.optionA.delta.mental)
-                    val urgentCash = state.runwayMonths() <= 4 && card.optionB.delta.cash > card.optionA.delta.cash
-                    val urgentTeam = state.avgTeamMorale() <= 48 && card.optionB.delta.teamMorale > card.optionA.delta.teamMorale
-                    if (urgentDebt || urgentFounder || urgentCash || urgentTeam) card.optionB else card.optionA
-                }
-                BotPolicy.NEGLECTFUL -> {
-                    // Favors neglect/high-strain moves and skips talks
-                    if (card.optionB.delta.techDebt >= card.optionA.delta.techDebt ||
-                        card.optionB.delta.teamMorale <= card.optionA.delta.teamMorale
-                    ) card.optionB else card.optionA
-                }
+            val ticketPolicy = when (policy) {
+                BotPolicy.ALL_PASS -> ShiftPolicyBot.TicketPolicy.ALL_PASS
+                BotPolicy.MIXED -> ShiftPolicyBot.TicketPolicy.MIXED
+                BotPolicy.ALL_FAIL -> ShiftPolicyBot.TicketPolicy.ALL_FAIL
             }
-            val alt = if (option.id == card.optionA.id) card.optionB.labelAr else card.optionA.labelAr
-            state = SimEngine.commitDecision(state, option, alt)
+            state = ShiftPolicyBot.playMonthShift(state, ticketPolicy)
             if (state.gameOver) break
             state = SimEngine.proceedAfterResult(state)
             while (state.beat == LoopBeat.CONVERSATION) {
                 val conv = state.activeConversation ?: break
                 val exchange = conv.exchanges[state.conversationStepIndex]
-                if (policy == BotPolicy.NEGLECTFUL) {
+                if (policy == BotPolicy.ALL_FAIL) {
                     state = SimEngine.skipConversation(state)
                     break
                 } else {
-                    val choice = if (policy == BotPolicy.BALANCED) exchange.choices.first() else exchange.choices.last()
+                    val choice = if (policy == BotPolicy.ALL_PASS) exchange.choices.first() else exchange.choices.last()
                     state = SimEngine.answerConversation(state, choice)
                 }
             }
@@ -91,8 +77,8 @@ object CalibrationAndRepro {
                 state = SimEngine.stampReceipt(state)
             }
             if (state.beat == LoopBeat.INVESTMENT) {
-                val inv = if (policy == BotPolicy.BALANCED) {
-                    state.activeInvestments
+                val inv = when (policy) {
+                    BotPolicy.ALL_PASS -> state.activeInvestments
                         .filter { it.costCash <= state.cash / 3 }
                         .maxByOrNull { invOpt ->
                             var score = invOpt.delta.pmf - invOpt.delta.techDebt
@@ -100,25 +86,33 @@ object CalibrationAndRepro {
                             if (state.founder.stability <= 55) score += invOpt.delta.health + invOpt.delta.mental
                             score
                         }
-                } else null
+                    BotPolicy.MIXED -> if (state.month % 2 == 0) {
+                        state.activeInvestments.firstOrNull { it.costCash <= state.cash / 4 }
+                    } else null
+                    BotPolicy.ALL_FAIL -> null
+                }
                 state = SimEngine.chooseInvestment(state, inv)
             }
             if (state.beat == LoopBeat.EDGE_RESCUE) {
                 val rescue = state.activeEdgeRescue
                 if (rescue != null) {
-                    val rescueChoice = if (policy == BotPolicy.BALANCED) rescue.optionA else rescue.optionB
+                    val rescueChoice = when (policy) {
+                        BotPolicy.ALL_PASS -> rescue.optionA
+                        BotPolicy.MIXED -> if (state.month % 2 == 0) rescue.optionA else rescue.optionB
+                        BotPolicy.ALL_FAIL -> rescue.optionB
+                    }
                     state = SimEngine.resolveEdgeRescue(state, rescueChoice)
                 }
             }
             if (state.beat == LoopBeat.BOARD_MEETING) {
                 val stance = when (policy) {
-                    BotPolicy.AGGRESSIVE -> if (SimEngine.canUseEquityRound(state)) NegotiationStance.BOLD_VALUATION else NegotiationStance.VENTURE_DEBT
-                    BotPolicy.BALANCED -> when {
+                    BotPolicy.ALL_PASS -> when {
                         state.runwayMonths() <= 5 && SimEngine.canUseEquityRound(state) -> NegotiationStance.FAIR_ROUND
                         state.runwayMonths() <= 4 -> NegotiationStance.VENTURE_DEBT
                         else -> NegotiationStance.BOOTSTRAP_HOLD
                     }
-                    BotPolicy.NEGLECTFUL -> NegotiationStance.BOOTSTRAP_HOLD
+                    BotPolicy.MIXED -> if (SimEngine.canUseEquityRound(state)) NegotiationStance.BOLD_VALUATION else NegotiationStance.VENTURE_DEBT
+                    BotPolicy.ALL_FAIL -> NegotiationStance.BOOTSTRAP_HOLD
                 }
                 state = SimEngine.negotiateBoardProposal(state, stance)
             }
@@ -219,14 +213,14 @@ object CalibrationAndRepro {
     }
 
     /**
-     * Dev-only Exploit Hunter (10.6d) checking whether always-A or always-B dominates trivially.
+     * Dev-only Exploit Hunter (10.6d) checking whether always-pass or always-fail dominates trivially.
      */
     fun runExploitHunter(samples: Int = 200): String {
-        val alwaysA = (1..samples).count { !simulateSinglePolicyRun("EXP-A-$it", BotPolicy.AGGRESSIVE, 60).gameOver }
-        val alwaysB = (1..samples).count {
-            val s = simulateSinglePolicyRun("EXP-B-$it", BotPolicy.NEGLECTFUL, 60)
+        val alwaysPass = (1..samples).count { !simulateSinglePolicyRun("EXP-A-$it", BotPolicy.ALL_PASS, 60).gameOver }
+        val alwaysFailHighPmf = (1..samples).count {
+            val s = simulateSinglePolicyRun("EXP-B-$it", BotPolicy.ALL_FAIL, 60)
             !s.gameOver && s.productMarketFit >= 40
         }
-        return "ExploitHunter($samples): AlwaysAggressiveSurvive=$alwaysA, NeglectfulHighPMF=$alwaysB"
+        return "ExploitHunter($samples): AllPassSurvive=$alwaysPass, AllFailHighPMF=$alwaysFailHighPmf"
     }
 }

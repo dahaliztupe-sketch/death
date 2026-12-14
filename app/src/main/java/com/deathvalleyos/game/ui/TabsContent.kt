@@ -31,12 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.BuildConfig
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.HistoryMark
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.GameAudioAndHaptics
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.ScreenState
-import com.deathvalleyos.game.state.WorldQualityPreference
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 import com.deathvalleyos.game.ui.theme.ThemeMode
 
@@ -52,12 +50,12 @@ fun MoreAndSettingsScreen(
     onSetSfxEvents: (Boolean) -> Unit,
     onSetSfxNotifications: (Boolean) -> Unit,
     onPreviewCue: (GameAudioAndHaptics.Cue) -> Unit,
-    onSetLoopMode: (LoopMode) -> Unit,
-    onSetWorldPref: (WorldQualityPreference) -> Unit,
     onExportLog: () -> Unit,
     onPreviewScreenState: (AppDestination, ScreenState) -> Unit,
     onNewRun: () -> Unit,
     modifier: Modifier = Modifier,
+    onSetCompactHqDuringTicket: (Boolean) -> Unit = {},
+    onSetAutoPauseOnEscalation: (Boolean) -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val settings = uiState.settings
@@ -190,16 +188,16 @@ fun MoreAndSettingsScreen(
                     tag = "toggle_sfx_notifications",
                 )
                 SettingToggleRow(
-                    title = TagAr.SETTINGS_LOOP_TEXT_FIRST,
-                    checked = settings.loopMode == LoopMode.FREE_TEXT_FIRST,
-                    onCheckedChange = { onSetLoopMode(if (it) LoopMode.FREE_TEXT_FIRST else LoopMode.CARD_FIRST) },
-                    tag = "toggle_loop_mode",
+                    title = TagAr.SETTINGS_COMPACT_HQ,
+                    checked = settings.compactHqDuringTicket,
+                    onCheckedChange = onSetCompactHqDuringTicket,
+                    tag = "toggle_compact_hq",
                 )
                 SettingToggleRow(
-                    title = "فرض العرض ثنائي الأبعاد (${TagAr.WORLD_MODE_2D})",
-                    checked = settings.worldQualityPref == WorldQualityPreference.FORCE_2D,
-                    onCheckedChange = { onSetWorldPref(if (it) WorldQualityPreference.FORCE_2D else WorldQualityPreference.AUTO) },
-                    tag = "toggle_world_2d",
+                    title = TagAr.SETTINGS_AUTO_PAUSE_ESCALATION,
+                    checked = settings.autoPauseOnEscalation,
+                    onCheckedChange = onSetAutoPauseOnEscalation,
+                    tag = "toggle_auto_pause_escalation",
                 )
 
                 Text(
@@ -289,7 +287,7 @@ fun MoreAndSettingsScreen(
                 Text(TagAr.PLAYTEST_SHEET_TITLE, style = MaterialTheme.typography.titleMedium, color = palette.ink, fontWeight = FontWeight.Bold)
                 val questions = listOf(
                     "${TagAr.bidiIsolate("1.")} هل فهمت قاعدة اللعب الأساسية خلال أول ${TagAr.bidiIsolate("30")} ثانية دون قراءة دليل؟",
-                    "${TagAr.bidiIsolate("2.")} هل شعرت أن كل خيار في البطاقة يكلفك مورداً مقابل آخر؟",
+                    "${TagAr.bidiIsolate("2.")} ${TagAr.PLAYTEST_Q2_HELPDESK}",
                     "${TagAr.bidiIsolate("3.")} قبل انتهاء الجولة أو الخسارة، هل توقّعت سبب الخطر قبل حدوثه بثلاثة أشهر؟",
                     "${TagAr.bidiIsolate("4.")} هل بدت النصوص العربية والأرقام واضحة في ضوء النهار على شاشة ${TagAr.bidiIsolate("360")} بكسل؟",
                     "${TagAr.bidiIsolate("5.")} هل تذكر قراراً واحداً ترويه عن شخصيات الشركة بعد انتهاء الفصل الأول؟",

@@ -62,11 +62,11 @@ class FounderGuideSetupAndReceiptUiTest {
         composeRule.onNodeWithTag("campaign_setup_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("setup_seed_input").performScrollTo().performTextReplacement("واحة-2026")
         composeRule.onNodeWithTag("setup_difficulty_strict_bootstrapped").performScrollTo().performClick()
-        composeRule.onNodeWithTag("setup_loop_free_text_first").performScrollTo().performClick()
-        composeRule.onNodeWithTag("setup_loop_card_first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("setup_compact_hq_chip").performScrollTo().performClick()
+        composeRule.onNodeWithTag("setup_auto_pause_chip").performScrollTo().performClick()
         composeRule.onNodeWithTag("setup_start_campaign_button").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
 
         // Verify Department Hub also provides direct access to both Campaign Setup & Guide and returns cleanly to Hub
         composeRule.onNodeWithTag("nav_departments").performClick()
@@ -92,10 +92,17 @@ class FounderGuideSetupAndReceiptUiTest {
         composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("option_a_button").performScrollTo().performClick()
-        ShadowLooper.idleMainLooper(350L, TimeUnit.MILLISECONDS)
-        composeRule.mainClock.advanceTimeBy(350L)
-        composeRule.waitForIdle()
+        for (idx in 1..3) {
+            composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+        }
+
         composeRule.waitUntil(timeoutMillis = 2_000L) {
             composeRule.onAllNodes(hasTestTag("result_continue_button")).fetchSemanticsNodes().isNotEmpty()
         }

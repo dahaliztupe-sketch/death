@@ -169,6 +169,49 @@ fun AnalyticsScreen(
                 )
             }
 
+            val shiftGrades = run.activeShift?.completedGrades.orEmpty()
+            val avgShiftScore = if (shiftGrades.isNotEmpty()) {
+                "${TagAr.bidiIsolate((shiftGrades.sumOf { it.totalScore } / shiftGrades.size).toString())}%"
+            } else {
+                "--"
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("analytics_helpdesk_kpi_card"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AnalyticsKpiCard(
+                    title = TagAr.ANALYTICS_KPI_HELPDESK_AVG,
+                    value = TagAr.bidiIsolate(run.resolvedTicketIds.size.toString()),
+                    accent = palette.primary,
+                    modifier = Modifier.weight(1f).testTag("analytics_kpi_resolved_tickets"),
+                )
+                AnalyticsKpiCard(
+                    title = TagAr.ANALYTICS_KPI_SLA_SCORE,
+                    value = avgShiftScore,
+                    accent = palette.teal,
+                    modifier = Modifier.weight(1f).testTag("analytics_kpi_shift_grade"),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AnalyticsKpiCard(
+                    title = TagAr.ANALYTICS_AUTOMATION_CREDITS_KPI,
+                    value = TagAr.bidiIsolate(run.automationCredits.toString()),
+                    accent = palette.teal,
+                    modifier = Modifier.weight(1f).testTag("analytics_kpi_automation_credits"),
+                )
+                AnalyticsKpiCard(
+                    title = TagAr.RECEIPT_DELEGATED_COUNT,
+                    value = TagAr.bidiIsolate((run.activeShift?.delegatedRecords?.size ?: 0).toString()),
+                    accent = palette.primary,
+                    modifier = Modifier.weight(1f).testTag("analytics_kpi_delegated_tickets"),
+                )
+            }
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -281,6 +324,63 @@ fun AnalyticsScreen(
 
             val activePoint = points[clampedIdx]
             AnalyticsScrubTooltipCard(point = activePoint)
+
+            val incidentFeed = run.activeShift?.incidentFeed.orEmpty()
+            val delegatedRecords = run.activeShift?.delegatedRecords.orEmpty()
+            Surface(
+                color = palette.surface,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("analytics_incident_log_card"),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = TagAr.ANALYTICS_INCIDENT_LOG_TITLE,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = palette.ink,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (incidentFeed.isEmpty() && delegatedRecords.isEmpty()) {
+                        Text(
+                            text = "لا توجد حوادث غرف أو تفويضات مسجلة في الوردية الجارية بعد.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.inkMuted,
+                        )
+                    } else {
+                        incidentFeed.takeLast(6).reversed().forEach { inc ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "${TagAr.bidiIsolate(inc.timestampAr)} • ${inc.messageAr}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = if (inc.resolved) "مُعالج" else "نشط",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (inc.resolved) palette.teal else palette.terracotta,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                        delegatedRecords.forEach { del ->
+                            Text(
+                                text = "• ${del.summaryAr}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         Row(

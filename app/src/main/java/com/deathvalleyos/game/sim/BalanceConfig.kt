@@ -4,7 +4,7 @@ package com.deathvalleyos.game.sim
  * All simulation constants recorded in Section 5.2.3B under Calibration, Reproducibility, and Record gates.
  */
 object BalanceConfig {
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 8
     const val CHAPTER_1_MONTHS = 12
     const val CHAPTER_2_MONTHS = 24
     const val CHAPTER_3_MONTHS = 42
@@ -19,6 +19,8 @@ object BalanceConfig {
     const val FOUNDER_LIVING_DRAW = 5_000
     const val BASE_ENGINEER_SALARY = 11_000
     const val BASE_SPECIALIST_SALARY = 9_000
+    const val SPECIALIST_HIRE_BONUS_COST = 6_500
+    const val SPECIALIST_TRAINING_COST = 3_500
 
     // Market Dial (PMF vs Technical Debt)
     const val STARTING_PMF = 20

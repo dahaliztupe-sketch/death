@@ -182,7 +182,7 @@ fun TimelineScreen(
                 .heightIn(min = 48.dp)
                 .testTag("back_to_settings_button"),
         ) {
-            Text("العودة إلى الإعدادات", style = MaterialTheme.typography.labelLarge)
+            Text(TagAr.ACTION_BACK_TO_SETTINGS, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -289,9 +289,17 @@ fun ArchiveScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = palette.inkMuted,
                         )
+                        if (entry.averageGrade > 0) {
+                            Text(
+                                text = "${TagAr.ARCHIVE_AVG_GRADE_PREFIX} ${TagAr.bidiIsolate("${entry.averageGrade}%")}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.teal,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                         if (entry.fatalChoiceAr.isNotBlank()) {
                             Text(
-                                text = "القرار الفاصل: ${entry.fatalChoiceAr}",
+                                text = "${TagAr.ARCHIVE_CLOSING_EVENT_PREFIX} ${entry.fatalChoiceAr}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = palette.terracotta,
                             )
@@ -330,7 +338,7 @@ fun ArchiveScreen(
                 .heightIn(min = 48.dp)
                 .testTag("back_to_settings_button"),
         ) {
-            Text("العودة إلى الإعدادات", style = MaterialTheme.typography.labelLarge)
+            Text(TagAr.ACTION_BACK_TO_SETTINGS, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

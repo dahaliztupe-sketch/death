@@ -10,7 +10,6 @@ import com.deathvalleyos.game.sim.LoopBeat
 import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.SimEngine
-import com.deathvalleyos.game.world.WorldQualityPolicy
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,12 +40,6 @@ class GameStorageManager(
     fun loadInitialBundle(context: Context): InitialLoadBundle {
         val settings = SaveCodec.readSettings(settingsFile)
         val archive = SaveCodec.readArchive(archiveFile)
-        val hasGles20 = checkHasGles20(context)
-        val quality = WorldQualityPolicy.resolveInitialQuality(
-            hasGles20 = hasGles20,
-            reducedMotion = settings.reducedMotion,
-            force2D = settings.worldQualityPref == WorldQualityPreference.FORCE_2D,
-        )
         return when (val loaded = SaveCodec.readRun(runFile)) {
             is SaveCodec.LoadResult.Success -> {
                 val restored = loaded.value.copy(loopMode = settings.loopMode)
@@ -61,8 +54,7 @@ class GameStorageManager(
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
                         showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST &&
-                            restored.beat == LoopBeat.DECISION,
-                        worldQuality = quality,
+                            restored.beat == LoopBeat.TICKET_QUEUE,
                     ),
                     shouldPersistFreshRun = false,
                 )
@@ -80,7 +72,6 @@ class GameStorageManager(
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
                         showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST,
-                        worldQuality = quality,
                         migrationNoticeAr = loaded.noticeAr,
                     ),
                     shouldPersistFreshRun = true,
@@ -99,7 +90,6 @@ class GameStorageManager(
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
                         showFreeTextComposer = settings.loopMode == LoopMode.FREE_TEXT_FIRST,
-                        worldQuality = quality,
                     ),
                     shouldPersistFreshRun = false,
                 )
@@ -116,7 +106,6 @@ class GameStorageManager(
                             hasDecisions = false,
                             hasArchive = archive.entries.isNotEmpty(),
                         ) + (AppDestination.COMMAND to ScreenState.ERROR),
-                        worldQuality = quality,
                         storageErrorMessageAr = loaded.reasonAr,
                     ),
                     shouldPersistFreshRun = false,
@@ -150,6 +139,10 @@ class GameStorageManager(
         if (currentArchive.entries.any { it.id == entryId }) return null
         val medalsEarned = HallOfFameData.evaluateRunMedals(state)
         val runScore = HallOfFameData.computeRunLegacyScore(state)
+        val ticketScores = state.decisionLog
+            .mapNotNull { it.chosenOptionId.removePrefix("grade_").takeIf { _ -> it.chosenOptionId.startsWith("grade_") }?.toIntOrNull() }
+            .ifEmpty { state.activeShift?.completedGrades?.map { it.totalScore }.orEmpty() }
+        val avgGrade = if (ticketScores.isEmpty()) 0 else ticketScores.sum() / ticketScores.size
         val entry = ArchiveEntry(
             id = entryId,
             seedCode = state.seedCode,
@@ -169,6 +162,7 @@ class GameStorageManager(
             expandedLocationsCount = state.expandedLocationIds.distinct().size,
             completedMissionsCount = state.claimedMissionIds.distinct().size,
             unlockedUpgradesCount = state.officeCustomization.installedUpgrades.distinct().size,
+            averageGrade = avgGrade,
         )
         val mergedMedals = (currentArchive.unlockedMedals + medalsEarned).distinct()
         return currentArchive.copy(
@@ -177,10 +171,4 @@ class GameStorageManager(
         )
     }
 
-    fun checkHasGles20(context: Context): Boolean {
-        return runCatching {
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            (am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x20000
-        }.getOrDefault(false)
-    }
 }

@@ -1,22 +1,21 @@
 # وادي الموت (Death Valley OS)
 
-A native Android game about surviving as a startup founder: 60 in-game months, from a garage to a legacy, played through monthly decisions. Arabic-first, right-to-left, offline.
+A native Android pixel-art IT helpdesk & startup survival game: 60 in-game months across 4 chapters, played through deterministic 3-ticket helpdesk shifts (SOP binder, simulated device terminal, 4-field resolution notes, and policy escalations) alongside company finance, team promises, product sprints, and quarterly boardrooms. Arabic-first (Neutral Modern Standard Arabic), right-to-left, offline.
 
 ## What this repository is
 
-This is the Android source of the Death Valley OS game, ported from the earlier web build to Kotlin + Jetpack Compose. It is the game's home repository.
+This is the Android source of the Death Valley OS game (`وادي الموت`), written in Kotlin + Jetpack Compose with a pure 2D Compose pixel-art office floor (`ui/office/`) replacing the earlier 3D view.
 
 ## Current stage
 
-- Two commits. The Android source was imported from a Google AI Studio Android workspace on 2026-12-09.
-- Source only. CI builds and tests every push and pull request (see below); no release build is published and there is no APK in Releases.
-- Not verified on a physical device. Real-device frame timings and outdoor readability are still marked unverified (see `DEVIATIONS.md`, item 5).
-- Saves are local only. `AndroidManifest.xml` requests no `INTERNET` permission, so the app makes no network calls.
+- Offline-first native Android build (`com.deathvalleyos.game`).
+- Saves are local only (`run_v1.json`, `settings_v1.json`, `archive_v1.json`, `SCHEMA_VERSION = 5`). `AndroidManifest.xml` requests only `VIBRATE` and zero `INTERNET` permission, so the app makes no network calls.
+- Not verified on a physical device. Real-device frame timings, audio output, and outdoor daylight readability are marked unverified in `DEVIATIONS.md`.
 
 ## Requirements
 
-- JDK 21 (Robolectric 4.16 needs Java 21 to run the SDK 36 tests; the app itself still targets Java 11 source compatibility)
-- Android SDK with API 36 (compileSdk 36, minSdk 24, targetSdk 36)
+- JDK 21 (Robolectric 4.16.1 needs Java 21 to run the SDK 36 tests; the app itself targets Java 11 source compatibility)
+- Android SDK with API 36 (`compileSdk 36`, `minSdk 24`, `targetSdk 36`)
 - Gradle 9.3.1 (the wrapper in `gradle/wrapper` pins this version)
 
 Toolchain versions live in `gradle/libs.versions.toml` (Android Gradle Plugin 9.1.1, Kotlin 2.4.21).
@@ -25,7 +24,7 @@ Toolchain versions live in `gradle/libs.versions.toml` (Android Gradle Plugin 9.
 
 ```bash
 ./gradlew :app:assembleDebug      # debug APK -> app/build/outputs/apk/debug/
-./gradlew :app:testDebugUnitTest  # JVM + Robolectric tests
+./gradlew :app:testDebugUnitTest  # JVM + Robolectric (360x640 & 800x400 RTL) tests
 ./verify.sh                       # both of the above, then prints the APK size
 ```
 
@@ -46,16 +45,18 @@ The build is debug-only. There is no release signing and no publishing step in C
 
 ## Layout
 
-- `app/src/main/java/com/deathvalleyos/game/` - Compose UI, game state and saves, Arabic copy rules, audio
-- `app/src/test/` - JVM, reproducibility and Robolectric (360x640 RTL) tests
-- `app/src/main/res/` - resources, fonts, icons
-- `public/assets/` - bundled offline art used by the game
-- `gradle/libs.versions.toml` - dependency versions
+- `app/src/main/java/com/deathvalleyos/game/sim/` - Pure Kotlin deterministic simulation, ticket catalog (36 tickets), `FakeShell`, `TicketGrader`, `NoteGrader`, `ShiftPolicyBot`, `CalibrationAndRepro`
+- `app/src/main/java/com/deathvalleyos/game/state/` - `GameViewModel`, atomic `SaveCodec` (Schema v5), synthesized `GameAudioAndHaptics`
+- `app/src/main/java/com/deathvalleyos/game/ui/` - Jetpack Compose RTL UI, `PixelChrome`, `ui/helpdesk/` shift screens, `ui/office/` pixel-art office sprites & floor overlay
+- `app/src/main/java/com/deathvalleyos/game/i18n/` - Centralized `TagAr` strings, Bidi isolation, and `RegisterRules` MSA audit
+- `app/src/test/` - 80 JVM, SHA-256 determinism, 1,200-run calibration, and Robolectric RTL tests
+- `app/src/main/res/` - resources, fonts, adaptive launcher icons
 
 ## Documentation
 
-- `DEPS.md` - dependency ledger and why each dependency is needed
-- `DEVIATIONS.md` - every deviation from the original web brief, with the approval that covers it
+- `docs/HELPDESK.md` - Pixel-art IT helpdesk architecture, grading formula, 20 shell commands, 36 tickets, Schema v5 notes
+- `DEPS.md` - dependency ledger (zero dependency or permission changes)
+- `DEVIATIONS.md` - design record and unverified physical-device checklist
 - `LICENSES.md` - third-party licenses
 - `docs/RELEASE.md` - debug and release keystores, signing environment variables, CI secrets
 

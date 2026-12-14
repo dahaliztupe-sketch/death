@@ -227,7 +227,7 @@ fun MissionsScreen(
                     .heightIn(min = 48.dp)
                     .testTag("missions_back_button"),
             ) {
-                Text("العودة إلى القيادة", style = MaterialTheme.typography.labelLarge)
+                Text(TagAr.ACTION_BACK_TO_COMMAND, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -345,7 +345,7 @@ private fun MissionSpecCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "المكافأة: ${spec.reward.summaryAr}",
+                    text = "${TagAr.MISSIONS_REWARD_PREFIX} ${spec.reward.summaryAr}",
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.teal,
                     fontWeight = FontWeight.SemiBold,

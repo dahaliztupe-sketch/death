@@ -50,6 +50,7 @@ import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameViewModel
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.office.OfficeFloorOverlay
 import com.deathvalleyos.game.ui.theme.DeathValleyTheme
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
@@ -105,6 +106,8 @@ fun DeathValleyApp(
                     isWide = isWide,
                     onPortraitClick = { gameViewModel.selectDestination(AppDestination.TEAM) },
                     onChapterClick = { gameViewModel.toggleDepartmentHub() },
+                    onToggleClockPause = gameViewModel::toggleClockPaused,
+                    onCycleClockSpeed = gameViewModel::cycleClockSpeed,
                 )
 
                 val migrationNotice = uiState.migrationNoticeAr
@@ -188,16 +191,30 @@ fun DeathValleyApp(
                     }
 
                     if (isMapMode) {
-                        MapOverviewOverlay(
+                        OfficeFloorOverlay(
                             uiState = uiState,
                             isWide = isWide,
-                            onFrameMeasured = gameViewModel::reportWorldFrameMs,
                             onResumeDecision = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT) },
                             onOpenDepartments = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.DEPARTMENT_HUB) },
                             onOpenCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
                             onOpenTeam = { gameViewModel.selectDestination(AppDestination.TEAM) },
-                            onSelectLocation = gameViewModel::selectStrategicLocation,
-                            onExpandLocation = gameViewModel::expandToStrategicLocation,
+                            onOpenRemoteDesktop = {
+                                gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT)
+                                gameViewModel.openRemoteDesktop()
+                            },
+                            onOpenAduc = {
+                                gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT)
+                                gameViewModel.openAducPanel()
+                            },
+                            onOpenTerminal = {
+                                gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT)
+                                gameViewModel.openDeviceConsole()
+                            },
+                            onOpenFirewall = {
+                                gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT)
+                                gameViewModel.openFirewallSiem()
+                            },
+                            onInspectRoom = gameViewModel::inspectRoomFromMap,
                             modifier = contentPaddingModifier.widthIn(max = if (isWide) 840.dp else 560.dp),
                         )
                     } else {

@@ -34,6 +34,7 @@ import com.deathvalleyos.game.sim.OfficeDecorStyle
 import com.deathvalleyos.game.sim.OfficeLightingPreset
 import com.deathvalleyos.game.sim.OfficeTheme
 import com.deathvalleyos.game.sim.RivalCounterMoveType
+import com.deathvalleyos.game.sim.ShiftPolicyBot
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.StrategicMapData
 import org.junit.Assert.assertEquals
@@ -69,7 +70,7 @@ class SimAndReproTest {
     @Test
     fun `individual 7 monthly tick phases execute purely`() {
         val start = SimEngine.createNewRun("TICK-UNIT")
-        val card = start.activeCard!!
+        val card = SimEngine.pickCardForMonth(start)
         val s1 = SimEngine.tickResolveDecision(start, card.optionA, card.id, card.optionB.labelAr, false)
         val s2 = SimEngine.tickPayrollAndBurn(s1)
         val s3 = SimEngine.tickMarketMovement(s2)
@@ -110,7 +111,7 @@ class SimAndReproTest {
         for (i in 1..50) {
             val finalState = CalibrationAndRepro.simulateSinglePolicyRun(
                 seed = "ONCE-$i",
-                policy = CalibrationAndRepro.BotPolicy.BALANCED,
+                policy = CalibrationAndRepro.BotPolicy.ALL_PASS,
                 monthsLimit = 60,
             )
             val distinctCount = finalState.seenSceneIds.distinct().size
@@ -264,20 +265,20 @@ class SimAndReproTest {
 
     @Test
     fun `loop mode flag supports both card_first and free_text_first over full 12 month chapter`() {
-        val cardFirstRun = CalibrationAndRepro.simulateSinglePolicyRun("LOOP-A", CalibrationAndRepro.BotPolicy.BALANCED, 12)
+        val cardFirstRun = CalibrationAndRepro.simulateSinglePolicyRun("LOOP-A", CalibrationAndRepro.BotPolicy.MIXED, 12)
         assertTrue(cardFirstRun.decisionLog.size >= 3)
 
         var freeTextState = SimEngine.createNewRun("LOOP-B", loopMode = LoopMode.FREE_TEXT_FIRST)
-        val classified = ArabicClassifier.classify("التركيز على تطوير المنتج وإصلاح الأعطال", freeTextState)
-        freeTextState = SimEngine.commitDecision(freeTextState, classified.option, "خيار البطاقة", wasFreeText = true)
-        assertTrue(freeTextState.decisionLog.first().wasFreeText)
+        assertEquals(LoopMode.FREE_TEXT_FIRST, freeTextState.loopMode)
+        freeTextState = ShiftPolicyBot.playMonthShift(freeTextState, ShiftPolicyBot.TicketPolicy.ALL_PASS)
+        assertEquals(3, freeTextState.decisionLog.size)
         assertEquals(LoopBeat.RESULT_REVEALED, freeTextState.beat)
     }
 
     @Test
     fun `two runs with different choices produce individualized epilogues`() {
-        val runA = CalibrationAndRepro.simulateSinglePolicyRun("EPI-1", CalibrationAndRepro.BotPolicy.AGGRESSIVE, 12)
-        val runB = CalibrationAndRepro.simulateSinglePolicyRun("EPI-1", CalibrationAndRepro.BotPolicy.NEGLECTFUL, 12)
+        val runA = CalibrationAndRepro.simulateSinglePolicyRun("EPI-1", CalibrationAndRepro.BotPolicy.ALL_PASS, 12)
+        val runB = CalibrationAndRepro.simulateSinglePolicyRun("EPI-1", CalibrationAndRepro.BotPolicy.ALL_FAIL, 12)
         val epiA = SimEngine.assembleEpilogue(runA, runA.ending)
         val epiB = SimEngine.assembleEpilogue(runB, runB.ending)
         assertNotEquals(epiA, epiB)
@@ -301,7 +302,7 @@ class SimAndReproTest {
         val enteredValley = SimEngine.continueToNextChapter(endCh1)
         assertEquals(Chapter.VALLEY, enteredValley.chapter)
         assertEquals(13, enteredValley.month)
-        assertEquals(LoopBeat.DECISION, enteredValley.beat)
+        assertEquals(LoopBeat.TICKET_QUEUE, enteredValley.beat)
         assertEquals(Chapter.VALLEY, enteredValley.chapterSnapshot?.chapter)
 
         val crashedInValley = enteredValley.copy(
@@ -387,8 +388,11 @@ class SimAndReproTest {
 
         // Advance through 3 months cleanly
         repeat(3) {
-            val card = state.activeCard!!
-            state = SimEngine.commitDecision(state, card.optionA, card.optionB.labelAr)
+            val activeShock = state.activeEconomicShock
+            if (state.beat == LoopBeat.ECONOMIC_SHOCK && activeShock != null) {
+                state = SimEngine.resolveEconomicShock(state, activeShock.options.first())
+            }
+            state = ShiftPolicyBot.playMonthShift(state, ShiftPolicyBot.TicketPolicy.ALL_PASS)
             state = SimEngine.proceedAfterResult(state)
             if (state.beat == LoopBeat.CONVERSATION) {
                 val conv = state.activeConversation!!
@@ -449,8 +453,7 @@ class SimAndReproTest {
         var state = SimEngine.createNewRun("SHOCK-TEST")
         var sawShock = false
         for (step in 1..4) {
-            val card = state.activeCard!!
-            state = SimEngine.commitDecision(state, card.optionA, card.optionB.labelAr)
+            state = ShiftPolicyBot.playMonthShift(state, ShiftPolicyBot.TicketPolicy.ALL_PASS)
             state = SimEngine.proceedAfterResult(state)
             if (state.beat == LoopBeat.CONVERSATION) {
                 val conv = state.activeConversation!!
@@ -466,7 +469,7 @@ class SimAndReproTest {
                 sawShock = true
                 val shock = state.activeEconomicShock!!
                 val resolved = SimEngine.resolveEconomicShock(state, shock.options.first())
-                assertEquals(LoopBeat.DECISION, resolved.beat)
+                assertEquals(LoopBeat.TICKET_QUEUE, resolved.beat)
                 assertEquals(null, resolved.activeEconomicShock)
                 assertEquals(1, resolved.resolvedShockCount)
                 state = resolved
@@ -543,11 +546,11 @@ class SimAndReproTest {
         var state = SimEngine.createNewRun("BOARD-Q1").copy(cash = 90_000)
         var reachedBoardBeat = false
         for (step in 1..4) {
-            if (state.beat == LoopBeat.ECONOMIC_SHOCK && state.activeEconomicShock != null) {
-                state = SimEngine.resolveEconomicShock(state, state.activeEconomicShock!!.options.first())
+            val activeShock = state.activeEconomicShock
+            if (state.beat == LoopBeat.ECONOMIC_SHOCK && activeShock != null) {
+                state = SimEngine.resolveEconomicShock(state, activeShock.options.first())
             }
-            val card = state.activeCard!!
-            state = SimEngine.commitDecision(state, card.optionA, card.optionB.labelAr)
+            state = ShiftPolicyBot.playMonthShift(state, ShiftPolicyBot.TicketPolicy.ALL_PASS)
             state = SimEngine.proceedAfterResult(state)
             if (state.beat == LoopBeat.CONVERSATION) {
                 val conv = state.activeConversation!!

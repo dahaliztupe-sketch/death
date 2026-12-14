@@ -39,7 +39,7 @@ class ModernAgeLandscapeRobolectricTest {
     val ruleChain: RuleChain = RuleChain.outerRule(cleanSavesRule).around(composeRule)
 
     @Test
-    fun `landscape 800x400 RTL displays Modern Age HUD, 4x2 hub, and side-by-side illustrated cards`() {
+    fun `landscape 800x400 RTL displays Modern Age HUD, 4x2 hub, and helpdesk ticket queue`() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("modern_age_top_hud").assertIsDisplayed()
         composeRule.onNodeWithTag("hud_founder_mood_badge").assertIsDisplayed()
@@ -52,9 +52,8 @@ class ModernAgeLandscapeRobolectricTest {
         composeRule.onNodeWithTag("action_step_medallion").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("option_a_button").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("option_b_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().assertIsDisplayed()
 
         // Open 4x2 Executive Department Hub
         composeRule.onNodeWithTag("nav_departments").performClick()
@@ -70,14 +69,12 @@ class ModernAgeLandscapeRobolectricTest {
         composeRule.onNodeWithTag("company_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("rival_counter_panel").performScrollTo().assertIsDisplayed()
 
-        // Toggle Map Overview -> verify strategic map canvas + expansion details + 4 sector pins
+        // Toggle Floor Overview -> verify pixel office canvas + chapter rooms + 4 sector pins
         composeRule.onNodeWithTag("toggle_map_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("map_strategic_canvas").assertIsDisplayed()
-        composeRule.onNodeWithTag("map_expansion_detail_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("map_location_loc_cloud_oasis").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("expand_location_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("office_floor_grid").assertIsDisplayed()
+        composeRule.onNodeWithTag("pixel_office_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("office_room_room_garage_bench").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_sectors_board").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_hq").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_team").performScrollTo().assertIsDisplayed().performClick()

@@ -36,113 +36,143 @@ import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.MeterTier
 import com.deathvalleyos.game.sim.RunState
+import com.deathvalleyos.game.ui.office.PixelOfficeCanvas
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 import com.deathvalleyos.game.ui.theme.ThemeMode
-import com.deathvalleyos.game.world.World2DCanvas
-import com.deathvalleyos.game.world.World3DGLView
-import com.deathvalleyos.game.world.WorldQuality
 
 @Composable
 fun WorldHost(
     runState: RunState,
-    worldQuality: WorldQuality,
     themeMode: ThemeMode,
     reducedMotion: Boolean,
-    autoDegradedNotice: Boolean,
-    onFrameMeasured: (Double) -> Unit,
     modifier: Modifier = Modifier,
+    isCollapsed: Boolean = false,
+    onToggleCollapse: (() -> Unit)? = null,
+    onZoneClick: ((String) -> Unit)? = null,
 ) {
     val palette = LocalDvosPalette.current
-    val world = runState.toWorldViewState()
     val lighting = com.deathvalleyos.game.sim.CustomizationData.lightingProfileFor(
         runState.chapter,
         runState.officeCustomization.lightingPreset,
     )
+    val activeZone = runState.activeShift?.activeTicket?.deviceKind?.let(
+        com.deathvalleyos.game.ui.office.OfficeFloorData::zoneIdForDevice,
+    )
+    val activeZoneTitle = com.deathvalleyos.game.ui.office.OfficeFloorData.hqZones
+        .firstOrNull { it.id == activeZone }?.titleAr
+    val suffix = if (activeZoneTitle != null) " • $activeZoneTitle" else ""
+    val headerText = "${runState.chapter.titleAr} • ${TagAr.formatMonthAr(runState.month, com.deathvalleyos.game.sim.BalanceConfig.FULL_CAMPAIGN_MONTHS)}$suffix"
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(88.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .border(BorderStroke(1.5.dp, palette.goldTrim), RoundedCornerShape(10.dp))
-                .background(palette.worldFloor)
-                .testTag("world_host"),
-        ) {
-            if (worldQuality == WorldQuality.HIGH) {
-                World3DGLView(
-                    world = world,
-                    themeMode = themeMode,
-                    reducedMotion = reducedMotion,
-                    onFrameMeasured = onFrameMeasured,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                World2DCanvas(
-                    world = world,
-                    reducedMotion = reducedMotion,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        if (isCollapsed) {
+            Surface(
+                color = palette.steelHeader,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.2.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("world_host_collapsed"),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = headerText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.goldGlow,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onToggleCollapse != null) {
+                        androidx.compose.material3.TextButton(
+                            onClick = onToggleCollapse,
+                            modifier = Modifier.testTag("toggle_world_collapse_button"),
+                        ) {
+                            Text(
+                                text = TagAr.WORLD_EXPAND_CTA,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.onSteel,
+                            )
+                        }
+                    }
+                }
             }
-
-            // Dynamic Chapter Lighting Atmospheric Sheen across viewport
+        } else {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(
-                            colors = listOf(
-                                Color(lighting.primaryBeamHex).copy(alpha = lighting.beamOpacity * 0.35f),
-                                Color.Transparent,
-                                Color(lighting.secondaryGlowHex).copy(alpha = lighting.beamOpacity * 0.25f),
+                    .fillMaxWidth()
+                    .height(98.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(BorderStroke(1.2.dp, palette.goldTrim), RoundedCornerShape(10.dp))
+                    .background(palette.worldFloor)
+                    .testTag("world_host"),
+            ) {
+                PixelOfficeCanvas(
+                    runState = runState,
+                    themeMode = themeMode,
+                    reducedMotion = reducedMotion,
+                    onZoneClick = onZoneClick,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                colors = listOf(
+                                    Color(lighting.primaryBeamHex).copy(alpha = lighting.beamOpacity * 0.24f),
+                                    Color.Transparent,
+                                    Color(lighting.secondaryGlowHex).copy(alpha = lighting.beamOpacity * 0.16f),
+                                ),
                             ),
                         ),
-                    ),
-            )
-
-            Surface(
-                color = palette.steelHeader.copy(alpha = 0.90f),
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, palette.goldTrim),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .testTag("world_quality_badge"),
-            ) {
-                Text(
-                    text = if (worldQuality == WorldQuality.HIGH) TagAr.WORLD_MODE_3D else TagAr.WORLD_MODE_2D,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.onSteel,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )
-            }
 
-            Surface(
-                color = palette.steelHeader.copy(alpha = 0.90f),
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, palette.goldTrim),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .testTag("world_chapter_month_badge"),
-            ) {
-                Text(
-                    text = "${runState.chapter.titleAr} • ${TagAr.formatMonthAr(runState.month, com.deathvalleyos.game.sim.BalanceConfig.FULL_CAMPAIGN_MONTHS)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.goldGlow,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
-        }
+                Surface(
+                    color = palette.steelHeader.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(6.dp),
+                    border = BorderStroke(1.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .testTag("world_chapter_month_badge"),
+                ) {
+                    Text(
+                        text = headerText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.goldGlow,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
 
-        if (autoDegradedNotice) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = TagAr.WORLD_DEGRADED_NOTICE,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.amber,
-                modifier = Modifier.testTag("world_degrade_notice"),
-            )
+                if (onToggleCollapse != null) {
+                    Surface(
+                        onClick = onToggleCollapse,
+                        color = palette.steelHeader.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, palette.goldTrim),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(4.dp)
+                            .testTag("toggle_world_collapse_button"),
+                    ) {
+                        Text(
+                            text = TagAr.WORLD_COLLAPSE_CTA,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.onSteel,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

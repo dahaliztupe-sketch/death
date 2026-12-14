@@ -23,7 +23,6 @@ import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.Severity
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.ui.theme.ThemeMode
-import com.deathvalleyos.game.world.FrameTimeProbe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +34,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val storage = GameStorageManager(application.filesDir)
     private val audio = GameAudioAndHaptics(application)
-    private val frameProbe = FrameTimeProbe()
     private var nextCinematicId = 1L
 
     private val initialBundle = storage.loadInitialBundle(application)
@@ -46,7 +44,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         application = application,
         storage = storage,
         audio = audio,
-        frameProbe = frameProbe,
         uiState = _uiState,
         enqueuePersistSettings = ::enqueuePersistSettings,
         enqueuePersistRun = ::enqueuePersistRun,
@@ -79,6 +76,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     init {
         if (initialBundle.shouldPersistFreshRun) {
             enqueuePersistRun(initialBundle.uiState.runState)
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(1_200L)
+                loopController.tickWorkdayClockIfActive()
+            }
         }
     }
 
@@ -283,10 +286,46 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         Severity.CRITICAL -> GameAudioAndHaptics.Cue.DECISION_CRITICAL
     }
 
-    fun chooseCardOption(option: CardOption) = loopController.chooseCardOption(option)
-    fun toggleFreeTextComposer(open: Boolean) = loopController.toggleFreeTextComposer(open)
-    fun updateFreeTextDraft(text: String) = loopController.updateFreeTextDraft(text)
-    fun commitFreeTextDecision() = loopController.commitFreeTextDecision()
+    fun openTicket(ticketId: String? = null) = loopController.openTicket(ticketId)
+    fun openSopBinder() = loopController.openSopBinder()
+    fun openDeviceConsole() = loopController.openDeviceConsole()
+    fun openRemoteDesktop() = loopController.openRemoteDesktop()
+    fun openAducPanel() = loopController.openAducPanel()
+    fun openEmployeeChat() = loopController.openEmployeeChat()
+    fun openFirewallSiem() = loopController.openFirewallSiem()
+    fun toggleClockPaused() = loopController.toggleClockPaused()
+    fun cycleClockSpeed() = loopController.cycleClockSpeed()
+    fun rdpToggleVpn() = loopController.rdpToggleVpn()
+    fun rdpFixDnsAndClearProxy() = loopController.rdpFixDnsAndClearProxy()
+    fun rdpKillRogueProcess() = loopController.rdpKillRogueProcess()
+    fun rdpClearPrintJob(jobId: String) = loopController.rdpClearPrintJob(jobId)
+    fun rdpQuarantineSuspiciousEmail() = loopController.rdpQuarantineSuspiciousEmail()
+    fun rdpToggleService(serviceName: String) = loopController.rdpToggleService(serviceName)
+    fun aducToggleEnabled(username: String) = loopController.aducToggleEnabled(username)
+    fun aducUnlockUser(username: String) = loopController.aducUnlockUser(username)
+    fun aducResetPassword(username: String) = loopController.aducResetPassword(username)
+    fun aducToggleMfa(username: String) = loopController.aducToggleMfa(username)
+    fun aducToggleMailForward(username: String) = loopController.aducToggleMailForward(username)
+    fun aducToggleGroup(username: String, group: String) = loopController.aducToggleGroup(username, group)
+    fun askEmployeeChatQuestion(topicId: String) = loopController.askEmployeeChatQuestion(topicId)
+    fun toggleFirewallRule(ruleId: String) = loopController.toggleFirewallRule(ruleId)
+    fun blockSuspiciousIp(ip: String) = loopController.blockSuspiciousIp(ip)
+    fun containSiemEntry(entryId: String) = loopController.containSiemEntry(entryId)
+    fun restoreUpstreamNode(targetHostname: String) = loopController.restoreUpstreamNode(targetHostname)
+    fun advanceTicketStage() = loopController.advanceTicketStage()
+    fun returnToTicketSheet() = loopController.returnToTicketSheet()
+    fun openResolveNote() = loopController.openResolveNote()
+    fun executeConsoleCommand(command: String) = loopController.executeConsoleCommand(command)
+    fun updateResolveNoteDraft(draft: com.deathvalleyos.game.sim.ResolveNoteDraft) =
+        loopController.updateResolveNoteDraft(draft)
+    fun inspectHqNode(hostname: String) = loopController.inspectHqNode(hostname)
+    fun inspectRoomFromMap(roomId: String) = loopController.inspectRoomFromMap(roomId)
+    fun dismissWalkthrough() = loopController.dismissWalkthrough()
+    fun delegateTicket(ticketId: String, personId: String) = loopController.delegateTicket(ticketId, personId)
+    fun runAutomationRunbook() = loopController.runAutomationRunbook()
+    fun refuseAndEscalateTicket() = loopController.refuseAndEscalateTicket()
+    fun submitTicketResolution() = loopController.submitTicketResolution()
+    fun advanceAfterTicketGrade() = loopController.advanceAfterTicketGrade()
     fun proceedAfterResult() = loopController.proceedAfterResult()
     fun answerConversation(choice: ConversationChoice) = loopController.answerConversation(choice)
     fun skipConversation() = loopController.skipConversation()
@@ -311,6 +350,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         teamProductActions.fulfillPromise(personId, promiseTitle)
     fun holdTeamCheckIn(personId: String) = teamProductActions.holdTeamCheckIn(personId)
     fun runProductSprint(sprintType: ProductSprintType) = teamProductActions.runProductSprint(sprintType)
+    fun hireSpecialist(candidateId: String) = teamProductActions.hireSpecialist(candidateId)
+    fun trainSpecialist(personId: String) = teamProductActions.trainSpecialist(personId)
+    fun assignSpecialistToRoom(personId: String, roomId: String) = teamProductActions.assignSpecialistToRoom(personId, roomId)
 
     fun suggestedRandomSeed(): String = "بذرة-${(101..999).random()}"
 
@@ -386,8 +428,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setSfxNotificationsEnabled(enabled: Boolean) = settingsController.setSfxNotificationsEnabled(enabled)
     fun previewSoundCue(cue: GameAudioAndHaptics.Cue) = settingsController.previewSoundCue(cue)
     fun setLoopMode(mode: LoopMode) = settingsController.setLoopMode(mode)
-    fun setWorldQualityPref(pref: WorldQualityPreference) = settingsController.setWorldQualityPref(pref)
-    fun reportWorldFrameMs(frameMs: Double) = settingsController.reportWorldFrameMs(frameMs)
+    fun setCompactHqDuringTicket(enabled: Boolean) = settingsController.setCompactHqDuringTicket(enabled)
+    fun setAutoPauseOnEscalation(enabled: Boolean) = settingsController.setAutoPauseOnEscalation(enabled)
 
     fun setPreviewScreenState(dest: AppDestination, state: ScreenState) {
         _uiState.update { it.copy(tabStates = it.tabStates + (dest to state)) }

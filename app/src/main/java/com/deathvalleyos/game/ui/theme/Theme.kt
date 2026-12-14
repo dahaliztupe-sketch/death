@@ -28,7 +28,7 @@ private val DvosShapes = Shapes(
 
 @Composable
 fun DeathValleyTheme(
-    themeMode: ThemeMode = ThemeMode.DAYLIGHT,
+    themeMode: ThemeMode = ThemeMode.CHARCOAL,
     content: @Composable () -> Unit,
 ) {
     val palette = if (themeMode == ThemeMode.CHARCOAL) CharcoalPalette else DaylightPalette

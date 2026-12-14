@@ -51,6 +51,8 @@ import com.deathvalleyos.game.sim.OfficeTheme
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.office.PixelFounderPortraitCanvas
+import com.deathvalleyos.game.ui.office.PixelOfficeCanvas
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -143,7 +145,7 @@ fun HqStudioScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FounderAvatarCanvas(
+                    PixelFounderPortraitCanvas(
                         customization = founder,
                         tier = world.founderTier,
                         modifier = Modifier
@@ -214,10 +216,10 @@ fun HqStudioScreen(
                         .border(1.5.dp, palette.goldTrim, RoundedCornerShape(10.dp))
                         .testTag("hq_diorama_canvas"),
                 ) {
-                    HqOfficeDioramaCanvas(
-                        chapter = previewChapter,
-                        office = office,
-                        founder = founder,
+                    PixelOfficeCanvas(
+                        runState = run,
+                        previewChapter = previewChapter,
+                        themeMode = uiState.settings.themeMode,
                         reducedMotion = uiState.settings.reducedMotion,
                         modifier = Modifier.fillMaxSize(),
                     )

@@ -111,17 +111,53 @@ fun EdgeRescueCardView(
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.ink,
             )
-            OptionButton(
+            RescueOptionButton(
                 option = rescue.optionA,
                 isPrimary = true,
                 onClick = { onResolve(rescue.optionA) },
                 modifier = Modifier.testTag("edge_option_a"),
             )
-            OptionButton(
+            RescueOptionButton(
                 option = rescue.optionB,
                 isPrimary = false,
                 onClick = { onResolve(rescue.optionB) },
                 modifier = Modifier.testTag("edge_option_b"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RescueOptionButton(
+    option: CardOption,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalDvosPalette.current
+    Surface(
+        onClick = onClick,
+        color = if (isPrimary) palette.steelHeader else palette.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.5.dp, if (isPrimary) palette.goldTrim else palette.steelHeaderLight),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = option.labelAr,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isPrimary) palette.onSteel else palette.ink,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = option.effectSummaryAr,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isPrimary) palette.goldGlow else palette.inkMuted,
             )
         }
     }

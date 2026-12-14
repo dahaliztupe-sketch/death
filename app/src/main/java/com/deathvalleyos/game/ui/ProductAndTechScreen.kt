@@ -134,6 +134,10 @@ fun ProductAndTechScreen(
                         TagAr.PRODUCT_REVENUE_DRAG_LABEL,
                         "-${TagAr.bidiIsolate(revenueDrag.toString())}%",
                     )
+                    InfoPair(
+                        TagAr.ANALYTICS_AUTOMATION_CREDITS_KPI,
+                        TagAr.bidiIsolate(run.automationCredits.toString()),
+                    )
                 }
             }
 

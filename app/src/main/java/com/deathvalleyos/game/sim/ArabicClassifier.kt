@@ -19,16 +19,16 @@ object ArabicClassifier {
         val option: CardOption,
     )
 
-    private val costKeywords = listOf(
+    internal val costKeywords = listOf(
         "خفض", "تقليص", "توفير", "إيجار", "مصروف", "ميزانية", "نفقات", "تأجيل", "سيولة", "اقتصاد", "وفر",
     )
-    private val productKeywords = listOf(
+    internal val productKeywords = listOf(
         "منتج", "كود", "برمج", "إصلاح", "أعطال", "دين", "تقني", "جودة", "اختبار", "تحديث", "هندس", "خادم",
     )
-    private val growthKeywords = listOf(
+    internal val growthKeywords = listOf(
         "تسويق", "عملاء", "إعلان", "مبيع", "إطلاق", "توسع", "شراكة", "سوق", "نمو", "صفقة", "مستثمر", "حملة",
     )
-    private val teamKeywords = listOf(
+    internal val teamKeywords = listOf(
         "فريق", "راحة", "إجازة", "مكافأة", "توظيف", "صحة", "نوم", "توازن", "حوار", "اجتماع", "استماع", "رواتب",
     )
 

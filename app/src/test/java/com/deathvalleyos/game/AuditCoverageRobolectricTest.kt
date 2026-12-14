@@ -70,7 +70,7 @@ class AuditCoverageRobolectricTest {
             composeRule.onNodeWithTag("nav_command").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("modern_age_top_hud").assertIsDisplayed()
-            composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("action_step_medallion").assertIsDisplayed()
 
             composeRule.onNodeWithTag("nav_company").performClick()
@@ -99,7 +99,7 @@ class AuditCoverageRobolectricTest {
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
 
             composeRule.onNodeWithTag("nav_more").performClick()
             composeRule.waitForIdle()
@@ -197,7 +197,7 @@ class AuditCoverageRobolectricTest {
             composeRule.onNodeWithTag("setup_difficulty_generous_seed").performScrollTo().performClick()
             composeRule.onNodeWithTag("setup_start_campaign_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
 
             composeRule.onNodeWithTag("nav_company").performClick()
             composeRule.waitForIdle()

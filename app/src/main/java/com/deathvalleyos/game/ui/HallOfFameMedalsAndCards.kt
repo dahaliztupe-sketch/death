@@ -138,8 +138,13 @@ internal fun HistoricCampaignsLedgerCard(
                                 color = palette.ink,
                                 fontWeight = FontWeight.SemiBold,
                             )
+                            val avgPart = if (entry.averageGrade > 0) {
+                                " • ${TagAr.ARCHIVE_AVG_GRADE_PREFIX} ${TagAr.bidiIsolate("${entry.averageGrade}%")}"
+                            } else {
+                                ""
+                            }
                             Text(
-                                text = "${entry.finalChapter.titleAr} • ${TagAr.formatMonthAr(entry.finalMonth, BalanceConfig.FULL_CAMPAIGN_MONTHS)} • أوسمة: ${TagAr.bidiIsolate(entryMedals.size.toString())}",
+                                text = "${entry.finalChapter.titleAr} • ${TagAr.formatMonthAr(entry.finalMonth, BalanceConfig.FULL_CAMPAIGN_MONTHS)} • أوسمة: ${TagAr.bidiIsolate(entryMedals.size.toString())}$avgPart",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = palette.inkMuted,
                             )

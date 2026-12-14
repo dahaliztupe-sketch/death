@@ -88,4 +88,72 @@ internal class GameTeamProductActions(
         audio.vibrateCommit(settingsUsed.reducedMotion)
         enqueuePersistRun(resolved)
     }
+
+    fun hireSpecialist(candidateId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            if (!SimEngine.canHireSpecialist(current.runState, candidateId)) return@update current
+            val next = SimEngine.hireSpecialist(current.runState, candidateId)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates +
+                    (AppDestination.TEAM to ScreenState.SUCCESS) +
+                    (AppDestination.COMPANY to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        val hired = resolved.people.firstOrNull { it.id == candidateId }
+        audio.playCue(GameAudioAndHaptics.Cue.EVENT_EXPANSION, settingsUsed)
+        audio.vibrateCommit(settingsUsed.reducedMotion)
+        enqueuePersistRun(resolved)
+        if (hired != null) {
+            emitCinematicMoment(
+                CinematicEventKind.MILESTONE_ACHIEVED,
+                TagAr.TEAM_RECRUIT_SECTION_TITLE,
+                "انضم ${hired.nameAr} (${hired.roleKind.titleAr}) إلى طاقم الشركة.",
+                TagAr.TEAM_HIRE_CTA,
+                false,
+            )
+        }
+    }
+
+    fun trainSpecialist(personId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            if (!SimEngine.canTrainSpecialist(current.runState, personId)) return@update current
+            val next = SimEngine.trainSpecialist(current.runState, personId)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates + (AppDestination.TEAM to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.DECISION_CALM, settingsUsed)
+        audio.vibrateCommit(settingsUsed.reducedMotion)
+        enqueuePersistRun(resolved)
+    }
+
+    fun assignSpecialistToRoom(personId: String, roomId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.assignSpecialistToRoom(current.runState, personId, roomId)
+            if (next == current.runState) return@update current
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates + (AppDestination.TEAM to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.MAP_PIN_SELECT, settingsUsed)
+        enqueuePersistRun(resolved)
+    }
 }

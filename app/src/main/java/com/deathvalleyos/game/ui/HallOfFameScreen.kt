@@ -47,6 +47,7 @@ import com.deathvalleyos.game.sim.HallOfFameData
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.office.PixelFounderPortraitCanvas
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 private enum class MedalFilterMode(val labelAr: String) {
@@ -133,7 +134,7 @@ fun HallOfFameScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FounderAvatarCanvas(
+                    PixelFounderPortraitCanvas(
                         customization = run.founderCustomization,
                         tier = run.toWorldViewState().founderTier,
                         modifier = Modifier.size(66.dp),

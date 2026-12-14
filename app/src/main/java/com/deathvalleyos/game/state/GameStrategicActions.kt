@@ -46,7 +46,7 @@ internal class GameStrategicActions(
             nextRun = next
             current.copy(
                 runState = next,
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.DECISION,
+                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         audio.playCue(decisionCueFor(option.severity), settingsUsed)
@@ -80,7 +80,7 @@ internal class GameStrategicActions(
                 tabStates = current.tabStates +
                     (AppDestination.BOARDROOM to ScreenState.SUCCESS) +
                     (AppDestination.COMPANY to ScreenState.SUCCESS),
-                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.DECISION,
+                showFreeTextComposer = current.settings.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return

@@ -49,7 +49,7 @@ enum class CommandSurfaceMode {
 
 @JsonClass(generateAdapter = true)
 data class SettingsState(
-    val themeMode: ThemeMode = ThemeMode.DAYLIGHT,
+    val themeMode: ThemeMode = ThemeMode.CHARCOAL,
     val reducedMotion: Boolean = false,
     val soundMuted: Boolean = false,
     val sfxDecisionsEnabled: Boolean = true,
@@ -57,6 +57,8 @@ data class SettingsState(
     val sfxNotificationsEnabled: Boolean = true,
     val loopMode: LoopMode = LoopMode.CARD_FIRST,
     val worldQualityPref: WorldQualityPreference = WorldQualityPreference.AUTO,
+    val compactHqDuringTicket: Boolean = true,
+    val autoPauseOnEscalation: Boolean = false,
 )
 
 enum class CinematicEventKind {

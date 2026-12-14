@@ -4,7 +4,7 @@ import com.deathvalleyos.game.i18n.TagAr
 import com.squareup.moshi.JsonClass
 
 enum class MissionCadence(val labelAr: String) {
-    MONTHLY("مهمة شهرية"),
+    MONTHLY("شهادة شهرية"),
     ANNUAL("هدف سنوي"),
 }
 
@@ -45,13 +45,13 @@ data class StrategicMissionSpec(
 object MissionsData {
 
     val allMissions: List<StrategicMissionSpec> = listOf(
-        // Monthly Missions
+        // Monthly Certifications
         StrategicMissionSpec(
             id = "mission_m_lean_ops",
             cadence = MissionCadence.MONTHLY,
-            titleAr = "انضباط البنية التقنية",
+            titleAr = "شهادة انضباط البنية التقنية",
             descriptionAr = "حافظ على الدين التقني عند 20 نقطة أو أقل عبر قرارات الصيانة المبكرة.",
-            periodLabelAr = "مهمة شهرية • بدءاً من الشهر 1",
+            periodLabelAr = "شهادة شهرية • بدءاً من الشهر 1",
             minMonth = 1,
             maxMonth = 60,
             metricType = MissionMetricType.TECH_DEBT_MAX,
@@ -65,9 +65,9 @@ object MissionsData {
         StrategicMissionSpec(
             id = "mission_m_market_fit",
             cadence = MissionCadence.MONTHLY,
-            titleAr = "اختراق ملاءمة السوق",
+            titleAr = "شهادة ملاءمة السوق وجودة الدعم",
             descriptionAr = "ارفع مؤشر ملاءمة السوق إلى 28 نقطة على الأقل للاستعداد للتوسع.",
-            periodLabelAr = "مهمة شهرية • بدءاً من الشهر 2",
+            periodLabelAr = "شهادة شهرية • بدءاً من الشهر 2",
             minMonth = 2,
             maxMonth = 60,
             metricType = MissionMetricType.PMF_SCORE,
@@ -82,9 +82,9 @@ object MissionsData {
         StrategicMissionSpec(
             id = "mission_m_positive_cashflow",
             cadence = MissionCadence.MONTHLY,
-            titleAr = "نقطة التعادل والربحية",
+            titleAr = "شهادة الاستدامة المالية والتشغيلية",
             descriptionAr = "حقق صافي ربح شهري موجب يغطي الإيجار والرواتب والمصاريف.",
-            periodLabelAr = "مهمة شهرية • بدءاً من الشهر 4",
+            periodLabelAr = "شهادة شهرية • بدءاً من الشهر 4",
             minMonth = 4,
             maxMonth = 60,
             metricType = MissionMetricType.NET_PROFIT,
@@ -98,9 +98,9 @@ object MissionsData {
         StrategicMissionSpec(
             id = "mission_m_resilient_founder",
             cadence = MissionCadence.MONTHLY,
-            titleAr = "صلابة القيادة ومنع الاحتراق",
+            titleAr = "شهادة قيادة العمليات ومنع الاحتراق",
             descriptionAr = "أنهِ الشهر بثبات مؤسس يبلغ 75% على الأقل لحماية وتيرة التنفيذ.",
-            periodLabelAr = "مهمة شهرية • بدءاً من الشهر 6",
+            periodLabelAr = "شهادة شهرية • بدءاً من الشهر 6",
             minMonth = 6,
             maxMonth = 60,
             metricType = MissionMetricType.FOUNDER_STABILITY,

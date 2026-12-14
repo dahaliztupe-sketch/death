@@ -68,6 +68,9 @@ data class PersonRecord(
     val morale: Int,
     val relationshipToFounder: Int,
     val memory: MemoryRecord = MemoryRecord(),
+    val roleKind: SpecialistRole = SpecialistRole.NONE,
+    val trainingLevel: Int = 1,
+    val assignedRoomId: String = "zone_helpdesk",
 )
 
 @JsonClass(generateAdapter = true)
@@ -119,6 +122,14 @@ data class MonthReceipt(
     val cashAfter: Int,
     val chapter: Chapter = Chapter.GARAGE,
     val crisisCashDelta: Int = 0,
+    val helpdeskCashDelta: Int = 0,
+    val slaPassedCount: Int = 0,
+    val slaTotalCount: Int = 0,
+    val daysWorked: Int = 3,
+    val delegatedCount: Int = 0,
+    val automationSavings: Int = 0,
+    val slaPenaltyCash: Int = 0,
+    val slaEscalatedCount: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -276,6 +287,7 @@ data class ArchiveEntry(
     val expandedLocationsCount: Int = 1,
     val completedMissionsCount: Int = 0,
     val unlockedUpgradesCount: Int = 0,
+    val averageGrade: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -293,7 +305,7 @@ data class RunState(
     val month: Int = 1,
     val chapter: Chapter = Chapter.GARAGE,
     val loopMode: LoopMode = LoopMode.CARD_FIRST,
-    val beat: LoopBeat = LoopBeat.DECISION,
+    val beat: LoopBeat = LoopBeat.TICKET_QUEUE,
     val cash: Int = BalanceConfig.STARTING_CASH,
     val monthlyBurn: Int = BalanceConfig.BASE_RENT_GARAGE + BalanceConfig.FOUNDER_LIVING_DRAW,
     val monthlyRevenue: Int = 0,
@@ -330,7 +342,10 @@ data class RunState(
     val lastCompletedChapter: Chapter? = null,
     val chapterSnapshot: ChapterSnapshot? = null,
     val forecastLineAr: String = "",
-    val activeCard: DilemmaCard? = null,
+    val activeShift: ShiftState? = null,
+    val activeTicketId: String? = null,
+    val resolvedTicketIds: List<String> = emptyList(),
+    val unlockedRoomIds: List<String> = emptyList(),
     val activeResult: LastResultSummary? = null,
     val activeConversation: ConversationBeat? = null,
     val conversationStepIndex: Int = 0,
@@ -349,6 +364,9 @@ data class RunState(
     val endedMonth: Int? = null,
     val postMortem: PostMortemReport? = null,
     val epilogueLinesAr: List<String> = emptyList(),
+    val walkthroughDismissed: Boolean = false,
+    val completedWalkthroughSteps: List<String> = emptyList(),
+    val automationCredits: Int = 0,
 ) {
     /**
      * Runway in months is always computed from current cash & net burn, never stored twice.

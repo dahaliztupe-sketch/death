@@ -13,7 +13,16 @@ enum class LoopMode {
 }
 
 enum class LoopBeat {
-    DECISION,
+    TICKET_QUEUE,
+    TICKET_OPEN,
+    SOP_BINDER,
+    DEVICE_CONSOLE,
+    REMOTE_DESKTOP,
+    ADUC_PANEL,
+    EMPLOYEE_CHAT,
+    FIREWALL_SIEM,
+    RESOLVE_NOTE,
+    TICKET_GRADE,
     RESULT_PAUSE,
     RESULT_REVEALED,
     CONVERSATION,
@@ -132,5 +141,47 @@ enum class ProductSprintType(
         pmfDelta = 2,
         stabilityDelta = -7,
         moraleDelta = 3,
+    ),
+    AUTOMATION_RUNBOOK(
+        id = "sprint_automation",
+        titleAr = "دفتر أتمتة الفحوصات والصيانة",
+        summaryAr = "يبني سكربتات فحص وإصلاح سريعة تمنح رصيد أتمتة مضاعف في الورديات.",
+        cashCost = 4_500,
+        debtDelta = -5,
+        pmfDelta = 2,
+        stabilityDelta = 1,
+        moraleDelta = 4,
+    ),
+}
+
+enum class SpecialistRole(
+    val titleAr: String,
+    val buffSummaryAr: String,
+    val preferredRoomId: String,
+) {
+    NONE(
+        titleAr = "عمليات عامة",
+        buffSummaryAr = "يدعم تشغيل المكتب والمهام المشتركة",
+        preferredRoomId = "zone_helpdesk",
+    ),
+    CYBER_ANALYST(
+        titleAr = "محلل أمن سيبراني",
+        buffSummaryAr = "يعزز كشف التسلل ويبطئ تصاعد الحوادث الأمنية",
+        preferredRoomId = "zone_noc_servers",
+    ),
+    NETWORK_ENGINEER(
+        titleAr = "مهندس شبكات وبنية",
+        buffSummaryAr = "يحدّ من الأعطال المتسلسلة بين الغرف ويدعم الأتمتة",
+        preferredRoomId = "zone_engineering",
+    ),
+    HELPDESK_LEAD(
+        titleAr = "قائد دعم فني",
+        buffSummaryAr = "يوسّع مهلة الاستجابة ويرفع دقة تفويض التذاكر",
+        preferredRoomId = "zone_helpdesk",
+    ),
+    SYSTEMS_ARCHITECT(
+        titleAr = "مهندس أنظمة وخوادم",
+        buffSummaryAr = "يحافظ على استقرار خوادم المالية والملفات والهوية",
+        preferredRoomId = "zone_finance_hr",
     ),
 }

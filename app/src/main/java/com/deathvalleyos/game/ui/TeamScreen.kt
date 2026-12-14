@@ -1,6 +1,7 @@
 package com.deathvalleyos.game.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,12 +29,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.PersonRecord
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.sim.SpecialistRecruitmentData
+import com.deathvalleyos.game.sim.SpecialistRole
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.office.OfficeFloorData
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 @Composable
@@ -40,6 +46,9 @@ fun TeamScreen(
     uiState: GameUiState,
     onFulfillPromise: (personId: String, promiseTitle: String) -> Unit = { _, _ -> },
     onHoldCheckIn: (personId: String) -> Unit = {},
+    onHireSpecialist: (candidateId: String) -> Unit = {},
+    onTrainSpecialist: (personId: String) -> Unit = {},
+    onAssignRoom: (personId: String, roomId: String) -> Unit = { _, _ -> },
     onRetryError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -70,8 +79,15 @@ fun TeamScreen(
                     run = run,
                     onFulfillPromise = onFulfillPromise,
                     onHoldCheckIn = onHoldCheckIn,
+                    onTrainSpecialist = onTrainSpecialist,
+                    onAssignRoom = onAssignRoom,
                 )
             }
+
+            SpecialistRecruitmentSection(
+                run = run,
+                onHireSpecialist = onHireSpecialist,
+            )
         }
     }
 }
@@ -82,6 +98,8 @@ private fun PersonMemoryCard(
     run: RunState,
     onFulfillPromise: (personId: String, promiseTitle: String) -> Unit,
     onHoldCheckIn: (personId: String) -> Unit,
+    onTrainSpecialist: (personId: String) -> Unit,
+    onAssignRoom: (personId: String, roomId: String) -> Unit,
 ) {
     val palette = LocalDvosPalette.current
     val stanceColor = when {
@@ -118,6 +136,31 @@ private fun PersonMemoryCard(
                 }
             }
             Text(person.roleAr, style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
+            if (person.roleKind != SpecialistRole.NONE) {
+                Surface(
+                    color = palette.surfaceVariant,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "${person.roleKind.titleAr} • مستوى ${TagAr.bidiIsolate(person.trainingLevel.toString())}/3",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.primary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = person.roleKind.buffSummaryAr,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.inkMuted,
+                        )
+                    }
+                }
+            }
             InfoPair("الموقف والثقة", "${TagAr.bidiIsolate(person.memory.stance.toString())} / 100")
             LinearProgressIndicator(
                 progress = { (person.memory.stance / 100f).coerceIn(0.05f, 1f) },
@@ -131,7 +174,59 @@ private fun PersonMemoryCard(
             if (person.isEmployee) {
                 InfoPair("الراتب الشهري", TagAr.formatCurrencyAr(person.salary))
                 InfoPair("المعنويات", "${TagAr.bidiIsolate(person.morale.toString())} / 100")
+                InfoPair("المهارة والمستوى", "${TagAr.bidiIsolate(person.skill.toString())} • ${TagAr.bidiIsolate("${person.trainingLevel}/3")}")
             }
+
+            if (person.isEmployee && !person.memory.leftCompany && !run.gameOver) {
+                Text(
+                    text = "${TagAr.TEAM_ASSIGN_ROOM_LABEL} ${SpecialistRecruitmentData.roomTitleAr(person.assignedRoomId)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.ink,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OfficeFloorData.hqZones.forEach { zone ->
+                        val selected = person.assignedRoomId == zone.id
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onAssignRoom(person.id, zone.id) },
+                            label = {
+                                Text(
+                                    text = zone.titleAr,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("assign_room_${person.id}_${zone.id}"),
+                        )
+                    }
+                }
+
+                if (person.trainingLevel < 3) {
+                    val canTrain = SimEngine.canTrainSpecialist(run, person.id)
+                    OutlinedButton(
+                        onClick = { onTrainSpecialist(person.id) },
+                        enabled = canTrain,
+                        border = BorderStroke(1.2.dp, if (canTrain) palette.teal else palette.hairline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("team_train_${person.id}"),
+                    ) {
+                        Text(
+                            text = "${TagAr.TEAM_TRAIN_CTA} (${TagAr.formatCurrencyAr(BalanceConfig.SPECIALIST_TRAINING_COST)})",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+
             if (person.memory.keptPromises.isNotEmpty()) {
                 Text(
                     text = "${TagAr.TEAM_KEPT_PROMISES_PREFIX} ${person.memory.keptPromises.joinToString("، ")}",
@@ -215,6 +310,106 @@ private fun PersonMemoryCard(
                         color = palette.ink,
                         modifier = Modifier.padding(8.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpecialistRecruitmentSection(
+    run: RunState,
+    onHireSpecialist: (candidateId: String) -> Unit,
+) {
+    val palette = LocalDvosPalette.current
+    val candidates = SimEngine.availableSpecialistCandidates(run)
+    Surface(
+        color = palette.surfaceVariant,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.5.dp, palette.goldTrim),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("team_recruitment_section"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = TagAr.TEAM_RECRUIT_SECTION_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.primary,
+                fontWeight = FontWeight.Bold,
+            )
+            if (candidates.isEmpty()) {
+                Text(
+                    text = "انضم جميع المختصين المتاحين إلى طاقم الشركة.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.teal,
+                )
+            } else {
+                candidates.forEach { candidate ->
+                    val canHire = SimEngine.canHireSpecialist(run, candidate.id)
+                    Surface(
+                        color = palette.surface,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, palette.hairline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("specialist_candidate_${candidate.id}"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = candidate.nameAr,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = palette.ink,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = candidate.roleKind.titleAr,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = palette.primary,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = candidate.roleKind.buffSummaryAr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.inkMuted,
+                            )
+                            Text(
+                                text = "الراتب الشهري: ${TagAr.formatCurrencyAr(candidate.salary)} • الغرفة المفضلة: ${SpecialistRecruitmentData.roomTitleAr(candidate.assignedRoomId)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.ink,
+                            )
+                            Button(
+                                onClick = { onHireSpecialist(candidate.id) },
+                                enabled = canHire,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = palette.steelHeader,
+                                    contentColor = palette.onSteel,
+                                ),
+                                border = BorderStroke(1.2.dp, if (canHire) palette.goldGlow else palette.hairline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("hire_specialist_${candidate.id}"),
+                            ) {
+                                Text(
+                                    text = "${TagAr.TEAM_HIRE_CTA} (${TagAr.formatCurrencyAr(BalanceConfig.SPECIALIST_HIRE_BONUS_COST)})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

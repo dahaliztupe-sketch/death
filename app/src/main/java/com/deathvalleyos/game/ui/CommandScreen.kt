@@ -10,7 +10,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,18 +22,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.CardOption
@@ -38,14 +50,30 @@ import com.deathvalleyos.game.sim.ConversationChoice
 import com.deathvalleyos.game.sim.EconomicShockOption
 import com.deathvalleyos.game.sim.InvestmentOption
 import com.deathvalleyos.game.sim.LoopBeat
-import com.deathvalleyos.game.sim.LoopMode
+import com.deathvalleyos.game.sim.MeterTier
 import com.deathvalleyos.game.sim.MissionsData
 import com.deathvalleyos.game.sim.NegotiationStance
+import com.deathvalleyos.game.sim.ResolveNoteDraft
+import com.deathvalleyos.game.sim.RunState
+import com.deathvalleyos.game.sim.ShiftState
 import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.sim.TicketData
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.helpdesk.ActiveDirectoryView
+import com.deathvalleyos.game.ui.helpdesk.DeviceConsoleView
+import com.deathvalleyos.game.ui.helpdesk.EmployeeChatView
+import com.deathvalleyos.game.ui.helpdesk.FirewallSiemView
+import com.deathvalleyos.game.ui.helpdesk.GradeCardView
+import com.deathvalleyos.game.ui.helpdesk.RemoteDesktopView
+import com.deathvalleyos.game.ui.helpdesk.ResolveNoteView
+import com.deathvalleyos.game.ui.helpdesk.ShiftReportView
+import com.deathvalleyos.game.ui.helpdesk.SopBinderView
+import com.deathvalleyos.game.ui.helpdesk.TicketQueueView
+import com.deathvalleyos.game.ui.helpdesk.TicketSheetView
+import com.deathvalleyos.game.ui.office.OfficeFloorData
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 @Composable
@@ -54,11 +82,16 @@ fun CommandScreen(
     isWide: Boolean,
     onStartFirstRun: () -> Unit,
     onRetryError: () -> Unit,
-    onFrameMeasured: (Double) -> Unit,
-    onChooseOption: (CardOption) -> Unit,
-    onToggleFreeText: (Boolean) -> Unit,
-    onUpdateFreeText: (String) -> Unit,
-    onCommitFreeText: () -> Unit,
+    onOpenTicket: (String?) -> Unit,
+    onOpenSopBinder: () -> Unit,
+    onOpenDeviceConsole: () -> Unit,
+    onReturnToTicketSheet: () -> Unit,
+    onOpenResolveNote: () -> Unit,
+    onExecuteConsoleCommand: (String) -> Unit,
+    onUpdateResolveNoteDraft: (ResolveNoteDraft) -> Unit,
+    onRefuseAndEscalate: () -> Unit,
+    onSubmitTicketResolution: () -> Unit,
+    onAdvanceAfterGrade: () -> Unit,
     onContinueAfterResult: () -> Unit,
     onAnswerConversation: (ConversationChoice) -> Unit,
     onSkipConversation: () -> Unit,
@@ -74,6 +107,33 @@ fun CommandScreen(
     onSelectDestination: (AppDestination) -> Unit,
     onOpenDecision: () -> Unit,
     onOpenHallOfFame: () -> Unit = {},
+    onOpenRemoteDesktop: () -> Unit = {},
+    onOpenAducPanel: () -> Unit = {},
+    onOpenEmployeeChat: () -> Unit = {},
+    onRdpToggleVpn: () -> Unit = {},
+    onRdpFixDnsAndProxy: () -> Unit = {},
+    onRdpKillRogueProcess: () -> Unit = {},
+    onRdpClearPrintJob: (String) -> Unit = {},
+    onRdpQuarantineMail: () -> Unit = {},
+    onRdpToggleService: (String) -> Unit = {},
+    onAducToggleEnabled: (String) -> Unit = {},
+    onAducUnlockUser: (String) -> Unit = {},
+    onAducResetPassword: (String) -> Unit = {},
+    onAducToggleMfa: (String) -> Unit = {},
+    onAducToggleMailForward: (String) -> Unit = {},
+    onAducToggleGroup: (String, String) -> Unit = { _, _ -> },
+    onAskEmployeeChat: (String) -> Unit = {},
+    onInspectHqNode: (String) -> Unit = {},
+    onDismissWalkthrough: () -> Unit = {},
+    onDelegateTicket: (String, String) -> Unit = { _, _ -> },
+    onRunAutomation: () -> Unit = {},
+    onOpenFirewallSiem: () -> Unit = {},
+    onToggleFirewallRule: (String) -> Unit = {},
+    onBlockSuspiciousIp: (String) -> Unit = {},
+    onContainSiemEntry: (String) -> Unit = {},
+    onRestoreUpstreamNode: (String) -> Unit = {},
+    onAdvanceTicketStage: () -> Unit = {},
+    onInspectRoomFromMap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalDvosPalette.current
@@ -91,22 +151,61 @@ fun CommandScreen(
         return
     }
 
+    val activeToolBeats = setOf(
+        LoopBeat.TICKET_OPEN,
+        LoopBeat.SOP_BINDER,
+        LoopBeat.DEVICE_CONSOLE,
+        LoopBeat.REMOTE_DESKTOP,
+        LoopBeat.ADUC_PANEL,
+        LoopBeat.EMPLOYEE_CHAT,
+        LoopBeat.FIREWALL_SIEM,
+        LoopBeat.RESOLVE_NOTE,
+    )
+    val inTicketWork = run.beat in activeToolBeats && run.activeShift?.activeTicket != null
+    var userExpandOverride by rememberSaveable(inTicketWork) { mutableStateOf<Boolean?>(null) }
+    val isWorldCollapsed = userExpandOverride ?: (inTicketWork && uiState.settings.compactHqDuringTicket)
+
+    val scrollState = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(run.beat, run.month, run.activeShift?.activeTicket?.id) {
+        scrollState.scrollTo(0)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag("command_screen"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         WorldHost(
             runState = run,
-            worldQuality = uiState.worldQuality,
             themeMode = uiState.settings.themeMode,
             reducedMotion = uiState.settings.reducedMotion,
-            autoDegradedNotice = uiState.autoDegradedNotice,
-            onFrameMeasured = onFrameMeasured,
+            isCollapsed = isWorldCollapsed,
+            onToggleCollapse = { userExpandOverride = !isWorldCollapsed },
+            onZoneClick = onInspectRoomFromMap,
         )
+
+        val slaBanner = run.activeShift?.activeSlaEscalationBannerAr.orEmpty()
+        if (inTicketWork && slaBanner.isNotBlank()) {
+            Surface(
+                color = palette.terracotta.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.5.dp, palette.terracotta),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sla_escalation_banner"),
+            ) {
+                Text(
+                    text = "${TagAr.SLA_ESCALATION_BANNER_PREFIX} $slaBanner",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.terracotta,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+        }
 
         ForecastThreatBanner(forecastLineAr = run.forecastLineAr)
 
@@ -116,7 +215,7 @@ fun CommandScreen(
             3 -> TagAr.ONBOARDING_HINT_M3
             else -> null
         }
-        if (onboardingHint != null && run.beat == LoopBeat.DECISION && screenState == ScreenState.SUCCESS) {
+        if (onboardingHint != null && run.beat == LoopBeat.TICKET_QUEUE && screenState == ScreenState.SUCCESS) {
             Text(
                 text = onboardingHint,
                 style = MaterialTheme.typography.bodyMedium,
@@ -168,164 +267,575 @@ fun CommandScreen(
                 if (screenState == ScreenState.OFFLINE) {
                     ScreenStateCard(state = ScreenState.OFFLINE)
                 }
-                AnimatedContent(
-                    targetState = run.beat to run.month,
-                    transitionSpec = {
-                        if (uiState.settings.reducedMotion) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            (fadeIn(tween(240)) + slideInVertically(tween(250)) { it / 12 } + scaleIn(initialScale = 0.98f)) togetherWith
-                                fadeOut(tween(180))
-                        }
-                    },
-                    label = "loopBeatTransition",
-                ) { (beat, _) ->
-                    when (beat) {
-                        LoopBeat.DECISION -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val card = run.activeCard
-                                if (card != null) {
-                                    DilemmaCardView(
-                                        card = card,
-                                        loopMode = uiState.settings.loopMode,
-                                        canOfferFreeText = run.month >= 3 || uiState.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
-                                        showFreeTextComposer = uiState.showFreeTextComposer,
-                                        freeTextDraft = uiState.freeTextDraft,
-                                        freeTextPreview = uiState.freeTextPreview,
-                                        onChooseOption = onChooseOption,
-                                        onToggleFreeText = onToggleFreeText,
-                                        onUpdateFreeText = onUpdateFreeText,
-                                        onCommitFreeText = onCommitFreeText,
-                                        isWide = isWide,
+
+                if (inTicketWork) {
+                    val shiftNow = run.activeShift
+                    val ticketNow = shiftNow?.activeTicket
+                    if (shiftNow != null && ticketNow != null && (ticketNow.stages.size > 1 || shiftNow.cascadingOutageActive)) {
+                        CrisisStageBanner(
+                            ticket = ticketNow,
+                            shift = shiftNow,
+                            readyToAdvance = SimEngine.isCurrentStageReadyToAdvance(run),
+                            onAdvanceStage = onAdvanceTicketStage,
+                            onOpenFirewall = onOpenFirewallSiem,
+                        )
+                    }
+                    WorkstationToolSwitchBar(
+                        currentBeat = run.beat,
+                        onOpenTicketSheet = onReturnToTicketSheet,
+                        onOpenEmployeeChat = onOpenEmployeeChat,
+                        onOpenAducPanel = onOpenAducPanel,
+                        onOpenRemoteDesktop = onOpenRemoteDesktop,
+                        onOpenDeviceConsole = onOpenDeviceConsole,
+                        onOpenFirewallSiem = onOpenFirewallSiem,
+                        onOpenSopBinder = onOpenSopBinder,
+                        onOpenResolveNote = onOpenResolveNote,
+                    )
+                }
+
+                val useTabletSplit = isWide &&
+                    run.activeShift != null &&
+                    (run.beat == LoopBeat.TICKET_QUEUE || run.beat in activeToolBeats || run.beat == LoopBeat.TICKET_GRADE)
+
+                val mainContent: @Composable () -> Unit = {
+                    AnimatedContent(
+                        targetState = Triple(run.beat, run.month, run.activeShift?.activeTicket?.id),
+                        transitionSpec = {
+                            if (uiState.settings.reducedMotion) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 14 } + scaleIn(initialScale = 0.985f)) togetherWith
+                                    fadeOut(tween(160))
+                            }
+                        },
+                        label = "loopBeatTransition",
+                    ) { (beat, _, _) ->
+                        val shift = run.activeShift
+                        val activeTicket = shift?.activeTicket
+                        val activeDevice = shift?.activeDevice
+                        val inspectedDevice = shift?.currentInspectedDevice() ?: activeDevice
+
+                        when (beat) {
+                            LoopBeat.TICKET_QUEUE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (shift != null) {
+                                    TicketQueueView(
+                                        shift = shift,
+                                        onOpenTicket = onOpenTicket,
+                                        activeEmployees = run.activeEmployees(),
+                                        maxDelegationsPerEmployee = SimEngine.maxDelegationsPerEmployee(run),
+                                        walkthroughActive = run.month == 1 && !run.walkthroughDismissed,
+                                        completedWalkthroughSteps = run.completedWalkthroughSteps,
+                                        onDismissWalkthrough = onDismissWalkthrough,
+                                        onDelegateTicket = onDelegateTicket,
                                     )
                                 }
-                                val claimableCount = SimEngine.claimableMissions(run).size
-                                val claimedCount = run.claimedMissionIds.distinct().size
-                                val totalMissions = MissionsData.allMissions.size
-                                Surface(
-                                    onClick = { onSelectDestination(AppDestination.MISSIONS) },
-                                    color = if (claimableCount > 0) palette.steelHeader else palette.surfaceVariant,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.2.dp, if (claimableCount > 0) palette.goldGlow else palette.goldTrim),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                        .testTag("active_missions_strip"),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = if (claimableCount > 0) {
-                                                "${TagAr.NAV_MISSIONS}: ${TagAr.bidiIsolate(claimableCount.toString())} جاهزة للاستلام"
-                                            } else {
-                                                "${TagAr.NAV_MISSIONS}: ${TagAr.bidiIsolate(claimedCount.toString())} / ${TagAr.bidiIsolate(totalMissions.toString())} منجزة"
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = if (claimableCount > 0) palette.goldGlow else palette.ink,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        Text(
-                                            text = "عرض",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (claimableCount > 0) palette.onSteel else palette.primary,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
+                                ActiveMissionsStrip(
+                                    uiState = uiState,
+                                    onSelectMissions = { onSelectDestination(AppDestination.MISSIONS) },
+                                )
+                            }
+                            LoopBeat.TICKET_OPEN -> if (shift != null && activeTicket != null) {
+                                TicketSheetView(
+                                    ticket = activeTicket,
+                                    minutesUsed = shift.minutesUsedInTicket,
+                                    onOpenSopBinder = onOpenSopBinder,
+                                    onOpenDeviceConsole = onOpenDeviceConsole,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onRefuseAndEscalate = onRefuseAndEscalate,
+                                    dayEventsAr = shift.dayEventsAr,
+                                    slaSecondsRemaining = shift.slaSecondsRemaining,
+                                    slaTotalSeconds = shift.slaTotalSeconds,
+                                    onOpenRemoteDesktop = onOpenRemoteDesktop,
+                                    onOpenAducPanel = onOpenAducPanel,
+                                    onOpenEmployeeChat = onOpenEmployeeChat,
+                                    onOpenFirewallSiem = onOpenFirewallSiem,
+                                    activeStageIndex = shift.activeTicketStageIndex,
+                                    cascadingOutageActive = shift.cascadingOutageActive,
+                                )
+                            }
+                            LoopBeat.SOP_BINDER -> if (activeTicket != null) {
+                                SopBinderView(
+                                    ticket = activeTicket,
+                                    onOpenConsole = onOpenDeviceConsole,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                )
+                            }
+                            LoopBeat.DEVICE_CONSOLE -> if (activeTicket != null && inspectedDevice != null) {
+                                DeviceConsoleView(
+                                    ticket = activeTicket,
+                                    device = inspectedDevice,
+                                    themeMode = uiState.settings.themeMode,
+                                    onExecuteCommand = onExecuteConsoleCommand,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                    hqNodes = shift.hqNodes,
+                                    incidentFeed = shift.incidentFeed,
+                                )
+                            }
+                            LoopBeat.REMOTE_DESKTOP -> if (activeTicket != null && inspectedDevice != null) {
+                                RemoteDesktopView(
+                                    ticket = activeTicket,
+                                    device = inspectedDevice,
+                                    themeMode = uiState.settings.themeMode,
+                                    onToggleVpn = onRdpToggleVpn,
+                                    onFixDnsAndProxy = onRdpFixDnsAndProxy,
+                                    onKillRogueProcess = onRdpKillRogueProcess,
+                                    onClearPrintJob = onRdpClearPrintJob,
+                                    onQuarantineMail = onRdpQuarantineMail,
+                                    onToggleService = onRdpToggleService,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                    hqNodes = shift.hqNodes,
+                                    incidentFeed = shift.incidentFeed,
+                                    automationCredits = run.automationCredits,
+                                    onInspectNode = onInspectHqNode,
+                                    onRunAutomation = onRunAutomation,
+                                )
+                            }
+                            LoopBeat.ADUC_PANEL -> if (activeTicket != null && inspectedDevice != null) {
+                                ActiveDirectoryView(
+                                    ticket = activeTicket,
+                                    device = inspectedDevice,
+                                    onToggleEnabled = onAducToggleEnabled,
+                                    onUnlockUser = onAducUnlockUser,
+                                    onResetPassword = onAducResetPassword,
+                                    onToggleMfa = onAducToggleMfa,
+                                    onToggleMailForward = onAducToggleMailForward,
+                                    onToggleGroup = onAducToggleGroup,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                )
+                            }
+                            LoopBeat.EMPLOYEE_CHAT -> if (activeTicket != null && activeDevice != null) {
+                                EmployeeChatView(
+                                    ticket = activeTicket,
+                                    device = activeDevice,
+                                    onAskQuestion = onAskEmployeeChat,
+                                    onRefuseAndEscalate = onRefuseAndEscalate,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                )
+                            }
+                            LoopBeat.FIREWALL_SIEM -> if (shift != null && activeTicket != null && inspectedDevice != null) {
+                                FirewallSiemView(
+                                    ticket = activeTicket,
+                                    device = inspectedDevice,
+                                    hqNodes = shift.hqNodes,
+                                    upstreamHostname = shift.cascadingRootHostname,
+                                    cascadingOutageActive = shift.cascadingOutageActive,
+                                    onInspectNode = onInspectHqNode,
+                                    onToggleRule = onToggleFirewallRule,
+                                    onBlockIp = onBlockSuspiciousIp,
+                                    onContainSiem = onContainSiemEntry,
+                                    onRestoreUpstream = onRestoreUpstreamNode,
+                                    onOpenResolveNote = onOpenResolveNote,
+                                    onBackToTicket = onReturnToTicketSheet,
+                                )
+                            }
+                            LoopBeat.RESOLVE_NOTE -> if (shift != null && activeTicket != null && activeDevice != null) {
+                                ResolveNoteView(
+                                    ticket = activeTicket,
+                                    device = activeDevice,
+                                    draft = shift.draftNote,
+                                    onUpdateDraft = onUpdateResolveNoteDraft,
+                                    onRefuseAndEscalate = onRefuseAndEscalate,
+                                    onSubmitResolution = onSubmitTicketResolution,
+                                    onBackToConsole = onOpenDeviceConsole,
+                                )
+                            }
+                            LoopBeat.TICKET_GRADE -> {
+                                val latestGrade = shift?.completedGrades?.lastOrNull()
+                                if (shift != null && latestGrade != null) {
+                                    GradeCardView(
+                                        grade = latestGrade,
+                                        hasRemainingTickets = shift.completedGrades.size < shift.queueTicketIds.size,
+                                        onContinue = onAdvanceAfterGrade,
+                                    )
                                 }
                             }
+                            LoopBeat.RESULT_PAUSE, LoopBeat.RESULT_REVEALED -> ShiftReportView(
+                                shift = shift,
+                                isPauseActive = uiState.isResultPauseActive || run.beat == LoopBeat.RESULT_PAUSE,
+                                result = run.activeResult,
+                                reducedMotion = uiState.settings.reducedMotion,
+                                onContinue = onContinueAfterResult,
+                            )
+                            LoopBeat.CONVERSATION -> {
+                                val conv = run.activeConversation
+                                if (conv != null) {
+                                    ConversationSheetCard(
+                                        conversation = conv,
+                                        stepIndex = run.conversationStepIndex,
+                                        onChoose = onAnswerConversation,
+                                        onSkip = onSkipConversation,
+                                    )
+                                }
+                            }
+                            LoopBeat.RECEIPT -> {
+                                val receipt = run.activeReceipt
+                                if (receipt != null) {
+                                    MonthReceiptCard(receipt = receipt, onStamp = onStampReceipt)
+                                }
+                            }
+                            LoopBeat.INVESTMENT -> InvestmentPickerCard(
+                                investments = run.activeInvestments,
+                                availableCash = run.cash,
+                                onChoose = onChooseInvestment,
+                            )
+                            LoopBeat.EDGE_RESCUE -> {
+                                val rescue = run.activeEdgeRescue
+                                if (rescue != null) {
+                                    EdgeRescueCardView(
+                                        rescue = rescue,
+                                        onResolve = onResolveEdgeRescue,
+                                        reducedMotion = uiState.settings.reducedMotion,
+                                    )
+                                }
+                            }
+                            LoopBeat.ECONOMIC_SHOCK -> {
+                                val shock = run.activeEconomicShock
+                                if (shock != null) {
+                                    EconomicShockCardView(
+                                        shock = shock,
+                                        reducedMotion = uiState.settings.reducedMotion,
+                                        hasSolarUpgrade = "upgrade_solar_microgrid" in run.officeCustomization.installedUpgrades,
+                                        founderTrait = run.founderCustomization.trait,
+                                        onResolve = onResolveEconomicShock,
+                                    )
+                                }
+                            }
+                            LoopBeat.BOARD_MEETING -> {
+                                val session = run.activeBoardMeeting
+                                if (session != null) {
+                                    BoardMeetingCardView(
+                                        session = session,
+                                        canEquity = SimEngine.canUseEquityRound(run),
+                                        equityPercent = run.investorEquityPercent,
+                                        isWide = isWide,
+                                        onNegotiate = onNegotiateBoard,
+                                    )
+                                }
+                            }
+                            LoopBeat.GAME_OVER -> {
+                                val pm = run.postMortem
+                                if (pm != null) {
+                                    PostMortemView(
+                                        runState = run,
+                                        report = pm,
+                                        epilogueLines = run.epilogueLinesAr,
+                                        shareNoticeAr = uiState.shareCardNoticeAr,
+                                        onShareCard = onShareCard,
+                                        onRetryChapter = onRetryChapter,
+                                    )
+                                }
+                            }
+                            LoopBeat.CHAPTER_COMPLETE -> ChapterEpilogueView(
+                                runState = run,
+                                nextChapter = SimEngine.nextChapterAfter(run.chapter),
+                                epilogueLines = run.epilogueLinesAr,
+                                shareNoticeAr = uiState.shareCardNoticeAr,
+                                onShareCard = onShareCard,
+                                onContinueNextChapter = onContinueNextChapter,
+                                onNewRun = onNewRun,
+                                onOpenHallOfFame = onOpenHallOfFame,
+                            )
                         }
-                        LoopBeat.RESULT_PAUSE, LoopBeat.RESULT_REVEALED -> ResultRevealCard(
-                            isPauseActive = uiState.isResultPauseActive || run.beat == LoopBeat.RESULT_PAUSE,
-                            result = run.activeResult,
-                            reducedMotion = uiState.settings.reducedMotion,
-                            onContinue = onContinueAfterResult,
+                    }
+                }
+
+                val splitShift = run.activeShift
+                if (useTabletSplit && splitShift != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tablet_split_pane"),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1.38f)) {
+                            mainContent()
+                        }
+                        TabletHqSummaryPane(
+                            run = run,
+                            shift = splitShift,
+                            onOpenTicket = onOpenTicket,
+                            modifier = Modifier.weight(0.62f),
                         )
-                        LoopBeat.CONVERSATION -> {
-                            val conv = run.activeConversation
-                            if (conv != null) {
-                                ConversationSheetCard(
-                                    conversation = conv,
-                                    stepIndex = run.conversationStepIndex,
-                                    onChoose = onAnswerConversation,
-                                    onSkip = onSkipConversation,
-                                )
-                            }
-                        }
-                        LoopBeat.RECEIPT -> {
-                            val receipt = run.activeReceipt
-                            if (receipt != null) {
-                                MonthReceiptCard(receipt = receipt, onStamp = onStampReceipt)
-                            }
-                        }
-                        LoopBeat.INVESTMENT -> InvestmentPickerCard(
-                            investments = run.activeInvestments,
-                            availableCash = run.cash,
-                            onChoose = onChooseInvestment,
+                    }
+                } else {
+                    mainContent()
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun CrisisStageBanner(
+    ticket: com.deathvalleyos.game.sim.SupportTicket,
+    shift: ShiftState,
+    readyToAdvance: Boolean,
+    onAdvanceStage: () -> Unit,
+    onOpenFirewall: () -> Unit,
+) {
+    val palette = LocalDvosPalette.current
+    val stageCount = ticket.stages.size
+    val stageIdx = shift.activeTicketStageIndex.coerceIn(0, (stageCount - 1).coerceAtLeast(0))
+    val currentStage = ticket.stages.getOrNull(stageIdx)
+    val accent = if (shift.cascadingOutageActive) palette.terracotta else palette.amber
+    Surface(
+        color = accent.copy(alpha = 0.14f),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.2.dp, accent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("crisis_stage_banner"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (stageCount > 1 && currentStage != null) {
+                    Text(
+                        text = "${TagAr.CRISIS_STAGE_BADGE_PREFIX} ${TagAr.bidiIsolate("${stageIdx + 1}/$stageCount")} • ${currentStage.titleAr}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.ink,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Text(
+                        text = "${TagAr.CASCADE_OUTAGE_BADGE}: ${TagAr.bidiIsolate(shift.cascadingRootHostname)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.terracotta,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (shift.cascadingOutageActive) {
+                    OutlinedButton(
+                        onClick = onOpenFirewall,
+                        border = BorderStroke(1.dp, palette.terracotta),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("crisis_open_firewall_button"),
+                    ) {
+                        Text(TagAr.TOOL_TAB_FIREWALL, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            if (currentStage != null) {
+                Text(
+                    text = currentStage.descriptionAr,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.inkMuted,
+                )
+            }
+            if (readyToAdvance && stageIdx < stageCount - 1) {
+                OutlinedButton(
+                    onClick = onAdvanceStage,
+                    border = BorderStroke(1.2.dp, palette.teal),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("advance_stage_button"),
+                ) {
+                    Text(TagAr.CRISIS_NEXT_STAGE_CTA, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkstationToolSwitchBar(
+    currentBeat: LoopBeat,
+    onOpenTicketSheet: () -> Unit,
+    onOpenEmployeeChat: () -> Unit,
+    onOpenAducPanel: () -> Unit,
+    onOpenRemoteDesktop: () -> Unit,
+    onOpenDeviceConsole: () -> Unit,
+    onOpenFirewallSiem: () -> Unit,
+    onOpenSopBinder: () -> Unit,
+    onOpenResolveNote: () -> Unit,
+) {
+    val tabs = listOf(
+        Triple(LoopBeat.TICKET_OPEN, "الملف" to "tool_tab_ticket", onOpenTicketSheet),
+        Triple(LoopBeat.EMPLOYEE_CHAT, "الموظف" to "tool_tab_chat", onOpenEmployeeChat),
+        Triple(LoopBeat.ADUC_PANEL, "الهوية" to "tool_tab_aduc", onOpenAducPanel),
+        Triple(LoopBeat.REMOTE_DESKTOP, "عن بعد" to "tool_tab_rdp", onOpenRemoteDesktop),
+        Triple(LoopBeat.DEVICE_CONSOLE, "الطرفية" to "tool_tab_console", onOpenDeviceConsole),
+        Triple(LoopBeat.FIREWALL_SIEM, TagAr.TOOL_TAB_FIREWALL to "tool_tab_firewall", onOpenFirewallSiem),
+        Triple(LoopBeat.SOP_BINDER, "الإجراء" to "tool_tab_sop", onOpenSopBinder),
+        Triple(LoopBeat.RESOLVE_NOTE, "الحل" to "tool_tab_note", onOpenResolveNote),
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("workstation_tool_bar"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        tabs.forEach { (beat, labelAndTag, action) ->
+            FilterChip(
+                selected = currentBeat == beat,
+                onClick = action,
+                label = {
+                    Text(
+                        text = labelAndTag.first,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag(labelAndTag.second),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabletHqSummaryPane(
+    run: RunState,
+    shift: ShiftState,
+    onOpenTicket: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalDvosPalette.current
+    val gradesById = shift.completedGrades.associateBy { it.ticketId }
+
+    Surface(
+        color = palette.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.2.dp, palette.goldTrim),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "غرف المقر والطابور",
+                style = MaterialTheme.typography.titleSmall,
+                color = palette.primary,
+                fontWeight = FontWeight.Bold,
+            )
+            OfficeFloorData.hqZones.forEach { zone ->
+                val tier = OfficeFloorData.zoneStatusTier(zone, run)
+                val dotColor = when (tier) {
+                    MeterTier.DANGER -> palette.terracotta
+                    MeterTier.WARNING -> palette.amber
+                    MeterTier.HEALTHY -> palette.teal
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = zone.titleAr,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(dotColor),
+                    )
+                }
+            }
+            Text(
+                text = "طابور اليوم (${TagAr.bidiIsolate("${shift.currentDayInMonth}/${shift.totalDaysInMonth}")})",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.inkMuted,
+                fontWeight = FontWeight.Bold,
+            )
+            shift.queueTicketIds.forEach { ticketId ->
+                val ticket = TicketData.findById(ticketId) ?: return@forEach
+                val done = ticketId in gradesById
+                val isCurrent = shift.activeTicket?.id == ticketId && !done
+                Surface(
+                    onClick = { if (!done && run.beat == LoopBeat.TICKET_QUEUE) onOpenTicket(ticketId) },
+                    enabled = !done && run.beat == LoopBeat.TICKET_QUEUE,
+                    color = if (isCurrent) palette.steelHeader else palette.surface,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (done) palette.teal else if (isCurrent) palette.primary else palette.hairline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            text = ticket.titleAr,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isCurrent) palette.goldGlow else palette.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        LoopBeat.EDGE_RESCUE -> {
-                            val rescue = run.activeEdgeRescue
-                            if (rescue != null) {
-                                EdgeRescueCardView(
-                                    rescue = rescue,
-                                    onResolve = onResolveEdgeRescue,
-                                    reducedMotion = uiState.settings.reducedMotion,
-                                )
-                            }
-                        }
-                        LoopBeat.ECONOMIC_SHOCK -> {
-                            val shock = run.activeEconomicShock
-                            if (shock != null) {
-                                EconomicShockCardView(
-                                    shock = shock,
-                                    reducedMotion = uiState.settings.reducedMotion,
-                                    hasSolarUpgrade = "upgrade_solar_microgrid" in run.officeCustomization.installedUpgrades,
-                                    founderTrait = run.founderCustomization.trait,
-                                    onResolve = onResolveEconomicShock,
-                                )
-                            }
-                        }
-                        LoopBeat.BOARD_MEETING -> {
-                            val session = run.activeBoardMeeting
-                            if (session != null) {
-                                BoardMeetingCardView(
-                                    session = session,
-                                    canEquity = SimEngine.canUseEquityRound(run),
-                                    equityPercent = run.investorEquityPercent,
-                                    isWide = isWide,
-                                    onNegotiate = onNegotiateBoard,
-                                )
-                            }
-                        }
-                        LoopBeat.GAME_OVER -> {
-                            val pm = run.postMortem
-                            if (pm != null) {
-                                PostMortemView(
-                                    runState = run,
-                                    report = pm,
-                                    epilogueLines = run.epilogueLinesAr,
-                                    shareNoticeAr = uiState.shareCardNoticeAr,
-                                    onShareCard = onShareCard,
-                                    onRetryChapter = onRetryChapter,
-                                )
-                            }
-                        }
-                        LoopBeat.CHAPTER_COMPLETE -> ChapterEpilogueView(
-                            runState = run,
-                            nextChapter = SimEngine.nextChapterAfter(run.chapter),
-                            epilogueLines = run.epilogueLinesAr,
-                            shareNoticeAr = uiState.shareCardNoticeAr,
-                            onShareCard = onShareCard,
-                            onContinueNextChapter = onContinueNextChapter,
-                            onNewRun = onNewRun,
-                            onOpenHallOfFame = onOpenHallOfFame,
+                        Text(
+                            text = if (done) "مكتملة" else if (isCurrent) "قيد المعالجة" else "في الانتظار",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (done) palette.teal else palette.inkMuted,
                         )
                     }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ActiveMissionsStrip(
+    uiState: GameUiState,
+    onSelectMissions: () -> Unit,
+) {
+    val palette = LocalDvosPalette.current
+    val run = uiState.runState
+    val claimableCount = SimEngine.claimableMissions(run).size
+    val claimedCount = run.claimedMissionIds.distinct().size
+    val totalMissions = MissionsData.allMissions.size
+    Surface(
+        onClick = onSelectMissions,
+        color = if (claimableCount > 0) palette.steelHeader else palette.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.2.dp, if (claimableCount > 0) palette.goldGlow else palette.goldTrim),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("active_missions_strip"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (claimableCount > 0) {
+                    "${TagAr.NAV_MISSIONS}: ${TagAr.bidiIsolate(claimableCount.toString())} جاهزة للاستلام"
+                } else {
+                    "${TagAr.NAV_MISSIONS}: ${TagAr.bidiIsolate(claimedCount.toString())} / ${TagAr.bidiIsolate(totalMissions.toString())} منجزة"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = if (claimableCount > 0) palette.goldGlow else palette.ink,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "عرض",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (claimableCount > 0) palette.onSteel else palette.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }

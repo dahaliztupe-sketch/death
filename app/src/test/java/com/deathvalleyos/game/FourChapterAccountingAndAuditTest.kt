@@ -26,6 +26,7 @@ import com.deathvalleyos.game.sim.OfficeTheme
 import com.deathvalleyos.game.sim.ProductSprintType
 import com.deathvalleyos.game.sim.RivalCounterMoveType
 import com.deathvalleyos.game.sim.RunState
+import com.deathvalleyos.game.sim.ShiftPolicyBot
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.StrategicMapData
 import org.junit.Assert.assertEquals
@@ -35,18 +36,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FourChapterAccountingAndAuditTest {
-
-    private fun chooseBalancedOption(state: RunState) = run {
-        val card = requireNotNull(state.activeCard)
-        val a = card.optionA
-        val b = card.optionB
-        when {
-            state.cash < 55_000 -> if (a.delta.cash >= b.delta.cash) a else b
-            state.techDebt >= 48 -> if (a.delta.techDebt <= b.delta.techDebt) a else b
-            state.founder.stability <= 45 -> if (minOf(a.delta.health, a.delta.mental) >= minOf(b.delta.health, b.delta.mental)) a else b
-            else -> if (a.delta.pmf >= b.delta.pmf) a else b
-        }
-    }
 
     @Test
     fun `full 60-month 4-chapter simulation maintains exact receipt, crisis, burn, and history accounting across all difficulties`() {
@@ -77,14 +66,31 @@ class FourChapterAccountingAndAuditTest {
                         val safest = shock.options.maxByOrNull { it.delta.cash + it.delta.pmf * 250 } ?: shock.options.first()
                         state = SimEngine.resolveEconomicShock(state, safest)
                     }
-                    LoopBeat.DECISION -> {
-                        val card = requireNotNull(state.activeCard)
-                        val chosen = chooseBalancedOption(state)
-                        val alt = if (chosen.id == card.optionA.id) card.optionB.labelAr else card.optionA.labelAr
+                    LoopBeat.TICKET_QUEUE,
+                    LoopBeat.TICKET_OPEN,
+                    LoopBeat.SOP_BINDER,
+                    LoopBeat.DEVICE_CONSOLE,
+                    LoopBeat.REMOTE_DESKTOP,
+                    LoopBeat.ADUC_PANEL,
+                    LoopBeat.EMPLOYEE_CHAT,
+                    LoopBeat.FIREWALL_SIEM,
+                    LoopBeat.RESOLVE_NOTE,
+                    LoopBeat.TICKET_GRADE -> {
                         val beforeMonth = state.month
-                        val cashBeforeTick = state.cash + chosen.delta.cash
-
-                        state = SimEngine.commitDecision(state, chosen, alt)
+                        var current = state
+                        var prePayrollCash = current.cash
+                        while (!current.gameOver && current.beat != LoopBeat.RESULT_REVEALED) {
+                            val remaining = (current.activeShift?.queueTicketIds?.size ?: 0) -
+                                (current.activeShift?.completedGrades?.size ?: 0)
+                            current = ShiftPolicyBot.resolveTicketToGrade(current, shouldPass = true)
+                            if (remaining <= 1) {
+                                prePayrollCash = current.cash
+                            }
+                            if (current.gameOver) break
+                            current = SimEngine.advanceAfterTicketGrade(current)
+                        }
+                        val cashBeforeTick = prePayrollCash
+                        state = current
                         if (state.gameOver) {
                             // Even on game-over month, receipt & metricsHistory must reconcile
                             val receipt = requireNotNull(state.activeReceipt)
@@ -192,8 +198,7 @@ class FourChapterAccountingAndAuditTest {
         val withDebt = SimEngine.negotiateBoardProposal(base, NegotiationStance.VENTURE_DEBT, 1)
         assertTrue("Expected ventureDebtBurnDelta > 0", withDebt.ventureDebtBurnDelta > 0)
 
-        val activeCard = requireNotNull(withDebt.activeCard)
-        val afterDecision = SimEngine.commitDecision(withDebt, activeCard.optionA, activeCard.optionB.labelAr)
+        val afterDecision = ShiftPolicyBot.playMonthShift(withDebt, ShiftPolicyBot.TicketPolicy.ALL_PASS)
         val receipt = requireNotNull(afterDecision.activeReceipt)
         assertEquals(withDebt.ventureDebtBurnDelta + withDebt.ongoingOperationalBurnDelta, receipt.debtAndShockBurn)
         val computedNet = receipt.revenue -

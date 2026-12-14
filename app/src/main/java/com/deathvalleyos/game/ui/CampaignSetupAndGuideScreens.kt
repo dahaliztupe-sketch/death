@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.CampaignDifficulty
-import com.deathvalleyos.game.sim.LoopMode
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
@@ -45,11 +44,12 @@ import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 fun CampaignSetupScreen(
     uiState: GameUiState,
     suggestedRandomSeed: () -> String,
-    onSetLoopMode: (LoopMode) -> Unit,
     onStartCampaign: (seedCode: String, difficulty: CampaignDifficulty) -> Unit,
     onOpenGuide: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onSetCompactHqDuringTicket: (Boolean) -> Unit = {},
+    onSetAutoPauseOnEscalation: (Boolean) -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     var seedCode by remember(uiState.runState.seedCode) { mutableStateOf(uiState.runState.seedCode) }
@@ -173,21 +173,19 @@ fun CampaignSetupScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(TagAr.SETUP_LOOP_MODE_LABEL, style = MaterialTheme.typography.titleSmall, color = palette.ink, fontWeight = FontWeight.Bold)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = uiState.settings.loopMode == LoopMode.CARD_FIRST,
-                        onClick = { onSetLoopMode(LoopMode.CARD_FIRST) },
-                        label = { Text(TagAr.SETTINGS_LOOP_CARD_FIRST, style = MaterialTheme.typography.labelMedium) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("setup_loop_card_first"),
-                    )
-                    FilterChip(
-                        selected = uiState.settings.loopMode == LoopMode.FREE_TEXT_FIRST,
-                        onClick = { onSetLoopMode(LoopMode.FREE_TEXT_FIRST) },
-                        label = { Text(TagAr.SETTINGS_LOOP_TEXT_FIRST, style = MaterialTheme.typography.labelMedium) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("setup_loop_free_text_first"),
-                    )
-                }
+                Text(TagAr.SETUP_WORKSTATION_PREFS_LABEL, style = MaterialTheme.typography.titleSmall, color = palette.ink, fontWeight = FontWeight.Bold)
+                FilterChip(
+                    selected = uiState.settings.compactHqDuringTicket,
+                    onClick = { onSetCompactHqDuringTicket(!uiState.settings.compactHqDuringTicket) },
+                    label = { Text(TagAr.SETTINGS_COMPACT_HQ, style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("setup_compact_hq_chip"),
+                )
+                FilterChip(
+                    selected = uiState.settings.autoPauseOnEscalation,
+                    onClick = { onSetAutoPauseOnEscalation(!uiState.settings.autoPauseOnEscalation) },
+                    label = { Text(TagAr.SETTINGS_AUTO_PAUSE_ESCALATION, style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("setup_auto_pause_chip"),
+                )
             }
         }
 
@@ -216,7 +214,7 @@ fun CampaignSetupScreen(
                 border = BorderStroke(1.2.dp, palette.goldTrim),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("setup_back_button"),
             ) {
-                Text("رجوع", style = MaterialTheme.typography.labelLarge)
+                Text(TagAr.ACTION_BACK, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -230,16 +228,11 @@ fun FounderGuideScreen(
 ) {
     val palette = LocalDvosPalette.current
     val sections = listOf(
-        "${TagAr.bidiIsolate("1.")} المقاييس الثلاثة الحاكمة" to
-            "تراقب الشركة ثلاثة أعمدة دائمة: السيولة النقدية لدفع الرواتب والإيجار، وملاءمة السوق مقابل الدين التقني الذي يقتطع من الإيراد الشهري، وثبات المؤسِّس (الصحة والذهن) لضمان الاستمرار دون انهيار.",
-        "${TagAr.bidiIsolate("2.")} قاعدة الإنذار المسبق (${TagAr.bidiIsolate("3")} أشهر)" to
-            "عند هبوط السيولة أو الثبات أو فقدان السوق إلى منطقة الخطر الحرج لثلاثة أشهر متتالية، تدخل الشركة مرحلة الإنقاذ الطارئ ثم التوقف إذا لم تُعالَج الأزمة سريعاً.",
-        "${TagAr.bidiIsolate("3.")} إيقاع الشهر الواحد" to
-            "كل شهر يتدرج عبر: قرار الشهر (خياران أو قرار حر بالعربية) ثم كشف الأثر والحوار إن وُجد، فكشف المصروفات والختم، ثم اختيار استثمار دائم، يلي ذلك التقرير الفصلي كل ثلاثة أشهر.",
-        "${TagAr.bidiIsolate("4.")} الفريق والوعود والمنتج" to
-            "الوعود التي تقطعها في البطاقات أو الحوارات تبقى معلّقة حتى تنفّذها من شاشة الفريق، كما يمكنك عقد جلسة دعم ثنائية مرة كل فصل، وإطلاق سباق هندسي شهرياً من شاشة المنتج والتقنية.",
-        "${TagAr.bidiIsolate("5.")} الفصول الأربعة والعبور" to
-            "تمتد الرحلة عبر ${TagAr.bidiIsolate("60")} شهراً: المرآب (${TagAr.bidiIsolate("1")} إلى ${TagAr.bidiIsolate("12")})، ثم الوادي (${TagAr.bidiIsolate("13")} إلى ${TagAr.bidiIsolate("24")})، ثم الصحراء المفتوحة (${TagAr.bidiIsolate("25")} إلى ${TagAr.bidiIsolate("42")})، وأخيراً الإرث (${TagAr.bidiIsolate("43")} إلى ${TagAr.bidiIsolate("60")}) مع توثيق الإنجازات في صالة العرض الكبرى.",
+        "${TagAr.bidiIsolate("1.")} ${TagAr.GUIDE_SEC_1_HEADING}" to TagAr.GUIDE_SEC_1_BODY,
+        "${TagAr.bidiIsolate("2.")} ${TagAr.GUIDE_SEC_2_HEADING}" to TagAr.GUIDE_SEC_2_BODY,
+        "${TagAr.bidiIsolate("3.")} ${TagAr.GUIDE_SEC_3_HEADING}" to TagAr.GUIDE_SEC_3_BODY,
+        "${TagAr.bidiIsolate("4.")} ${TagAr.GUIDE_SEC_4_HEADING}" to TagAr.GUIDE_SEC_4_BODY,
+        "${TagAr.bidiIsolate("5.")} ${TagAr.GUIDE_SEC_5_HEADING}" to TagAr.GUIDE_SEC_5_BODY,
     )
 
     Column(
@@ -297,7 +290,7 @@ fun FounderGuideScreen(
                 border = BorderStroke(1.2.dp, palette.goldTrim),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("guide_back_button"),
             ) {
-                Text("رجوع", style = MaterialTheme.typography.labelLarge)
+                Text(TagAr.ACTION_BACK, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

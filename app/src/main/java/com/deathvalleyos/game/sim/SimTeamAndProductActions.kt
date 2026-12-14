@@ -88,7 +88,7 @@ internal object SimTeamAndProductActions {
             marketLog = (state.marketLog + "الوفاء بوعد ($promiseTitle) في الشهر ${state.month}.").takeLast(24),
         )
         return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
-            .copy(forecastLineAr = SimTickKernel.computeForecast(next, next.activeCard))
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
     }
 
     fun hasHeldCheckInThisChapter(state: RunState, personId: String): Boolean =
@@ -129,7 +129,7 @@ internal object SimTeamAndProductActions {
             marketLog = (state.marketLog + "جلسة دعم ثنائية مع $personName في الشهر ${state.month}.").takeLast(24),
         )
         return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
-            .copy(forecastLineAr = SimTickKernel.computeForecast(next, next.activeCard))
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
     }
 
     fun hasRunProductSprintThisMonth(state: RunState): Boolean =
@@ -156,27 +156,150 @@ internal object SimTeamAndProductActions {
         } else {
             state.historyMarks
         }
+        val earnedCredits = if (sprintType == ProductSprintType.AUTOMATION_RUNBOOK) 2 else 1
         val next = state.copy(
             cash = state.cash - sprintType.cashCost,
             techDebt = (state.techDebt + sprintType.debtDelta).coerceIn(0, 100),
             productMarketFit = (state.productMarketFit + sprintType.pmfDelta).coerceIn(0, 100),
             featuresShipped = state.featuresShipped + 1,
             lastProductSprintMonth = state.month,
+            automationCredits = state.automationCredits + earnedCredits,
             founder = state.founder.copy(
                 health = (state.founder.health + sprintType.stabilityDelta).coerceIn(0, 100),
                 mental = (state.founder.mental + sprintType.stabilityDelta).coerceIn(0, 100),
             ),
             people = updatedPeople,
             historyMarks = updatedMarks,
-            marketLog = (state.marketLog + "عمل هندسي (${sprintType.titleAr}) في الشهر ${state.month}.").takeLast(24),
+            marketLog = (state.marketLog + "عمل هندسي (${sprintType.titleAr}) في الشهر ${state.month} (+${TagAr.bidiIsolate(earnedCredits.toString())} رصيد أتمتة).").takeLast(24),
         )
         return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
-            .copy(forecastLineAr = SimTickKernel.computeForecast(next, next.activeCard))
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
     }
 
     fun techDebtRevenueDragPercent(techDebt: Int): Int {
         val drag = 1.0 + (techDebt.coerceIn(0, 100) * BalanceConfig.TECH_DEBT_PENALTY_FACTOR)
         val lostFraction = 1.0 - (1.0 / drag)
         return (lostFraction * 100.0).roundToInt().coerceIn(0, 80)
+    }
+
+    fun availableSpecialistCandidates(state: RunState): List<PersonRecord> {
+        val existingIds = state.people.map { it.id }.toSet()
+        return SpecialistRecruitmentData.specialistPool().filter { it.id !in existingIds }
+    }
+
+    fun canHireSpecialist(state: RunState, candidateId: String): Boolean {
+        if (state.gameOver) return false
+        if (state.cash < BalanceConfig.SPECIALIST_HIRE_BONUS_COST) return false
+        return availableSpecialistCandidates(state).any { it.id == candidateId }
+    }
+
+    fun hireSpecialist(state: RunState, candidateId: String): RunState {
+        if (!canHireSpecialist(state, candidateId)) return state
+        val candidate = availableSpecialistCandidates(state).firstOrNull { it.id == candidateId } ?: return state
+        val hired = candidate.copy(
+            isEmployee = true,
+            morale = 80,
+            relationshipToFounder = 72,
+            memory = candidate.memory.copy(
+                stance = 72,
+                whatWasGiven = listOf("تعيين رسمي في مقر الشركة"),
+            ),
+        )
+        val updatedPeople = state.people + hired
+        val activeEmps = updatedPeople.filter { it.isEmployee && !it.memory.leftCompany }
+        val rent = when (state.chapter) {
+            Chapter.GARAGE -> BalanceConfig.BASE_RENT_GARAGE
+            Chapter.VALLEY -> BalanceConfig.BASE_RENT_VALLEY
+            Chapter.OPEN_DESERT -> BalanceConfig.BASE_RENT_DESERT
+            Chapter.LEGACY -> BalanceConfig.BASE_RENT_LEGACY
+        }
+        val officeSavings = CustomizationData.totalMonthlyBurnReduction(state.officeCustomization.installedUpgrades)
+        val expansionBurn = StrategicMapData.totalMonthlyBurnCost(state.expandedLocationIds)
+        val expansionRev = StrategicMapData.totalMonthlyRevenueBonus(state.expandedLocationIds)
+        val debtShock = (state.ventureDebtBurnDelta + state.ongoingOperationalBurnDelta).coerceAtLeast(0)
+        val nextBurn = (
+            activeEmps.sumOf { it.salary } +
+                rent +
+                BalanceConfig.FOUNDER_LIVING_DRAW +
+                expansionBurn +
+                debtShock -
+                officeSavings
+            ).coerceAtLeast(3_000)
+        val nextRevenue = SimTickKernel.computeMonthlyRevenue(
+            pmf = state.productMarketFit,
+            techDebt = state.techDebt,
+            activeEmployeeCount = activeEmps.size,
+        ) + expansionRev
+        val next = state.copy(
+            cash = state.cash - BalanceConfig.SPECIALIST_HIRE_BONUS_COST,
+            monthlyBurn = nextBurn,
+            monthlyRevenue = nextRevenue,
+            people = updatedPeople,
+            marketLog = (state.marketLog + "توظيف المختص ${hired.nameAr} (${hired.roleKind.titleAr}) وتوزيعه على ${SpecialistRecruitmentData.roomTitleAr(hired.assignedRoomId)}.").takeLast(24),
+        )
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
+    }
+
+    fun canTrainSpecialist(state: RunState, personId: String): Boolean {
+        if (state.gameOver) return false
+        if (state.cash < BalanceConfig.SPECIALIST_TRAINING_COST) return false
+        val person = state.people.firstOrNull { it.id == personId } ?: return false
+        return person.isEmployee && !person.memory.leftCompany && person.trainingLevel < 3
+    }
+
+    fun trainSpecialist(state: RunState, personId: String): RunState {
+        if (!canTrainSpecialist(state, personId)) return state
+        var trainedName = ""
+        var nextLevel = 1
+        val updatedPeople = state.people.map { p ->
+            if (p.id == personId) {
+                nextLevel = (p.trainingLevel + 1).coerceAtMost(3)
+                trainedName = p.nameAr
+                p.copy(
+                    trainingLevel = nextLevel,
+                    skill = (p.skill + 8).coerceAtMost(100),
+                    morale = (p.morale + 5).coerceAtMost(100),
+                    relationshipToFounder = (p.relationshipToFounder + 6).coerceAtMost(100),
+                    memory = p.memory.copy(
+                        stance = (p.memory.stance + 6).coerceAtMost(100),
+                        whatWasGiven = p.memory.whatWasGiven + "ترقية تدريبية للمستوى ${TagAr.bidiIsolate(nextLevel.toString())}",
+                        lastSpokenLineAr = "التدريب المتقدم رفع جاهزيتي لمعالجة الحوادث المعقدة.",
+                    ),
+                )
+            } else {
+                p
+            }
+        }
+        val next = state.copy(
+            cash = state.cash - BalanceConfig.SPECIALIST_TRAINING_COST,
+            people = updatedPeople,
+            marketLog = (state.marketLog + "ترقية تدريب $trainedName إلى المستوى ${TagAr.bidiIsolate(nextLevel.toString())}.").takeLast(24),
+        )
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
+    }
+
+    fun assignSpecialistToRoom(state: RunState, personId: String, roomId: String): RunState {
+        if (state.gameOver || roomId !in SpecialistRecruitmentData.validRoomIds) return state
+        val person = state.people.firstOrNull { it.id == personId } ?: return state
+        if (!person.isEmployee || person.memory.leftCompany || person.assignedRoomId == roomId) return state
+        val roomLabel = SpecialistRecruitmentData.roomTitleAr(roomId)
+        val updatedPeople = state.people.map { p ->
+            if (p.id == personId) {
+                p.copy(
+                    assignedRoomId = roomId,
+                    memory = p.memory.copy(
+                        lastSpokenLineAr = "تم التمركز في $roomLabel لدعم العمليات المباشرة.",
+                    ),
+                )
+            } else {
+                p
+            }
+        }
+        return state.copy(
+            people = updatedPeople,
+            marketLog = (state.marketLog + "إسناد ${person.nameAr} للعمل في $roomLabel.").takeLast(24),
+        )
     }
 }

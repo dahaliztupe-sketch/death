@@ -15,6 +15,9 @@ internal object Chapter1SupportData {
             morale = 78,
             relationshipToFounder = 72,
             memory = MemoryRecord(lastSpokenLineAr = "الخادم المبدئي يعمل الآن؛ نحتاج إلى أول مستخدم حقيقي خلال أسبوعين."),
+            roleKind = SpecialistRole.SYSTEMS_ARCHITECT,
+            trainingLevel = 1,
+            assignedRoomId = "zone_noc_servers",
         ),
         PersonRecord(
             id = "nada",
@@ -26,6 +29,9 @@ internal object Chapter1SupportData {
             morale = 70,
             relationshipToFounder = 60,
             memory = MemoryRecord(lastSpokenLineAr = "العملاء يريدون حلاً لمشكلتهم لا قائمة مزايا معقدة."),
+            roleKind = SpecialistRole.HELPDESK_LEAD,
+            trainingLevel = 1,
+            assignedRoomId = "zone_helpdesk",
         ),
         PersonRecord(
             id = "kareem",

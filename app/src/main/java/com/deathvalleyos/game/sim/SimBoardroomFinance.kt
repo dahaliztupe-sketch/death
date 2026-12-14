@@ -292,7 +292,7 @@ internal object SimBoardroomFinance {
         return if (state.beat == LoopBeat.BOARD_MEETING) {
             proceedNextMonth(updatedState)
         } else {
-            updatedState.copy(forecastLineAr = SimTickKernel.computeForecast(updatedState, updatedState.activeCard))
+            updatedState.copy(forecastLineAr = SimTickKernel.computeForecast(updatedState, SimTickKernel.pickCardForMonth(updatedState)))
         }
     }
 }

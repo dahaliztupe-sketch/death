@@ -57,6 +57,13 @@ class GameAudioAndHaptics(private val context: Context) {
         NOTIFICATION_MESSAGE(SoundCategory.NOTIFICATIONS),
         NOTIFICATION_URGENT(SoundCategory.NOTIFICATIONS),
         DANGER_ALERT(SoundCategory.NOTIFICATIONS),
+
+        // Workstation & Live Day Cues
+        RDP_CONNECT(SoundCategory.EVENTS),
+        ADUC_MUTATION(SoundCategory.DECISIONS),
+        CHAT_REPLY(SoundCategory.NOTIFICATIONS),
+        SLA_TICK_WARNING(SoundCategory.NOTIFICATIONS),
+        WORKDAY_END(SoundCategory.EVENTS),
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -266,6 +273,37 @@ class GameAudioAndHaptics(private val context: Context) {
                         Segment(440.0, 660.0, 90, 7.0, 0.75),
                         Segment(554.0, 880.0, 110, 6.0, 0.78),
                         Segment(659.0, 1318.0, 140, 4.5, 0.80),
+                    ),
+                )
+                Cue.RDP_CONNECT -> renderSegments(
+                    listOf(
+                        Segment(480.0, 720.0, 40, 16.0, 0.62),
+                        Segment(640.0, 960.0, 50, 14.0, 0.68),
+                        Segment(960.0, 1440.0, 65, 11.0, 0.65),
+                    ),
+                )
+                Cue.ADUC_MUTATION -> renderSegments(
+                    listOf(
+                        Segment(520.0, 780.0, 38, 18.0, 0.65),
+                        Segment(780.0, 1040.0, 50, 14.0, 0.68),
+                    ),
+                )
+                Cue.CHAT_REPLY -> renderSegments(
+                    listOf(
+                        Segment(740.0, 1110.0, 42, 16.0, 0.60),
+                        Segment(980.0, 1470.0, 58, 13.0, 0.62),
+                    ),
+                )
+                Cue.SLA_TICK_WARNING -> renderSegments(
+                    listOf(
+                        Segment(440.0, 660.0, 55, 11.0, 0.78),
+                        Segment(330.0, 495.0, 65, 10.0, 0.75),
+                    ),
+                )
+                Cue.WORKDAY_END -> renderSegments(
+                    listOf(
+                        Segment(587.0, 880.0, 75, 9.0, 0.68),
+                        Segment(440.0, 659.0, 95, 7.0, 0.66),
                     ),
                 )
             }

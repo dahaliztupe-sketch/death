@@ -11,17 +11,19 @@ import com.deathvalleyos.game.sim.OfficeDecorStyle
 import com.deathvalleyos.game.sim.OfficeLightingPreset
 import com.deathvalleyos.game.sim.OfficeTheme
 import com.deathvalleyos.game.sim.RivalCounterMoveType
+import com.deathvalleyos.game.sim.ShiftPolicyBot
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.StrategicMapData
 import com.deathvalleyos.game.state.GameAudioAndHaptics
 import com.deathvalleyos.game.state.SaveCodec
 import com.deathvalleyos.game.state.SettingsState
+import com.deathvalleyos.game.ui.office.OfficeFloorData
+import com.deathvalleyos.game.ui.office.OfficeSprites
+import com.deathvalleyos.game.ui.office.PixelPalette
 import com.deathvalleyos.game.ui.theme.CharcoalPalette
 import com.deathvalleyos.game.ui.theme.DaylightPalette
+import com.deathvalleyos.game.ui.theme.ThemeMode
 import com.deathvalleyos.game.ui.theme.contrastRatio
-import com.deathvalleyos.game.world.FrameTimeProbe
-import com.deathvalleyos.game.world.WorldQuality
-import com.deathvalleyos.game.world.WorldQualityPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,101 +31,36 @@ import org.junit.Test
 
 class WorldQualityAndSaveTest {
 
-    // --- 8+ WorldQuality test cases required by Section 13 ---
+    // --- Pixel Office Sprites & Floor Layout Tests ---
 
     @Test
-    fun `quality_1 shouldDegrade returns false at exact 22ms threshold`() {
-        assertFalse(WorldQualityPolicy.shouldDegrade(22.0, 22.0))
-    }
-
-    @Test
-    fun `quality_2 shouldDegrade returns true above 22ms threshold`() {
-        assertTrue(WorldQualityPolicy.shouldDegrade(22.01, 22.0))
-    }
-
-    @Test
-    fun `quality_3 probe discards first 45 warmup frames before sampling`() {
-        val probe = FrameTimeProbe()
-        repeat(45) {
-            assertEquals(null, probe.recordFrameMs(50.0))
+    fun `officeSprites have uniform 12x16 pixel grids across all 11 frames`() {
+        assertTrue(OfficeSprites.allSprites.size >= 11)
+        OfficeSprites.allSprites.forEach { (key, grid) ->
+            assertEquals("Height mismatch for sprite $key", OfficeSprites.SPRITE_HEIGHT, grid.size)
+            grid.forEachIndexed { rowIdx, row ->
+                assertEquals("Width mismatch for $key row $rowIdx", OfficeSprites.SPRITE_WIDTH, row.length)
+            }
         }
-        assertFalse(probe.degraded)
     }
 
     @Test
-    fun `quality_4 probe degrades after 90 samples with median above 22ms`() {
-        val probe = FrameTimeProbe()
-        repeat(45) { probe.recordFrameMs(10.0) }
-        var lastResult: WorldQuality? = null
-        repeat(90) {
-            lastResult = probe.recordFrameMs(25.0)
-        }
-        assertEquals(WorldQuality.OFF, lastResult)
-        assertTrue(probe.degraded)
+    fun `pixelPalette provides distinct daylight office and charcoal server-room colors`() {
+        val day = PixelPalette.resolve(ThemeMode.DAYLIGHT)
+        val night = PixelPalette.resolve(ThemeMode.CHARCOAL)
+        assertTrue(day.wallMid != night.wallMid)
+        assertTrue(day.floorA != night.floorA)
+        assertTrue(day.windowSky != night.windowSky)
     }
 
     @Test
-    fun `quality_5 probe stays HIGH after 90 samples with median under 22ms`() {
-        val probe = FrameTimeProbe()
-        repeat(45) { probe.recordFrameMs(40.0) }
-        var lastResult: WorldQuality? = null
-        repeat(90) { i ->
-            // 85 fast frames + 5 slow spikes -> median stays 14ms
-            val ms = if (i < 5) 35.0 else 14.0
-            lastResult = probe.recordFrameMs(ms)
-        }
-        assertEquals(WorldQuality.HIGH, lastResult)
-        assertFalse(probe.degraded)
-    }
-
-    @Test
-    fun `quality_6 reducedMotion forces OFF regardless of GLES`() {
-        assertEquals(
-            WorldQuality.OFF,
-            WorldQualityPolicy.resolveInitialQuality(hasGles20 = true, reducedMotion = true, force2D = false),
-        )
-    }
-
-    @Test
-    fun `quality_7 missing GLES20 forces OFF`() {
-        assertEquals(
-            WorldQuality.OFF,
-            WorldQualityPolicy.resolveInitialQuality(hasGles20 = false, reducedMotion = false, force2D = false),
-        )
-    }
-
-    @Test
-    fun `quality_8 force2D preference forces OFF`() {
-        assertEquals(
-            WorldQuality.OFF,
-            WorldQualityPolicy.resolveInitialQuality(hasGles20 = true, reducedMotion = false, force2D = true),
-        )
-    }
-
-    @Test
-    fun `quality_9 probe reset clears degraded flag and window`() {
-        val probe = FrameTimeProbe()
-        repeat(45 + 90) { probe.recordFrameMs(30.0) }
-        assertTrue(probe.degraded)
-        probe.reset()
-        assertFalse(probe.degraded)
-    }
-
-    @Test
-    fun `quality_10 probe handles concurrent record and reset safely`() {
-        val probe = FrameTimeProbe()
-        val errors = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
-        val t1 = Thread {
-            runCatching { repeat(300) { probe.recordFrameMs(16.0) } }.onFailure { errors += it }
-        }
-        val t2 = Thread {
-            runCatching { repeat(50) { probe.reset() } }.onFailure { errors += it }
-        }
-        t1.start()
-        t2.start()
-        t1.join()
-        t2.join()
-        assertTrue("Unexpected concurrency error: $errors", errors.isEmpty())
+    fun `officeFloorData unlocks chapter rooms progressively across all 4 chapters`() {
+        val garage = SimEngine.createNewRun("ROOM-CH1")
+        assertEquals(1, OfficeFloorData.unlockedRooms(garage).size)
+        val valley = garage.copy(chapter = com.deathvalleyos.game.sim.Chapter.VALLEY, unlockedRoomIds = listOf("room_garage_bench", "room_valley_desk"))
+        assertEquals(2, OfficeFloorData.unlockedRooms(valley).size)
+        val legacy = garage.copy(chapter = com.deathvalleyos.game.sim.Chapter.LEGACY)
+        assertEquals(4, OfficeFloorData.unlockedRooms(legacy).size)
     }
 
     // --- SaveCodec mid-month & corruption tests ---
@@ -131,8 +68,7 @@ class WorldQualityAndSaveTest {
     @Test
     fun `saveCodec preserves exact mid-month beat, rngState, and character memory`() {
         var state = SimEngine.createNewRun("SAVE-MID")
-        val card = state.activeCard!!
-        state = SimEngine.commitDecision(state, card.optionA, card.optionB.labelAr)
+        state = ShiftPolicyBot.playMonthShift(state, ShiftPolicyBot.TicketPolicy.ALL_PASS)
         state = SimEngine.proceedAfterResult(state)
         assertEquals(LoopBeat.RECEIPT, state.beat)
 

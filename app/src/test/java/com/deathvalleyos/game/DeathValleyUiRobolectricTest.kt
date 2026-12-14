@@ -53,18 +53,23 @@ class DeathValleyUiRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("onboarding_one_line_hint").assertIsDisplayed()
-        composeRule.onNodeWithTag("dilemma_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("ticket_queue").assertIsDisplayed()
 
-        // Commit Option A -> 280ms stillness pause -> Result -> Continue -> Receipt -> Stamp -> Investment -> Month 2
-        composeRule.onNodeWithTag("option_a_button").performScrollTo().performClick()
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(350L, java.util.concurrent.TimeUnit.MILLISECONDS)
-        composeRule.mainClock.advanceTimeBy(350L)
-        composeRule.waitForIdle()
-        composeRule.waitUntil(timeoutMillis = 2_000L) {
-            composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("result_continue_button")).fetchSemanticsNodes().isNotEmpty()
+        // Complete all 3 tickets of Month 1 shift -> Shift Report -> Continue -> Receipt -> Stamp -> Investment -> Month 2
+        for (idx in 1..3) {
+            composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
+            composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
+            composeRule.waitForIdle()
         }
-        composeRule.waitForIdle()
 
+        composeRule.onNodeWithTag("shift_report").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("result_reveal_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("result_continue_button").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -77,10 +82,27 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("skip_investment_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        // Month 2 card is ready
-        composeRule.onNodeWithTag("dilemma_card").assertIsDisplayed()
+        repeat(4) {
+            when {
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("cinematic_dismiss_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("cinematic_dismiss_button").performClick()
+                    composeRule.waitForIdle()
+                }
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("edge_option_a")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("edge_option_a").performScrollTo().performClick()
+                    composeRule.waitForIdle()
+                }
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("shock_option_0")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("shock_option_0").performScrollTo().performClick()
+                    composeRule.waitForIdle()
+                }
+            }
+        }
 
-        // Open Timeline from More -> confirms Month 1 decision is populated in Timeline
+        // Month 2 ticket queue is ready
+        composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
+
+        // Open Timeline from More -> confirms Month 1 ticket outcomes are populated in Timeline
         composeRule.onNodeWithTag("nav_more").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("open_timeline_tab").performScrollTo().performClick()
@@ -119,23 +141,33 @@ class DeathValleyUiRobolectricTest {
     }
 
     @Test
-    fun `loop mode toggle enables free text first with pre-commit intent badge`() {
+    fun `helpdesk SOP binder, hybrid console chips, and refusal workflow operate cleanly`() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        // Toggle loopMode to FREE_TEXT_FIRST in Settings
-        composeRule.onNodeWithTag("nav_more").performClick()
+        composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("toggle_loop_mode").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
 
-        // Return to Command tab -> Free Text composer is immediately active
-        composeRule.onNodeWithTag("nav_command").performClick()
+        composeRule.onNodeWithTag("open_sop_button").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("free_text_input").performScrollTo().performTextInput("تقليص المصروفات وحماية السيولة")
+        composeRule.onNodeWithTag("sop_binder").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("sop_open_console_button").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("free_text_preview").assertIsDisplayed()
+        composeRule.onNodeWithTag("device_console").assertIsDisplayed()
+        composeRule.onNodeWithTag("quick_cmd_help").performScrollTo().performClick()
+        composeRule.onNodeWithTag("terminal_run_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("terminal_output").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+        composeRule.onNodeWithTag("refuse_escalate_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("refused_operator_badge").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -179,19 +211,20 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("dept_tile_decision").assertIsDisplayed()
         composeRule.onNodeWithTag("dept_tile_settings").performScrollTo().assertIsDisplayed()
 
-        // Switch to full desert map overview & check interactive sector pins + side alerts
+        // Switch to full pixel office floor overview & check interactive sector pins + side alerts
         composeRule.onNodeWithTag("toggle_map_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("map_overview_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("side_alert_messages").assertIsDisplayed()
         composeRule.onNodeWithTag("side_alert_threats").assertIsDisplayed()
-        composeRule.onNodeWithTag("map_strategic_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("office_floor_grid").assertIsDisplayed()
+        composeRule.onNodeWithTag("pixel_office_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("office_room_room_garage_bench").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_sectors_board").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_hq").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_treasury").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_rival").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("map_pin_team").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("world_host").performScrollTo().assertIsDisplayed()
 
         // Tap Rival map pin -> opens Company screen with tactical rival counter-move panel
         composeRule.onNodeWithTag("map_pin_rival").performScrollTo().performClick()
@@ -202,7 +235,7 @@ class DeathValleyUiRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("rival_counter_used_badge").performScrollTo().assertIsDisplayed()
 
-        // Return to map, test side_alert_messages -> Team, then return to map and tap map_pin_hq -> Command
+        // Return to map, test side_alert_messages -> Team, then return to map and check office rooms
         composeRule.onNodeWithTag("toggle_map_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("side_alert_messages").performClick()
@@ -211,20 +244,16 @@ class DeathValleyUiRobolectricTest {
 
         composeRule.onNodeWithTag("toggle_map_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("map_strategic_canvas").assertIsDisplayed()
-        composeRule.onNodeWithTag("map_location_loc_garage_hub").assertIsDisplayed()
-        composeRule.onNodeWithTag("map_location_loc_logistics_corridor").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("map_expansion_detail_card").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("expand_location_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("office_floor_grid").assertIsDisplayed()
+        composeRule.onNodeWithTag("office_room_room_valley_desk").performScrollTo().assertIsDisplayed()
 
-        // Verify Company screen displays expansion summary and opens strategic map
+        // Verify Company screen displays expansion summary and opens pixel floor overlay
         composeRule.onNodeWithTag("nav_company").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("company_expansion_summary").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("open_expansion_map_button").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("map_strategic_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("office_floor_grid").assertIsDisplayed()
 
         // Verify Settings screen displays SFX category switches and preview buttons
         composeRule.onNodeWithTag("nav_more").performClick()
@@ -244,7 +273,7 @@ class DeathValleyUiRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("map_pin_hq").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("dilemma_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -319,22 +348,31 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("nav_command").performClick()
         composeRule.waitForIdle()
 
-        // Step across months 1..3 until an Economic Shock triggers
+        // Step across months 1..3 via Helpdesk shifts until an Economic Shock triggers
         var shockFound = false
-        for (step in 1..28) {
+        for (step in 1..60) {
             if (composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("economic_shock_card")).fetchSemanticsNodes().isNotEmpty()) {
                 shockFound = true
                 break
             }
             when {
-                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("option_a_button")).fetchSemanticsNodes().isNotEmpty() -> {
-                    composeRule.onNodeWithTag("option_a_button").performScrollTo().performClick()
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("open_next_ticket_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
+                }
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("open_resolve_note_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
+                }
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("submit_resolution_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+                }
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("grade_continue_button")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("result_continue_button")).fetchSemanticsNodes().isNotEmpty() -> {
                     composeRule.onNodeWithTag("result_continue_button").performScrollTo().performClick()
                 }
-                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("conversation_choice_0")).fetchSemanticsNodes().isNotEmpty() -> {
-                    composeRule.onNodeWithTag("conversation_choice_0").performScrollTo().performClick()
+                composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("conv_choice_0")).fetchSemanticsNodes().isNotEmpty() -> {
+                    composeRule.onNodeWithTag("conv_choice_0").performScrollTo().performClick()
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("stamp_receipt_button")).fetchSemanticsNodes().isNotEmpty() -> {
                     composeRule.onNodeWithTag("stamp_receipt_button").performScrollTo().performClick()
@@ -356,7 +394,7 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("cinematic_impact_badge").assertIsDisplayed()
         composeRule.onNodeWithTag("cinematic_dismiss_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("dilemma_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
 
         // Open HQ Studio from Company screen, preview Chapter 4, customize founder, and install upgrade
         composeRule.onNodeWithTag("nav_company").performClick()

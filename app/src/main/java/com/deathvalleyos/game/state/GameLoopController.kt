@@ -1,7 +1,6 @@
 package com.deathvalleyos.game.state
 
 import com.deathvalleyos.game.i18n.TagAr
-import com.deathvalleyos.game.sim.ArabicClassifier
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.CardOption
 import com.deathvalleyos.game.sim.ConversationChoice
@@ -32,99 +31,6 @@ internal class GameLoopController(
         isCritical: Boolean,
     ) -> Unit,
 ) {
-
-    fun chooseCardOption(option: CardOption) {
-        audio.unlockOnFirstGesture()
-        val stateBefore = uiState.value
-        val card = stateBefore.runState.activeCard ?: return
-        val altLabel = if (option.id == card.optionA.id) card.optionB.labelAr else card.optionA.labelAr
-
-        audio.playCue(decisionCueFor(option.severity), stateBefore.settings)
-        audio.vibrateCommit(stateBefore.settings.reducedMotion)
-
-        val prevMarketSize = stateBefore.runState.marketLog.size
-        val nextRun = SimEngine.commitDecision(stateBefore.runState, option, altLabel, wasFreeText = false)
-        commitWithPause(nextRun, prevMarketSize)
-    }
-
-    fun toggleFreeTextComposer(open: Boolean) {
-        audio.unlockOnFirstGesture()
-        audio.playCue(GameAudioAndHaptics.Cue.UI_TAP, uiState.value.settings)
-        uiState.update {
-            it.copy(
-                showFreeTextComposer = open,
-                freeTextPreview = if (open && it.freeTextDraft.isNotBlank()) {
-                    ArabicClassifier.classify(it.freeTextDraft, it.runState)
-                } else null,
-            )
-        }
-    }
-
-    fun updateFreeTextDraft(text: String) {
-        uiState.update {
-            val preview = if (text.trim().length >= 3) ArabicClassifier.classify(text, it.runState) else null
-            it.copy(freeTextDraft = text, freeTextPreview = preview)
-        }
-    }
-
-    fun commitFreeTextDecision() {
-        audio.unlockOnFirstGesture()
-        val current = uiState.value
-        val classification = ArabicClassifier.classify(current.freeTextDraft, current.runState)
-        val altLabel = current.runState.activeCard?.optionA?.labelAr ?: TagAr.CONSERVATIVE_PLAN_FALLBACK
-        audio.playCue(decisionCueFor(classification.option.severity), current.settings)
-        audio.vibrateCommit(current.settings.reducedMotion)
-
-        val prevMarketSize = current.runState.marketLog.size
-        val nextRun = SimEngine.commitDecision(
-            state = current.runState,
-            option = classification.option,
-            alternativeLabelAr = altLabel,
-            wasFreeText = true,
-        )
-        uiState.update { it.copy(freeTextDraft = "", freeTextPreview = null, showFreeTextComposer = false) }
-        commitWithPause(nextRun, prevMarketSize)
-    }
-
-    private fun commitWithPause(nextRun: RunState, prevMarketLogSize: Int) {
-        val reduced = uiState.value.settings.reducedMotion
-        val pauseMs = if (reduced) 0L else 280L
-
-        if (pauseMs > 0L && !nextRun.gameOver) {
-            uiState.update {
-                it.copy(
-                    runState = nextRun.copy(beat = LoopBeat.RESULT_PAUSE),
-                    isResultPauseActive = true,
-                    tabStates = withActiveProgressTabs(it.tabStates),
-                )
-            }
-            scope.launch {
-                delay(pauseMs)
-                var revealedRun = nextRun
-                var settingsUsed = uiState.value.settings
-                uiState.update { current ->
-                    revealedRun = nextRun.copy(beat = LoopBeat.RESULT_REVEALED)
-                    settingsUsed = current.settings
-                    current.copy(runState = revealedRun, isResultPauseActive = false)
-                }
-                enqueuePersistRun(revealedRun)
-                playResultFeedback(revealedRun, prevMarketLogSize, settingsUsed)
-                maybeEmitFatefulDecisionMoment(nextRun)
-            }
-        } else {
-            val settingsUsed = uiState.value.settings
-            uiState.update {
-                it.copy(
-                    runState = nextRun,
-                    isResultPauseActive = false,
-                    tabStates = withActiveProgressTabs(it.tabStates),
-                )
-            }
-            enqueuePersistRun(nextRun)
-            playResultFeedback(nextRun, prevMarketLogSize, settingsUsed)
-            maybeEmitFatefulDecisionMoment(nextRun)
-        }
-    }
 
     private fun withActiveProgressTabs(existing: Map<AppDestination, ScreenState>): Map<AppDestination, ScreenState> =
         existing +
@@ -252,7 +158,7 @@ internal class GameLoopController(
             settingsUsed = current.settings
             current.copy(
                 runState = next,
-                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.DECISION,
+                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return
@@ -290,7 +196,7 @@ internal class GameLoopController(
             settingsUsed = current.settings
             current.copy(
                 runState = next,
-                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.DECISION,
+                showFreeTextComposer = settingsUsed.loopMode == LoopMode.FREE_TEXT_FIRST && next.beat == LoopBeat.TICKET_QUEUE,
             )
         }
         val resolved = nextRun ?: return
@@ -310,5 +216,295 @@ internal class GameLoopController(
                 false,
             )
         }
+    }
+
+    fun openTicket(ticketId: String? = null) = mutateShiftWithCue(GameAudioAndHaptics.Cue.CARD_SNAP) {
+        SimEngine.openTicket(it, ticketId)
+    }
+
+    fun openSopBinder() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.openSopBinder(it)
+    }
+
+    fun openDeviceConsole() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.openDeviceConsole(it)
+    }
+
+    fun openRemoteDesktop() = mutateShiftWithCue(GameAudioAndHaptics.Cue.RDP_CONNECT) {
+        SimEngine.openRemoteDesktop(it)
+    }
+
+    fun openAducPanel() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.openAducPanel(it)
+    }
+
+    fun openEmployeeChat() = mutateShiftWithCue(GameAudioAndHaptics.Cue.CHAT_REPLY) {
+        SimEngine.openEmployeeChat(it)
+    }
+
+    fun openFirewallSiem() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.openFirewallSiem(it)
+    }
+
+    fun toggleClockPaused() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.toggleClockPaused(it)
+    }
+
+    fun cycleClockSpeed() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.cycleClockSpeed(it)
+    }
+
+    fun inspectHqNode(hostname: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.MAP_PIN_SELECT) {
+        SimEngine.inspectHqNode(it, hostname)
+    }
+
+    fun inspectRoomFromMap(roomId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val withTicket = if (current.runState.activeShift?.activeTicket == null) {
+                SimEngine.openTicket(current.runState, null)
+            } else {
+                current.runState
+            }
+            val next = SimEngine.inspectRoomNode(withTicket, roomId, openRemoteIfActive = true)
+            nextRun = next
+            current.copy(
+                runState = next,
+                activeDestination = AppDestination.COMMAND,
+                commandSurfaceMode = CommandSurfaceMode.ACTIVE_BEAT,
+            )
+        }
+        audio.playCue(GameAudioAndHaptics.Cue.RDP_CONNECT, settingsUsed)
+        nextRun?.let(enqueuePersistRun)
+    }
+
+    fun dismissWalkthrough() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.dismissWalkthrough(it)
+    }
+
+    fun delegateTicket(ticketId: String, personId: String) {
+        audio.unlockOnFirstGesture()
+        val prevMarketSize = uiState.value.runState.marketLog.size
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.delegateTicket(current.runState, ticketId, personId)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = withActiveProgressTabs(current.tabStates),
+            )
+        }
+        val resolved = nextRun ?: return
+        if (resolved.beat == LoopBeat.RESULT_REVEALED || resolved.gameOver) {
+            playResultFeedback(resolved, prevMarketSize, settingsUsed)
+        } else {
+            audio.playCue(GameAudioAndHaptics.Cue.DECISION_CALM, settingsUsed)
+        }
+        enqueuePersistRun(resolved)
+    }
+
+    fun runAutomationRunbook() = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_CALM) {
+        SimEngine.runAutomationRunbook(it)
+    }
+
+    fun tickWorkdayClockIfActive() {
+        val current = uiState.value
+        val shift = current.runState.activeShift ?: return
+        if (current.activeDestination != AppDestination.COMMAND ||
+            current.commandSurfaceMode != CommandSurfaceMode.ACTIVE_BEAT ||
+            current.runState.gameOver ||
+            shift.clockPaused
+        ) {
+            return
+        }
+        val prevSla = shift.slaSecondsRemaining
+        var nextSla = prevSla
+        var escalatedRun: RunState? = null
+        uiState.update { state ->
+            val ticked = SimEngine.tickWorkdayClock(state.runState, elapsedSteps = 1)
+            val tickedShift = ticked.activeShift
+            nextSla = tickedShift?.slaSecondsRemaining ?: prevSla
+            val didEscalate = prevSla > 0 && nextSla == 0 && tickedShift != null
+            val finalRun = if (didEscalate && state.settings.autoPauseOnEscalation) {
+                ticked.copy(activeShift = tickedShift!!.copy(clockPaused = true))
+            } else {
+                ticked
+            }
+            if (didEscalate) escalatedRun = finalRun
+            state.copy(runState = finalRun)
+        }
+        if (prevSla > 60 && nextSla in 1..60) {
+            audio.playCue(GameAudioAndHaptics.Cue.SLA_TICK_WARNING, current.settings)
+        }
+        escalatedRun?.let { escalated ->
+            audio.playCue(GameAudioAndHaptics.Cue.DANGER_ALERT, current.settings)
+            audio.vibrateDanger(current.settings.reducedMotion)
+            emitCinematicMoment(
+                CinematicEventKind.FATEFUL_DECISION,
+                "تصعيد إداري فوري",
+                escalated.activeShift?.activeSlaEscalationBannerAr ?: "انتهت مهلة الخدمة مع بقاء التذكرة مفتوحة.",
+                "${TagAr.bidiIsolate("-3")} سمعة",
+                true,
+            )
+            enqueuePersistRun(escalated)
+        }
+    }
+
+    fun rdpToggleVpn() = mutateShiftWithCue(GameAudioAndHaptics.Cue.RDP_CONNECT) {
+        SimEngine.rdpToggleVpn(it)
+    }
+
+    fun rdpFixDnsAndClearProxy() = mutateShiftWithCue(GameAudioAndHaptics.Cue.RDP_CONNECT) {
+        SimEngine.rdpFixDnsAndClearProxy(it)
+    }
+
+    fun rdpKillRogueProcess() = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_CALM) {
+        SimEngine.rdpKillRogueProcess(it)
+    }
+
+    fun rdpClearPrintJob(jobId: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.METER_TICK) {
+        SimEngine.rdpClearPrintJob(it, jobId)
+    }
+
+    fun rdpQuarantineSuspiciousEmail() = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_STRAIN) {
+        SimEngine.rdpQuarantineSuspiciousEmail(it)
+    }
+
+    fun rdpToggleService(serviceName: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.METER_TICK) {
+        SimEngine.rdpToggleService(it, serviceName)
+    }
+
+    fun aducToggleEnabled(username: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducToggleEnabled(it, username)
+    }
+
+    fun aducUnlockUser(username: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducUnlockUser(it, username)
+    }
+
+    fun aducResetPassword(username: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducResetPassword(it, username)
+    }
+
+    fun aducToggleMfa(username: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducToggleMfa(it, username)
+    }
+
+    fun aducToggleMailForward(username: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducToggleMailForward(it, username)
+    }
+
+    fun aducToggleGroup(username: String, group: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.aducToggleGroup(it, username, group)
+    }
+
+    fun askEmployeeChatQuestion(topicId: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.CHAT_REPLY) {
+        SimEngine.askEmployeeChatQuestion(it, topicId)
+    }
+
+    fun toggleFirewallRule(ruleId: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.ADUC_MUTATION) {
+        SimEngine.toggleFirewallRule(it, ruleId)
+    }
+
+    fun blockSuspiciousIp(ip: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_STRAIN) {
+        SimEngine.blockSuspiciousIp(it, ip)
+    }
+
+    fun containSiemEntry(entryId: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_CALM) {
+        SimEngine.containSiemEntry(it, entryId)
+    }
+
+    fun restoreUpstreamNode(targetHostname: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.RDP_CONNECT) {
+        SimEngine.restoreUpstreamNode(it, targetHostname)
+    }
+
+    fun advanceTicketStage() = mutateShiftWithCue(GameAudioAndHaptics.Cue.CARD_SNAP) {
+        SimEngine.advanceTicketStage(it)
+    }
+
+    fun returnToTicketSheet() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.returnToTicketSheet(it)
+    }
+
+    fun openResolveNote() = mutateShiftWithCue(GameAudioAndHaptics.Cue.UI_TAP) {
+        SimEngine.openResolveNote(it)
+    }
+
+    fun executeConsoleCommand(command: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.METER_TICK) {
+        SimEngine.executeConsoleCommand(it, command)
+    }
+
+    fun updateResolveNoteDraft(draft: com.deathvalleyos.game.sim.ResolveNoteDraft) {
+        uiState.update { current ->
+            current.copy(runState = SimEngine.updateResolveNoteDraft(current.runState, draft))
+        }
+    }
+
+    fun refuseAndEscalateTicket() = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_STRAIN) {
+        SimEngine.prepareRefusalAndEscalate(it)
+    }
+
+    fun submitTicketResolution() {
+        audio.unlockOnFirstGesture()
+        var gradedRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.submitTicketResolution(current.runState)
+            gradedRun = next
+            current.copy(
+                runState = next,
+                tabStates = withActiveProgressTabs(current.tabStates),
+            )
+        }
+        val resolved = gradedRun ?: return
+        val grade = resolved.activeShift?.completedGrades?.lastOrNull()
+        val cue = when {
+            grade?.forbiddenTripped == true || (grade?.totalScore ?: 100) < 60 -> GameAudioAndHaptics.Cue.DECISION_CRITICAL
+            (grade?.totalScore ?: 0) >= 85 -> GameAudioAndHaptics.Cue.DECISION_CALM
+            else -> GameAudioAndHaptics.Cue.DECISION_STRAIN
+        }
+        audio.playCue(cue, settingsUsed)
+        enqueuePersistRun(resolved)
+    }
+
+    fun advanceAfterTicketGrade() {
+        audio.unlockOnFirstGesture()
+        val prevMarketSize = uiState.value.runState.marketLog.size
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.advanceAfterTicketGrade(current.runState)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = withActiveProgressTabs(current.tabStates),
+            )
+        }
+        val resolved = nextRun ?: return
+        if (resolved.beat == LoopBeat.RESULT_REVEALED || resolved.gameOver) {
+            playResultFeedback(resolved, prevMarketSize, settingsUsed)
+        } else {
+            audio.playCue(GameAudioAndHaptics.Cue.WORKDAY_END, settingsUsed)
+        }
+        enqueuePersistRun(resolved)
+    }
+
+    private fun mutateShiftWithCue(
+        cue: GameAudioAndHaptics.Cue,
+        transform: (RunState) -> RunState,
+    ) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = transform(current.runState)
+            nextRun = next
+            current.copy(runState = next)
+        }
+        audio.playCue(cue, settingsUsed)
+        nextRun?.let(enqueuePersistRun)
     }
 }

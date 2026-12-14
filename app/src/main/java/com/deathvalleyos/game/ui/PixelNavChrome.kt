@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
@@ -131,7 +130,7 @@ fun ModernAgeBottomMedallionsBar(
             if (isWide) {
                 Surface(
                     color = palette.steelHeader.copy(alpha = 0.94f),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(6.dp),
                     border = BorderStroke(1.5.dp, palette.goldTrim),
                 ) {
                     Text(
@@ -183,13 +182,14 @@ fun GoldMedallionButton(
         else -> palette.steelHeader
     }
     val ringColor = if (selected || highlightPrimary) palette.goldGlow else palette.goldTrim
+    val shape = RoundedCornerShape(10.dp)
 
     Box(
         modifier = modifier
             .size(48.dp)
-            .clip(CircleShape)
-            .background(brush = fillBrush, shape = CircleShape)
-            .border(width = if (selected) 2.5.dp else 1.5.dp, color = ringColor, shape = CircleShape)
+            .clip(shape)
+            .background(brush = fillBrush, shape = shape)
+            .border(width = if (selected) 2.5.dp else 1.5.dp, color = ringColor, shape = shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -214,12 +214,11 @@ fun FramedParchmentWindow(
     val palette = LocalDvosPalette.current
     Surface(
         color = palette.surface.copy(alpha = 0.97f),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(2.dp, palette.steelHeader),
-        shadowElevation = 6.dp,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.2.dp, palette.goldTrim.copy(alpha = 0.65f)),
+        shadowElevation = 8.dp,
         modifier = modifier
             .fillMaxSize()
-            .border(1.dp, palette.goldTrim, RoundedCornerShape(14.dp))
             .testTag("parchment_modal_window"),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -235,6 +234,12 @@ fun FramedParchmentWindow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(palette.teal),
+                    )
                     Icon(
                         imageVector = Icons.Filled.Business,
                         contentDescription = null,
@@ -264,8 +269,12 @@ fun FramedParchmentWindow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
-                    .background(palette.goldTrim),
+                    .height(1.5.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(palette.goldTrim, palette.teal, palette.goldTrim.copy(alpha = 0.35f)),
+                        ),
+                    ),
             )
             Box(
                 modifier = Modifier

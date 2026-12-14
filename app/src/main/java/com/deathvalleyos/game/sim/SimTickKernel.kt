@@ -5,14 +5,92 @@ import com.deathvalleyos.game.i18n.TagAr
 internal object SimTickKernel {
 
     fun prepareMonthStart(state: RunState): RunState {
-        val card = pickCardForMonth(state)
-        val nextForecast = computeForecast(state, card)
-        return state.copy(
-            beat = LoopBeat.DECISION,
-            activeCard = card,
-            forecastLineAr = nextForecast,
+        val (tickets, nextRng) = drawShiftTickets(state.chapter, state.month, state.resolvedTicketIds, state.rngState)
+        val firstTicket = tickets.firstOrNull()
+        val hqNodes = firstTicket?.let { DeviceFactory.buildHqNodesForTicket(it, state.techDebt) }.orEmpty()
+        val firstDevice = firstTicket?.let { hqNodes[it.deviceHostname] ?: DeviceFactory.starterForTicket(it) }
+        val slaTotal = firstTicket?.let { SimShiftKernel.computeEffectiveSlaSeconds(it, state) } ?: 1200
+        val initialIncidents = firstTicket?.let { DeviceFactory.buildInitialIncidentsForTicket(it, state.techDebt) }.orEmpty()
+        val upstreamHost = firstTicket?.let { SimSecurityEngine.upstreamHostFor(it, firstDevice) }.orEmpty()
+        val cascadeActive = SimSecurityEngine.isUpstreamOutageActive(firstTicket, hqNodes)
+        val shift = ShiftState(
+            month = state.month,
+            queueTicketIds = tickets.map { it.id },
+            currentTicketIndex = 0,
+            activeTicket = firstTicket,
+            activeDevice = firstDevice,
+            minutesUsedInTicket = 0,
+            draftNote = ResolveNoteDraft(),
+            completedGrades = emptyList(),
+            shiftCompleted = false,
+            currentDayInMonth = 1,
+            totalDaysInMonth = tickets.size.coerceAtLeast(1),
+            workdayMinute = 510,
+            clockPaused = false,
+            clockSpeed = 1,
+            slaSecondsRemaining = slaTotal,
+            slaTotalSeconds = slaTotal,
+            dayEventsAr = SimShiftKernel.prepareDayEvents(state, 1, firstTicket),
+            hqNodes = hqNodes,
+            inspectedHostname = firstTicket?.deviceHostname.orEmpty(),
+            incidentFeed = initialIncidents,
+            activeTicketStageIndex = 0,
+            stageCompletedFlags = emptyList(),
+            cascadingOutageActive = cascadeActive,
+            cascadingRootHostname = upstreamHost,
+        )
+        val updatedRooms = (state.unlockedRoomIds + defaultRoomForChapter(state.chapter)).distinct()
+        val drafted = state.copy(
+            rngState = nextRng,
+            beat = LoopBeat.TICKET_QUEUE,
+            activeShift = shift,
+            activeTicketId = firstTicket?.id,
+            unlockedRoomIds = updatedRooms,
             activeInvestments = pickInvestments(state),
         )
+        return drafted.copy(
+            forecastLineAr = computeForecast(drafted, firstTicket),
+        )
+    }
+
+    fun defaultRoomForChapter(chapter: Chapter): String = when (chapter) {
+        Chapter.GARAGE -> "room_garage_bench"
+        Chapter.VALLEY -> "room_valley_desk"
+        Chapter.OPEN_DESERT -> "room_desert_ops"
+        Chapter.LEGACY -> "room_legacy_noc"
+    }
+
+    private fun drawShiftTickets(
+        chapter: Chapter,
+        month: Int,
+        resolvedIds: List<String>,
+        rngStart: Long,
+    ): Pair<List<SupportTicket>, Long> {
+        val pool = TicketData.ticketsForChapter(chapter)
+        val freshWindow = pool.filter { month in it.minMonth..it.maxMonth && it.id !in resolvedIds }
+        val inWindow = pool.filter { month in it.minMonth..it.maxMonth }
+        val candidatePool = mutableListOf<SupportTicket>().apply {
+            addAll(freshWindow)
+            inWindow.forEach { if (it !in this) add(it) }
+            pool.forEach { if (it !in this) add(it) }
+        }
+        var rng = rngStart
+        val remaining = candidatePool.toMutableList()
+        val chosen = mutableListOf<SupportTicket>()
+        // Prioritize freshWindow first, then broader window/chapter pool while keeping deterministic Mulberry32 shuffle
+        val buckets = listOf(freshWindow, inWindow.filter { it !in freshWindow }, pool.filter { it !in inWindow })
+        for (bucket in buckets) {
+            val local = bucket.filter { it in remaining }.toMutableList()
+            while (chosen.size < 3 && local.isNotEmpty()) {
+                val pick = Mulberry32.nextInt(rng, local.size)
+                rng = pick.nextState
+                val ticket = local.removeAt(pick.value)
+                chosen += ticket
+                remaining.remove(ticket)
+            }
+            if (chosen.size >= 3) break
+        }
+        return chosen.take(3) to rng
     }
 
     fun pickCardForMonth(state: RunState): DilemmaCard {
@@ -42,7 +120,25 @@ internal object SimTickKernel {
         return rotated.take(3)
     }
 
+    fun computeForecast(state: RunState, ticket: SupportTicket? = state.activeShift?.activeTicket): String {
+        val runway = state.runwayMonths()
+        return when {
+            runway <= BalanceConfig.DANGER_RUNWAY_MONTHS ->
+                "${TagAr.FORECAST_PREFIX} خطر نفاد السيولة خلال ${TagAr.formatRunwayAr(runway)}."
+            state.founder.stability <= BalanceConfig.DANGER_STAT_THRESHOLD ->
+                "${TagAr.FORECAST_PREFIX} إجهاد المؤسِّس يقترب من نقطة التوقف في غضون شهرين."
+            state.avgTeamMorale() <= BalanceConfig.DANGER_TEAM_MORALE_THRESHOLD ->
+                "${TagAr.FORECAST_PREFIX} معنويات الفريق حرجة واحتمال الاستقالة مرتفع."
+            state.techDebt >= 60 ->
+                "${TagAr.FORECAST_PREFIX} الدين التقني المرتفع يهدد بأعطال واسعة في الشهر القادم."
+            ticket != null -> "${TagAr.FORECAST_PREFIX} وردية ${state.chapter.titleAr}: ${ticket.titleAr}"
+            else -> "${TagAr.FORECAST_PREFIX} مراجعة الأداء الشهري."
+        }
+    }
+
     fun computeForecast(state: RunState, card: DilemmaCard?): String {
+        val ticket = state.activeShift?.activeTicket
+        if (ticket != null) return computeForecast(state, ticket)
         val runway = state.runwayMonths()
         return when {
             runway <= BalanceConfig.DANGER_RUNWAY_MONTHS ->
@@ -171,6 +267,13 @@ internal object SimTickKernel {
         val revenue = computeMonthlyRevenue(state.productMarketFit, state.techDebt, state.activeEmployees().size) + expansionRevenue
         val net = revenue - totalBurn
         val cashAfter = state.cash + net
+        val activeShift = state.activeShift
+        val slaTotalCount = activeShift?.completedGrades?.size ?: 0
+        val slaPassedCount = activeShift?.completedGrades?.count { !it.slaEscalated && it.timeScore >= 100 && !it.forbiddenTripped } ?: 0
+        val delegatedCount = activeShift?.delegatedRecords?.size ?: 0
+        val automationSavings = (activeShift?.automationRunsInShift ?: 0) * 900
+        val slaEscalatedCount = activeShift?.slaBreachedTicketIds?.size ?: 0
+        val slaPenaltyCash = slaEscalatedCount * 2_000
         val receipt = MonthReceipt(
             month = state.month,
             revenue = revenue,
@@ -185,6 +288,14 @@ internal object SimTickKernel {
             cashAfter = cashAfter,
             chapter = state.chapter,
             crisisCashDelta = 0,
+            helpdeskCashDelta = activeShift?.shiftTicketCashDelta ?: 0,
+            slaPassedCount = slaPassedCount,
+            slaTotalCount = slaTotalCount,
+            daysWorked = activeShift?.totalDaysInMonth ?: 3,
+            delegatedCount = delegatedCount,
+            automationSavings = automationSavings,
+            slaPenaltyCash = slaPenaltyCash,
+            slaEscalatedCount = slaEscalatedCount,
         )
         val debtWear = if (state.techDebt >= 52) -2 else 0
         val moraleWear = if (state.techDebt >= 58 || state.founder.stability <= 35) -2 else 0

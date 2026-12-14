@@ -120,6 +120,57 @@ fun MonthReceiptCard(
                     if (receipt.crisisCashDelta >= 0) palette.teal else palette.terracotta,
                 )
             }
+            if (receipt.daysWorked > 0 || receipt.slaTotalCount > 0 || receipt.helpdeskCashDelta != 0 ||
+                receipt.delegatedCount > 0 || receipt.automationSavings > 0 || receipt.slaPenaltyCash > 0
+            ) {
+                HorizontalDivider(color = palette.hairline.copy(alpha = 0.45f))
+                if (receipt.daysWorked > 0) {
+                    ReceiptRow(
+                        TagAr.RECEIPT_DAYS_WORKED,
+                        "${TagAr.bidiIsolate(receipt.daysWorked.toString())} أيام",
+                        palette.primary,
+                    )
+                }
+                if (receipt.slaTotalCount > 0) {
+                    ReceiptRow(
+                        TagAr.RECEIPT_SLA_SUMMARY,
+                        TagAr.bidiIsolate("${receipt.slaPassedCount}/${receipt.slaTotalCount}"),
+                        if (receipt.slaPassedCount == receipt.slaTotalCount) palette.teal else palette.amber,
+                    )
+                }
+                if (receipt.delegatedCount > 0) {
+                    ReceiptRow(
+                        TagAr.RECEIPT_DELEGATED_COUNT,
+                        "${TagAr.bidiIsolate(receipt.delegatedCount.toString())} تذاكر",
+                        palette.primary,
+                        valueModifier = Modifier.testTag("receipt_delegated_count"),
+                    )
+                }
+                if (receipt.automationSavings > 0) {
+                    ReceiptRow(
+                        TagAr.RECEIPT_AUTOMATION_SAVINGS,
+                        "+${TagAr.formatCurrencyAr(receipt.automationSavings)}",
+                        palette.teal,
+                        valueModifier = Modifier.testTag("receipt_automation_savings"),
+                    )
+                }
+                if (receipt.slaPenaltyCash > 0) {
+                    ReceiptRow(
+                        TagAr.RECEIPT_SLA_PENALTY,
+                        "${TagAr.formatCurrencyAr(-receipt.slaPenaltyCash)} (${TagAr.bidiIsolate(receipt.slaEscalatedCount.toString())})",
+                        palette.terracotta,
+                        valueModifier = Modifier.testTag("receipt_sla_penalty"),
+                    )
+                }
+                if (receipt.helpdeskCashDelta != 0) {
+                    val hdSign = if (receipt.helpdeskCashDelta > 0) "+" else ""
+                    ReceiptRow(
+                        TagAr.RECEIPT_HELPDESK_DELTA,
+                        "$hdSign${TagAr.formatCurrencyAr(receipt.helpdeskCashDelta)}",
+                        if (receipt.helpdeskCashDelta >= 0) palette.teal else palette.terracotta,
+                    )
+                }
+            }
             HorizontalDivider(color = palette.goldTrim.copy(alpha = 0.45f))
             ReceiptRow(
                 TagAr.RECEIPT_NET,

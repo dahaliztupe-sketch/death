@@ -56,7 +56,7 @@ object SimEngine {
             month = 1,
             chapter = Chapter.GARAGE,
             loopMode = loopMode,
-            beat = LoopBeat.DECISION,
+            beat = LoopBeat.TICKET_QUEUE,
             cash = startCash,
             monthlyBurn = initialBurn,
             monthlyRevenue = initialRevenue,
@@ -115,23 +115,140 @@ object SimEngine {
 
     fun tickSnapshot(state: RunState): RunState = SimTickKernel.tickSnapshot(state)
 
-    fun commitDecision(
-        state: RunState,
-        option: CardOption,
-        alternativeLabelAr: String,
-        wasFreeText: Boolean = false,
-    ): RunState {
-        val cardId = state.activeCard?.id ?: "free_text_m${state.month}"
-        var next = tickResolveDecision(state, option, cardId, alternativeLabelAr, wasFreeText)
-        next = tickPayrollAndBurn(next)
-        next = tickMarketMovement(next)
-        next = tickRivalActions(next)
-        next = tickGoals(next)
-        next = tickCrisisAndEvents(next)
-        next = tickSnapshot(next)
-        if (next.gameOver) return next
-        return next.copy(beat = LoopBeat.RESULT_REVEALED)
-    }
+    fun openTicket(state: RunState, ticketId: String? = null): RunState =
+        SimShiftKernel.openTicket(state, ticketId)
+
+    fun inspectHqNode(state: RunState, hostname: String): RunState =
+        SimShiftKernel.inspectHqNode(state, hostname)
+
+    fun inspectRoomNode(state: RunState, roomId: String, openRemoteIfActive: Boolean = false): RunState =
+        SimShiftKernel.inspectRoomNode(state, roomId, openRemoteIfActive)
+
+    fun openSopBinder(state: RunState): RunState =
+        SimShiftKernel.openSopBinder(state)
+
+    fun openDeviceConsole(state: RunState): RunState =
+        SimShiftKernel.openDeviceConsole(state)
+
+    fun openRemoteDesktop(state: RunState): RunState =
+        SimShiftKernel.openRemoteDesktop(state)
+
+    fun openAducPanel(state: RunState): RunState =
+        SimShiftKernel.openAducPanel(state)
+
+    fun openEmployeeChat(state: RunState): RunState =
+        SimShiftKernel.openEmployeeChat(state)
+
+    fun openFirewallSiem(state: RunState): RunState =
+        SimShiftKernel.openFirewallSiem(state)
+
+    fun toggleFirewallRule(state: RunState, ruleId: String): RunState =
+        SimShiftKernel.toggleFirewallRule(state, ruleId)
+
+    fun blockSuspiciousIp(state: RunState, ip: String): RunState =
+        SimShiftKernel.blockSuspiciousIp(state, ip)
+
+    fun containSiemEntry(state: RunState, entryId: String): RunState =
+        SimShiftKernel.containSiemEntry(state, entryId)
+
+    fun restoreUpstreamNode(state: RunState, targetHostname: String): RunState =
+        SimShiftKernel.restoreUpstreamNode(state, targetHostname)
+
+    fun advanceTicketStage(state: RunState): RunState =
+        SimShiftKernel.advanceTicketStage(state)
+
+    fun isCurrentStageReadyToAdvance(state: RunState): Boolean =
+        SimShiftKernel.isCurrentStageReadyToAdvance(state)
+
+    fun dismissWalkthrough(state: RunState): RunState =
+        SimShiftKernel.dismissWalkthrough(state)
+
+    fun toggleClockPaused(state: RunState): RunState =
+        SimShiftKernel.toggleClockPaused(state)
+
+    fun cycleClockSpeed(state: RunState): RunState =
+        SimShiftKernel.cycleClockSpeed(state)
+
+    fun tickWorkdayClock(state: RunState, elapsedSteps: Int = 1): RunState =
+        SimShiftKernel.tickWorkdayClock(state, elapsedSteps)
+
+    fun formatWorkdayClock(workdayMinute: Int): String =
+        SimShiftKernel.formatWorkdayClock(workdayMinute)
+
+    fun rdpToggleVpn(state: RunState): RunState =
+        SimShiftKernel.rdpToggleVpn(state)
+
+    fun rdpFixDnsAndClearProxy(state: RunState): RunState =
+        SimShiftKernel.rdpFixDnsAndClearProxy(state)
+
+    fun rdpKillRogueProcess(state: RunState): RunState =
+        SimShiftKernel.rdpKillRogueProcess(state)
+
+    fun rdpClearPrintJob(state: RunState, jobId: String): RunState =
+        SimShiftKernel.rdpClearPrintJob(state, jobId)
+
+    fun rdpQuarantineSuspiciousEmail(state: RunState): RunState =
+        SimShiftKernel.rdpQuarantineSuspiciousEmail(state)
+
+    fun rdpToggleService(state: RunState, serviceName: String): RunState =
+        SimShiftKernel.rdpToggleService(state, serviceName)
+
+    fun aducToggleEnabled(state: RunState, username: String): RunState =
+        SimShiftKernel.aducToggleEnabled(state, username)
+
+    fun aducUnlockUser(state: RunState, username: String): RunState =
+        SimShiftKernel.aducUnlockUser(state, username)
+
+    fun aducResetPassword(state: RunState, username: String): RunState =
+        SimShiftKernel.aducResetPassword(state, username)
+
+    fun aducToggleMfa(state: RunState, username: String): RunState =
+        SimShiftKernel.aducToggleMfa(state, username)
+
+    fun aducToggleMailForward(state: RunState, username: String): RunState =
+        SimShiftKernel.aducToggleMailForward(state, username)
+
+    fun aducToggleGroup(state: RunState, username: String, group: String): RunState =
+        SimShiftKernel.aducToggleGroup(state, username, group)
+
+    fun askEmployeeChatQuestion(state: RunState, topicId: String): RunState =
+        SimShiftKernel.askEmployeeChatQuestion(state, topicId)
+
+    fun returnToTicketSheet(state: RunState): RunState =
+        SimShiftKernel.returnToTicketSheet(state)
+
+    fun openResolveNote(state: RunState): RunState =
+        SimShiftKernel.openResolveNote(state)
+
+    fun executeConsoleCommand(state: RunState, command: String): RunState =
+        SimShiftKernel.executeConsoleCommand(state, command)
+
+    fun updateResolveNoteDraft(state: RunState, draft: ResolveNoteDraft): RunState =
+        SimShiftKernel.updateResolveNoteDraft(state, draft)
+
+    fun prepareRefusalAndEscalate(state: RunState): RunState =
+        SimShiftKernel.prepareRefusalAndEscalate(state)
+
+    fun maxDelegationsPerEmployee(state: RunState): Int =
+        SimShiftKernel.maxDelegationsPerEmployee(state)
+
+    fun canDelegateTicket(state: RunState, ticketId: String, personId: String): Boolean =
+        SimShiftKernel.canDelegateTicket(state, ticketId, personId)
+
+    fun delegateTicket(state: RunState, ticketId: String, personId: String): RunState =
+        SimShiftKernel.delegateTicket(state, ticketId, personId)
+
+    fun canRunAutomation(state: RunState): Boolean =
+        SimShiftKernel.canRunAutomation(state)
+
+    fun runAutomationRunbook(state: RunState): RunState =
+        SimShiftKernel.runAutomationRunbook(state)
+
+    fun submitTicketResolution(state: RunState): RunState =
+        SimShiftKernel.submitTicketResolution(state)
+
+    fun advanceAfterTicketGrade(state: RunState): RunState =
+        SimShiftKernel.advanceAfterTicketGrade(state)
 
     fun proceedAfterResult(state: RunState): RunState {
         if (state.gameOver) return state.copy(beat = LoopBeat.GAME_OVER)
@@ -322,6 +439,18 @@ object SimEngine {
         SimTeamAndProductActions.runProductSprint(state, sprintType)
     fun techDebtRevenueDragPercent(techDebt: Int): Int =
         SimTeamAndProductActions.techDebtRevenueDragPercent(techDebt)
+    fun availableSpecialistCandidates(state: RunState): List<PersonRecord> =
+        SimTeamAndProductActions.availableSpecialistCandidates(state)
+    fun canHireSpecialist(state: RunState, candidateId: String): Boolean =
+        SimTeamAndProductActions.canHireSpecialist(state, candidateId)
+    fun hireSpecialist(state: RunState, candidateId: String): RunState =
+        SimTeamAndProductActions.hireSpecialist(state, candidateId)
+    fun canTrainSpecialist(state: RunState, personId: String): Boolean =
+        SimTeamAndProductActions.canTrainSpecialist(state, personId)
+    fun trainSpecialist(state: RunState, personId: String): RunState =
+        SimTeamAndProductActions.trainSpecialist(state, personId)
+    fun assignSpecialistToRoom(state: RunState, personId: String, roomId: String): RunState =
+        SimTeamAndProductActions.assignSpecialistToRoom(state, personId, roomId)
 
     fun computeCompanyValuation(state: RunState): Int = SimBoardroomFinance.computeCompanyValuation(state)
     fun computeInvestorConfidence(state: RunState): Int = SimBoardroomFinance.computeInvestorConfidence(state)

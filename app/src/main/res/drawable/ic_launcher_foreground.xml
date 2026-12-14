@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_dvos_icon_1796559010907"
+        android:drawable="@drawable/ic_tech_ops_shield_1797086812711"
         android:gravity="center" />
 </layer-list>
