@@ -178,6 +178,34 @@ fun CommandScreen(
     val noteDevice = noteShift?.currentInspectedDevice() ?: noteShift?.activeDevice
     val noteOpen = run.beat == LoopBeat.RESOLVE_NOTE && noteShift != null && noteTicket != null && noteDevice != null
 
+    // The ticket sheet owns the window while it is open, for the same reason the note does: its two
+    // finishing actions must never be below the fold.
+    val sheetShift = run.activeShift
+    val sheetTicket = sheetShift?.activeTicket
+    val sheetOpen = run.beat == LoopBeat.TICKET_OPEN && sheetShift != null && sheetTicket != null
+
+    if (sheetOpen && sheetShift != null && sheetTicket != null) {
+        TicketSheetView(
+            ticket = sheetTicket,
+            minutesUsed = sheetShift.minutesUsedInTicket,
+            onOpenSopBinder = onOpenSopBinder,
+            onOpenDeviceConsole = onOpenDeviceConsole,
+            onOpenResolveNote = onOpenResolveNote,
+            onRefuseAndEscalate = onRefuseAndEscalate,
+            modifier = modifier.fillMaxSize(),
+            dayEventsAr = sheetShift.dayEventsAr,
+            slaSecondsRemaining = sheetShift.slaSecondsRemaining,
+            slaTotalSeconds = sheetShift.slaTotalSeconds,
+            onOpenRemoteDesktop = onOpenRemoteDesktop,
+            onOpenAducPanel = onOpenAducPanel,
+            onOpenEmployeeChat = onOpenEmployeeChat,
+            onOpenFirewallSiem = onOpenFirewallSiem,
+            activeStageIndex = sheetShift.activeTicketStageIndex,
+            cascadingOutageActive = sheetShift.cascadingOutageActive,
+        )
+        return
+    }
+
     if (noteOpen && noteShift != null && noteTicket != null && noteDevice != null) {
         val slaRemMin = (noteShift.slaSecondsRemaining / 60).coerceAtLeast(0)
         val slaRemSec = (noteShift.slaSecondsRemaining % 60).coerceAtLeast(0)
@@ -357,25 +385,7 @@ fun CommandScreen(
                                     onSelectMissions = { onSelectDestination(AppDestination.MISSIONS) },
                                 )
                             }
-                            LoopBeat.TICKET_OPEN -> if (shift != null && activeTicket != null) {
-                                TicketSheetView(
-                                    ticket = activeTicket,
-                                    minutesUsed = shift.minutesUsedInTicket,
-                                    onOpenSopBinder = onOpenSopBinder,
-                                    onOpenDeviceConsole = onOpenDeviceConsole,
-                                    onOpenResolveNote = onOpenResolveNote,
-                                    onRefuseAndEscalate = onRefuseAndEscalate,
-                                    dayEventsAr = shift.dayEventsAr,
-                                    slaSecondsRemaining = shift.slaSecondsRemaining,
-                                    slaTotalSeconds = shift.slaTotalSeconds,
-                                    onOpenRemoteDesktop = onOpenRemoteDesktop,
-                                    onOpenAducPanel = onOpenAducPanel,
-                                    onOpenEmployeeChat = onOpenEmployeeChat,
-                                    onOpenFirewallSiem = onOpenFirewallSiem,
-                                    activeStageIndex = shift.activeTicketStageIndex,
-                                    cascadingOutageActive = shift.cascadingOutageActive,
-                                )
-                            }
+                            LoopBeat.TICKET_OPEN -> Spacer(Modifier.height(1.dp))
                             LoopBeat.SOP_BINDER -> if (activeTicket != null) {
                                 SopBinderView(
                                     ticket = activeTicket,
