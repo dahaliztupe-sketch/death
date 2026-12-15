@@ -64,6 +64,37 @@ fun SopBinderView(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // The two actions that leave this screen lead the card, not trail it: the binder's own
+            // copy is long enough to push them below the fold on a 360x640 phone, and a player who
+            // has to scroll to find the way forward is a player looking at a dead end.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onBackToTicket,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("sop_back_button"),
+                ) {
+                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                Button(
+                    onClick = onOpenConsole,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                    border = BorderStroke(1.2.dp, palette.goldGlow),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("sop_open_console_button"),
+                ) {
+                    Icon(Icons.Filled.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(TagAr.HELPDESK_OPEN_CONSOLE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -202,34 +233,6 @@ fun SopBinderView(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onBackToTicket,
-                    border = BorderStroke(1.2.dp, palette.goldTrim),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("sop_back_button"),
-                ) {
-                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onOpenConsole,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
-                    border = BorderStroke(1.2.dp, palette.goldGlow),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("sop_open_console_button"),
-                ) {
-                    Icon(Icons.Filled.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(TagAr.HELPDESK_OPEN_CONSOLE_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-            }
         }
     }
 }
