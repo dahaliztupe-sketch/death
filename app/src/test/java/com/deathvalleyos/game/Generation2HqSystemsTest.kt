@@ -37,6 +37,9 @@ class Generation2HqSystemsTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @Before
+    fun useReducedMotion() = NoteTestSupport.enableReducedMotion()
+
     private lateinit var context: Context
     private lateinit var saveDir: File
 

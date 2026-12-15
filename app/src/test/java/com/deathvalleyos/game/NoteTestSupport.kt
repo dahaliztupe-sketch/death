@@ -1,6 +1,11 @@
 package com.deathvalleyos.game
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.test.core.app.ApplicationProvider
+import com.deathvalleyos.game.state.SaveCodec
+import com.deathvalleyos.game.state.SettingsState
+import java.io.File
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -14,6 +19,16 @@ import androidx.compose.ui.test.performTextInput
  * reach its final size first; a player sees the same thing for a quarter of a second.
  */
 internal object NoteTestSupport {
+
+    /**
+     * Reduced motion makes the beat change instant, so a screen that needs more room than the one
+     * it replaces is laid out at its own size straight away.
+     */
+    fun enableReducedMotion() {
+        val filesDir = ApplicationProvider.getApplicationContext<Context>().filesDir
+        val settingsFile = File(File(filesDir, "dvos_saves"), "settings_v1.json")
+        SaveCodec.writeSettingsAtomic(settingsFile, SettingsState(reducedMotion = true))
+    }
 
     fun awaitNoteReady(rule: ComposeTestRule) {
         // The panel opens inside an AnimatedContent transition: until that transition advances it is

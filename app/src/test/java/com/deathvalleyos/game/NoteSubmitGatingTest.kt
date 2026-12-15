@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,9 @@ class NoteSubmitGatingTest {
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    @Before
+    fun useReducedMotion() = NoteTestSupport.enableReducedMotion()
 
     private fun openNoteFromFirewallTab() {
         composeRule.waitForIdle()
