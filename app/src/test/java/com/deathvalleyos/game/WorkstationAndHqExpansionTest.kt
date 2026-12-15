@@ -1,10 +1,11 @@
 package com.deathvalleyos.game
 
 import android.content.Context
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -354,7 +355,7 @@ class WorkstationAndHqExpansionTest {
             // sheet's own controls are not pushed below the fold on a 360x640 phone.
             composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("world_host").assertDoesNotExist()
+            composeRule.onAllNodesWithTag("world_host").assertCountEquals(0)
             composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
 
             // HQ Map direct room node inspection opens Remote Desktop with node switcher & incident feed
