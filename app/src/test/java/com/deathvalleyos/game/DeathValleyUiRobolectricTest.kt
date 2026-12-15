@@ -166,9 +166,10 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+        NoteTestSupport.scrollNoteIntoView(composeRule, "refuse_escalate_button")
         composeRule.onNodeWithTag("refuse_escalate_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("refused_operator_badge").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
     }
 
     @Test

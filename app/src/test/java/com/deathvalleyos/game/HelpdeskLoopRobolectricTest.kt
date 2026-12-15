@@ -173,7 +173,8 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("unsafe_request_notice").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("refuse_escalate_button").performClick()
+            NoteTestSupport.scrollNoteIntoView(composeRule, "refuse_escalate_button")
+        composeRule.onNodeWithTag("refuse_escalate_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()

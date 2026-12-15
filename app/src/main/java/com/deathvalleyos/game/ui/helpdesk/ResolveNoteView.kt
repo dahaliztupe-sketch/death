@@ -117,29 +117,6 @@ fun ResolveNoteView(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (device.refusedByOperator) {
-                        // The refusal is a state of this ticket, so it stays in the pinned strip
-                        // with the ticket rather than scrolling away with the form.
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.testTag("refused_operator_badge"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Shield,
-                                contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                                tint = palette.teal,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.teal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
                 }
                 if (slaTextAr.isNotBlank()) {
                     Text(
@@ -268,6 +245,30 @@ fun ResolveNoteView(
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (device.refusedByOperator) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("refused_operator_badge"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Shield,
+                            contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                            tint = palette.teal,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.teal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
                 if (!noteComplete) {
                     Text(
                         text = TagAr.NOTE_SUBMIT_BLOCKED_HINT,
