@@ -163,7 +163,11 @@ fun CommandScreen(
     )
     val inTicketWork = run.beat in activeToolBeats && run.activeShift?.activeTicket != null
     var userExpandOverride by rememberSaveable(inTicketWork) { mutableStateOf<Boolean?>(null) }
-    val isWorldCollapsed = userExpandOverride ?: (inTicketWork && uiState.settings.compactHqDuringTicket)
+    // The resolution note is the tallest screen in the loop. It opens below the office map, and on a
+    // 360x640 phone the map alone leaves room for the note's header and nothing else, so collapse
+    // the map while the note is open and the fields are where the player can see them.
+    val isWorldCollapsed = userExpandOverride
+        ?: (run.beat == LoopBeat.RESOLVE_NOTE || (inTicketWork && uiState.settings.compactHqDuringTicket))
 
     val scrollState = rememberScrollState()
     androidx.compose.runtime.LaunchedEffect(run.beat, run.month, run.activeShift?.activeTicket?.id) {
