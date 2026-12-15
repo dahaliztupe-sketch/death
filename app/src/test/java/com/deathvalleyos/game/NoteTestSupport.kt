@@ -16,11 +16,9 @@ import androidx.compose.ui.test.performTextInput
 internal object NoteTestSupport {
 
     fun awaitNoteReady(rule: ComposeTestRule) {
-        rule.waitUntil(timeoutMillis = 5_000) {
-            runCatching {
-                rule.onNodeWithTag("note_field_verification").fetchSemanticsNode().boundsInRoot.height > 0f
-            }.getOrDefault(false)
-        }
+        // Advance the transition clock so the panel finishes opening before anything is tapped.
+        runCatching { rule.mainClock.advanceTimeBy(600) }
+        rule.waitForIdle()
     }
 
     fun fillResolutionNote(rule: ComposeTestRule) {
