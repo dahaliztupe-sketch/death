@@ -80,6 +80,7 @@ import com.deathvalleyos.game.ui.helpdesk.TicketSheetView
 import com.deathvalleyos.game.ui.office.OfficeFloorData
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CommandScreen(
     uiState: GameUiState,
