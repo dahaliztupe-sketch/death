@@ -116,6 +116,36 @@ fun DeviceConsoleView(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // The two ways off this screen lead the card, and the prompt sits directly under them:
+            // the console is taller than a 360x640 body, so anything below the output pane was a
+            // control the player had to scroll to find. The output log and the quick-command chips
+            // come after them.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onBackToTicket,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("console_back_button"),
+                ) {
+                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                Button(
+                    onClick = onOpenResolveNote,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("console_open_note_button"),
+                ) {
+                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,44 +183,6 @@ fun DeviceConsoleView(
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.inkMuted,
                 )
-            }
-
-            // Retro CRT console output surface
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 112.dp, max = 200.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(pixel.monitorScreen)
-                    .border(1.5.dp, palette.goldTrim, RoundedCornerShape(8.dp))
-                    .padding(10.dp)
-                    .testTag("terminal_output"),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (device.consoleHistory.isEmpty()) {
-                    Text(
-                        text = TagAr.CONSOLE_READY_LINE,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = pixel.phosphorOk,
-                    )
-                } else {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            device.consoleHistory.takeLast(8).forEach { line ->
-                                Text(
-                                    text = line,
-                                    color = if (line == "unknown command") pixel.phosphorAlert else pixel.phosphorOk,
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             // Hybrid keyboard terminal input + Execute button
@@ -233,6 +225,45 @@ fun DeviceConsoleView(
                     Text(TagAr.CONSOLE_RUN_CTA, style = MaterialTheme.typography.labelLarge)
                 }
             }
+
+            // Retro CRT console output surface
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 112.dp, max = 200.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(pixel.monitorScreen)
+                    .border(1.5.dp, palette.goldTrim, RoundedCornerShape(8.dp))
+                    .padding(10.dp)
+                    .testTag("terminal_output"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (device.consoleHistory.isEmpty()) {
+                    Text(
+                        text = TagAr.CONSOLE_READY_LINE,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = pixel.phosphorOk,
+                    )
+                } else {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            device.consoleHistory.takeLast(8).forEach { line ->
+                                Text(
+                                    text = line,
+                                    color = if (line == "unknown command") pixel.phosphorAlert else pixel.phosphorOk,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
 
             // Suggested command hints (when present) + quick command chips
             Text(
@@ -296,31 +327,6 @@ fun DeviceConsoleView(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onBackToTicket,
-                    border = BorderStroke(1.2.dp, palette.goldTrim),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("console_back_button"),
-                ) {
-                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onOpenResolveNote,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("console_open_note_button"),
-                ) {
-                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-            }
         }
     }
 }
