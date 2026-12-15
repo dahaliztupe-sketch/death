@@ -214,6 +214,7 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
             NoteTestSupport.fillResolutionNote(composeRule)
+            composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
 
