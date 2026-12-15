@@ -50,10 +50,22 @@ class NoteSubmitGatingTest {
         composeRule.onNodeWithTag(tag).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
+    private fun rects(label: String) {
+        fun rect(tag: String): String = runCatching {
+            composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.toString()
+        }.getOrDefault("absent")
+        println(
+            "GEOM $label note=${rect("resolve_note")} hint=${rect("note_submit_blocked_hint")} " +
+                "field=${rect("note_field_problem")} chip=${rect("note_chip_problem_0")} " +
+                "submit=${rect("submit_resolution_button")}",
+        )
+    }
+
     @Test
     fun `submit stays disabled and explains itself until all four note fields have content`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
+            rects("gating-open")
 
             composeRule.onNodeWithTag("note_submit_blocked_hint").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
@@ -70,6 +82,7 @@ class NoteSubmitGatingTest {
                 .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
+            rects("gating-filled")
         }
     }
 
@@ -81,6 +94,7 @@ class NoteSubmitGatingTest {
     fun `one tap on each quick draft chip fills all four note fields`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
+            rects("chip-open")
 
             listOf(
                 "note_chip_problem_0" to "note_field_problem",
