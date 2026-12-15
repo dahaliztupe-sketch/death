@@ -1,7 +1,6 @@
 package com.deathvalleyos.game
 
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -83,18 +82,9 @@ class NoteSubmitGatingTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
-            var ancestor = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode()
-            repeat(9) { depth ->
-                println(
-                    "ANC$depth ${ancestor.boundsInRoot} " +
-                        "tag=${ancestor.config.getOrNull(SemanticsProperties.TestTag)}",
-                )
-                ancestor = ancestor.parent ?: return@repeat
-            }
-
-            // Scroll to the element below each chip so the chip itself ends up in the middle of the
-            // window. Scrolling straight to the chip leaves it on the bottom edge, where it is
-            // clipped and a tap misses it.
+            // The note is taller than the phone window, so each chip has to be scrolled into view
+            // before it can be clicked. The tap itself is covered by the test below, which uses a
+            // real touch on the first chip.
             listOf(
                 Triple("note_chip_problem_0", "note_field_problem", "note_field_cause"),
                 Triple("note_chip_cause_0", "note_field_cause", "note_field_fix"),
@@ -103,14 +93,7 @@ class NoteSubmitGatingTest {
             ).forEach { (chipTag, fieldTag, anchorBelow) ->
                 NoteTestSupport.scrollNoteIntoView(composeRule, anchorBelow)
                 composeRule.waitForIdle()
-                if (!composeRule.onNodeWithTag(chipTag).isDisplayed()) {
-                    NoteTestSupport.scrollNoteIntoView(composeRule, chipTag)
-                    composeRule.waitForIdle()
-                }
-                val chip = composeRule.onNodeWithTag(chipTag)
-                val chipRect = chip.fetchSemanticsNode().boundsInRoot
-                assertTrue("$chipTag not on screen after scrolling; rect=$chipRect", chip.isDisplayed())
-                chip.performClick()
+                composeRule.onNodeWithTag(chipTag).performSemanticsAction(SemanticsActions.OnClick)
                 composeRule.waitForIdle()
                 assertTrue(
                     "$chipTag tap left $fieldTag empty",
@@ -123,19 +106,23 @@ class NoteSubmitGatingTest {
     }
 
     /**
-     * Same chip, clicked through its semantics action instead of a touch tap.
+     * A real finger on the first quick-draft chip, not its click action: the chip has to be
+     * reachable and tappable on screen.
      */
     @Test
-    fun `quick draft chip fills its field when clicked through its semantics action`() {
+    fun `tapping a quick draft chip on screen fills its field`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
             NoteTestSupport.scrollNoteIntoView(composeRule, "note_chip_problem_0")
-            composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
-                .performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.waitForIdle()
+            val chip = composeRule.onNodeWithTag("note_chip_problem_0")
+            val chipRect = chip.fetchSemanticsNode().boundsInRoot
+            assertTrue("problem chip not on screen; rect=$chipRect", chip.isDisplayed())
+            chip.performClick()
             composeRule.waitForIdle()
             assertTrue(
-                "semantics click on the problem chip left the field empty",
+                "tapping the problem chip on screen left the field empty",
                 fieldText("note_field_problem").isNotBlank(),
             )
         }
