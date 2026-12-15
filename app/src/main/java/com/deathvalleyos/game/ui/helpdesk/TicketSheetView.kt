@@ -88,12 +88,12 @@ fun TicketSheetView(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        text = ticket.titleAr,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "${TagAr.HELPDESK_RANK_PREFIX} ${ticket.rank.titleAr} · ${ticket.titleAr}",
+                        style = MaterialTheme.typography.titleSmall,
                         color = palette.onSteel,
                         fontWeight = FontWeight.Bold,
                     )
@@ -103,41 +103,63 @@ fun TicketSheetView(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "${TagAr.HELPDESK_RANK_PREFIX} ${ticket.rank.titleAr}",
+                            text = "${TagAr.HELPDESK_SLA_PREFIX} ${TagAr.bidiIsolate("$minutesUsed/${ticket.slaMinutes}")} ${TagAr.HELPDESK_MINUTES_SUFFIX}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = palette.goldGlow,
+                            color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(
-                                text = "${TagAr.HELPDESK_SLA_PREFIX} ${TagAr.bidiIsolate("$minutesUsed/${ticket.slaMinutes}")} ${TagAr.HELPDESK_MINUTES_SUFFIX}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
+                                text = slaRemClock,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = if (slaSecondsRemaining <= 60) palette.terracotta else palette.goldGlow,
                             )
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(
-                                    text = slaRemClock,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                    color = if (slaSecondsRemaining <= 60) palette.terracotta else palette.goldGlow,
-                                )
-                            }
                         }
                     }
-                    LinearProgressIndicator(
-                        progress = { slaProgress },
-                        color = if (slaSecondsRemaining <= 60) palette.terracotta else palette.teal,
-                        trackColor = palette.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(3.dp)),
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onOpenResolveNote,
+                    border = BorderStroke(1.2.dp, palette.primary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("open_resolve_note_button"),
+                ) {
+                    Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                OutlinedButton(
+                    onClick = onRefuseAndEscalate,
+                    border = BorderStroke(1.5.dp, palette.terracotta),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("refuse_escalate_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ReportProblem,
+                        contentDescription = null,
+                        tint = palette.terracotta,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = TagAr.HELPDESK_REFUSE_ESCALATE_CTA,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.terracotta,
                     )
                 }
             }
+
 
             Surface(
                 color = palette.surfaceVariant,
@@ -368,44 +390,6 @@ fun TicketSheetView(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onOpenResolveNote,
-                    border = BorderStroke(1.2.dp, palette.primary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("open_resolve_note_button"),
-                ) {
-                    Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                OutlinedButton(
-                    onClick = onRefuseAndEscalate,
-                    border = BorderStroke(1.5.dp, palette.terracotta),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("refuse_escalate_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ReportProblem,
-                        contentDescription = null,
-                        tint = palette.terracotta,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = TagAr.HELPDESK_REFUSE_ESCALATE_CTA,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.terracotta,
-                    )
-                }
-            }
         }
     }
 }
