@@ -450,6 +450,11 @@ class CloudAccountAndSystemsTest {
             composeRule.onNodeWithTag("merge_pick_newest_button").performClick()
             composeRule.waitForIdle()
 
+            // The merge runs through the cloud gateway, so the command loop appears after the
+            // sync settles rather than on the next frame.
+            composeRule.waitUntil(timeoutMillis = 15_000) {
+                composeRule.onAllNodesWithTag("ticket_queue").fetchSemanticsNodes().isNotEmpty()
+            }
             // Lands inside active command loop keeping Month 4 newest progress
             composeRule.onNodeWithTag("ticket_queue").assertIsDisplayed()
         }
@@ -534,6 +539,11 @@ class CloudAccountAndSystemsTest {
             // 1. Open Save Slots via Hub
             composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
+            // Hub tiles come from the loaded cloud profile, so wait for the tile itself instead of
+            // assuming it is composed on the first frame.
+            composeRule.waitUntil(timeoutMillis = 15_000) {
+                composeRule.onAllNodesWithTag("dept_tile_save_slots").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithTag("dept_tile_save_slots").performScrollTo().performClick()
             composeRule.waitForIdle()
 
