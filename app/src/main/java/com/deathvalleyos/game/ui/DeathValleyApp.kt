@@ -454,7 +454,7 @@ private fun AuthenticatedDeathValleyShell(
                     uiState = uiState,
                     isWide = isWide,
                     onSelectDestination = gameViewModel::selectDestination,
-                    onToggleHub = gameViewModel::toggleDepartmentHub,
+                    onToggleHub = gameViewModel::openDepartmentHub,
                     onToggleMap = gameViewModel::toggleMapOverview,
                     onStepAction = {
                         if (uiState.tabStates[AppDestination.COMMAND] == ScreenState.FIRST_RUN) {

@@ -164,6 +164,12 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
+    if (clientId.isBlank()) {
+        // No Firebase config in this build: fall through to the signed-out gate instead of
+        // handing an empty client id to Credential Manager, which throws.
+        onUnauthenticated()
+        return
+    }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -206,6 +212,11 @@ fun onGoogleSignInClicked(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
+        onAuthError(TagAr.AUTH_CONFIG_FALLBACK_ERR)
+        return
+    }
+    if (clientId.isBlank()) {
+        // No Firebase config in this build: report it the same way as any other sign-in failure.
         onAuthError(TagAr.AUTH_CONFIG_FALLBACK_ERR)
         return
     }

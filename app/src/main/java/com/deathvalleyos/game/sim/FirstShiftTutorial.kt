@@ -51,8 +51,10 @@ object FirstShiftTutorialEngine {
         val ticket = shift.activeTicket
         val device = shift.activeDevice
         val step = when {
-            ticket == null -> FirstShiftTutorialStep.OPEN_FIRST_TICKET
+            // A shift starts with its first ticket already assigned, so the queue beat is what
+            // means "the first ticket has not been opened yet".
             run.beat == LoopBeat.RESOLVE_NOTE -> FirstShiftTutorialStep.SUBMIT_RESOLVE_NOTE
+            ticket == null || run.beat == LoopBeat.TICKET_QUEUE -> FirstShiftTutorialStep.OPEN_FIRST_TICKET
             device != null && TicketGrader.evaluateLiveChecks(
                 ticket = ticket,
                 device = device,
