@@ -58,9 +58,6 @@ internal class GameSettingsController(
         uiState.update { it.copy(sfxNoticeAr = null) }
     }
 
-    fun setCompactHqDuringTicket(enabled: Boolean) =
-        updateSettings { it.copy(compactHqDuringTicket = enabled) }
-
     fun setAutoPauseOnEscalation(enabled: Boolean) =
         updateSettings { it.copy(autoPauseOnEscalation = enabled) }
 

@@ -54,7 +54,6 @@ fun MoreAndSettingsScreen(
     onPreviewScreenState: (AppDestination, ScreenState) -> Unit,
     onNewRun: () -> Unit,
     modifier: Modifier = Modifier,
-    onSetCompactHqDuringTicket: (Boolean) -> Unit = {},
     onSetAutoPauseOnEscalation: (Boolean) -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
@@ -186,12 +185,6 @@ fun MoreAndSettingsScreen(
                     checked = settings.sfxNotificationsEnabled,
                     onCheckedChange = onSetSfxNotifications,
                     tag = "toggle_sfx_notifications",
-                )
-                SettingToggleRow(
-                    title = TagAr.SETTINGS_COMPACT_HQ,
-                    checked = settings.compactHqDuringTicket,
-                    onCheckedChange = onSetCompactHqDuringTicket,
-                    tag = "toggle_compact_hq",
                 )
                 SettingToggleRow(
                     title = TagAr.SETTINGS_AUTO_PAUSE_ESCALATION,

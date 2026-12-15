@@ -372,7 +372,6 @@ class WorkstationAndHqExpansionTest {
             // Check Analytics cross-room incident & SLA audit card
             composeRule.onNodeWithTag("nav_more").performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("toggle_compact_hq").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("toggle_auto_pause_escalation").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("open_analytics_tab").performScrollTo().performClick()
             composeRule.waitForIdle()

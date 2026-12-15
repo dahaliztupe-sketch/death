@@ -421,7 +421,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setSfxEventsEnabled(enabled: Boolean) = settingsController.setSfxEventsEnabled(enabled)
     fun setSfxNotificationsEnabled(enabled: Boolean) = settingsController.setSfxNotificationsEnabled(enabled)
     fun previewSoundCue(cue: GameAudioAndHaptics.Cue) = settingsController.previewSoundCue(cue)
-    fun setCompactHqDuringTicket(enabled: Boolean) = settingsController.setCompactHqDuringTicket(enabled)
     fun setAutoPauseOnEscalation(enabled: Boolean) = settingsController.setAutoPauseOnEscalation(enabled)
 
     fun setPreviewScreenState(dest: AppDestination, state: ScreenState) {

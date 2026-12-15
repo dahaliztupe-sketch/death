@@ -55,7 +55,6 @@ data class SettingsState(
     val sfxEventsEnabled: Boolean = true,
     val sfxNotificationsEnabled: Boolean = true,
     val worldQualityPref: WorldQualityPreference = WorldQualityPreference.AUTO,
-    val compactHqDuringTicket: Boolean = true,
     val autoPauseOnEscalation: Boolean = false,
 )
 

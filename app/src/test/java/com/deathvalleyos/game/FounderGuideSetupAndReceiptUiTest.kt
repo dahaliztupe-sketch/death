@@ -62,7 +62,6 @@ class FounderGuideSetupAndReceiptUiTest {
         composeRule.onNodeWithTag("campaign_setup_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("setup_seed_input").performScrollTo().performTextReplacement("واحة-2026")
         composeRule.onNodeWithTag("setup_difficulty_strict_bootstrapped").performScrollTo().performClick()
-        composeRule.onNodeWithTag("setup_compact_hq_chip").performScrollTo().performClick()
         composeRule.onNodeWithTag("setup_auto_pause_chip").performScrollTo().performClick()
         composeRule.onNodeWithTag("setup_start_campaign_button").performScrollTo().performClick()
         composeRule.waitForIdle()
