@@ -182,7 +182,6 @@ internal fun DeathValleyDestinationContent(
             },
             onOpenGuide = { gameViewModel.selectDestination(AppDestination.GUIDE) },
             onBack = gameViewModel::navigateBackFromSubFlow,
-            onSetCompactHqDuringTicket = gameViewModel::setCompactHqDuringTicket,
             onSetAutoPauseOnEscalation = gameViewModel::setAutoPauseOnEscalation,
         )
         AppDestination.GUIDE -> FounderGuideScreen(
@@ -202,7 +201,6 @@ internal fun DeathValleyDestinationContent(
             onExportLog = gameViewModel::exportLocalSessionLog,
             onPreviewScreenState = gameViewModel::setPreviewScreenState,
             onNewRun = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
-            onSetCompactHqDuringTicket = gameViewModel::setCompactHqDuringTicket,
             onSetAutoPauseOnEscalation = gameViewModel::setAutoPauseOnEscalation,
         )
     }

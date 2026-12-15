@@ -163,8 +163,10 @@ fun CommandScreen(
         LoopBeat.RESOLVE_NOTE,
     )
     val inTicketWork = run.beat in activeToolBeats && run.activeShift?.activeTicket != null
+    // The HQ strip is not composed at all while a ticket is open, so the only state here is the
+    // player's own expand/collapse choice on the queue.
     var userExpandOverride by rememberSaveable(inTicketWork) { mutableStateOf<Boolean?>(null) }
-    val isWorldCollapsed = userExpandOverride ?: (inTicketWork && uiState.settings.compactHqDuringTicket)
+    val isWorldCollapsed = userExpandOverride ?: false
 
     val scrollState = rememberScrollState()
     androidx.compose.runtime.LaunchedEffect(run.beat, run.month, run.activeShift?.activeTicket?.id) {

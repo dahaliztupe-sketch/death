@@ -399,7 +399,8 @@ object TagAr {
     const val GUIDE_SEC_5_BODY = "تمتد الرحلة عبر 60 شهراً: المرآب (1 إلى 12)، ثم الوادي (13 إلى 24)، ثم الصحراء المفتوحة (25 إلى 42)، وأخيراً الإرث (43 إلى 60) مع توثيق الشهادات والأوسمة في صالة العرض الكبرى."
 
     // Workstation Expansion, HQ Network, Delegation, Automation & SLA Escalation
-    const val SETTINGS_COMPACT_HQ = "طيّ مشهد المقر أثناء العمل على التذكرة"
+    const val SHIFT_PORTRAIT_ONLY_TITLE = "شاشة الوردية تحتاج الهاتف رأسياً"
+    const val SHIFT_PORTRAIT_ONLY_BODY = "الوضع الأفقي لا يتسع لخطوات التذكرة، والزر الذي ينهيها يخرج عن الشاشة. أدر الهاتف رأسياً لتكمل الوردية."
     const val SETTINGS_AUTO_PAUSE_ESCALATION = "إيقاف ساعة العمل تلقائياً عند تصعيد المهلة"
     const val SETUP_WORKSTATION_PREFS_LABEL = "تفضيلات مساحة العمل والتصعيد"
     const val WORLD_EXPAND_CTA = "عرض المقر"

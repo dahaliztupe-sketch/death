@@ -48,7 +48,6 @@ fun CampaignSetupScreen(
     onOpenGuide: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onSetCompactHqDuringTicket: (Boolean) -> Unit = {},
     onSetAutoPauseOnEscalation: (Boolean) -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
@@ -174,12 +173,6 @@ fun CampaignSetupScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(TagAr.SETUP_WORKSTATION_PREFS_LABEL, style = MaterialTheme.typography.titleSmall, color = palette.ink, fontWeight = FontWeight.Bold)
-                FilterChip(
-                    selected = uiState.settings.compactHqDuringTicket,
-                    onClick = { onSetCompactHqDuringTicket(!uiState.settings.compactHqDuringTicket) },
-                    label = { Text(TagAr.SETTINGS_COMPACT_HQ, style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("setup_compact_hq_chip"),
-                )
                 FilterChip(
                     selected = uiState.settings.autoPauseOnEscalation,
                     onClick = { onSetAutoPauseOnEscalation(!uiState.settings.autoPauseOnEscalation) },

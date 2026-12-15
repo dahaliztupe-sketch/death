@@ -17,12 +17,15 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +39,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.Icons
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -97,6 +105,29 @@ fun DeathValleyApp(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWide = maxWidth >= 600.dp || maxWidth > maxHeight
             val palette = LocalDvosPalette.current
+
+            // The shift's work screens need a body tall enough to hold a card's controls. On an
+            // 800x400 phone the body is 59dp and the ticket sheet's finishing actions measure
+            // 0,0,0,0, so the shift is portrait-only on a short window and says so rather than
+            // opening a screen whose way forward cannot be tapped.
+            // Only the work screens: the queue and the grade card still read fine sideways, and a
+            // shift that has not started must not be replaced by the notice.
+            val shiftWorkBeat = uiState.runState.beat in setOf(
+                LoopBeat.TICKET_OPEN,
+                LoopBeat.SOP_BINDER,
+                LoopBeat.DEVICE_CONSOLE,
+                LoopBeat.REMOTE_DESKTOP,
+                LoopBeat.ADUC_PANEL,
+                LoopBeat.EMPLOYEE_CHAT,
+                LoopBeat.FIREWALL_SIEM,
+                LoopBeat.RESOLVE_NOTE,
+            )
+            if (shiftWorkBeat && uiState.runState.activeShift?.activeTicket != null &&
+                uiState.activeDestination == AppDestination.COMMAND && maxHeight < 480.dp
+            ) {
+                ShiftNeedsPortraitNotice()
+                return@BoxWithConstraints
+            }
 
             ModernAgeDesertMapBackdrop(themeMode = uiState.settings.themeMode)
 
@@ -329,6 +360,49 @@ fun DeathValleyApp(
                 moment = uiState.activeCinematicMoment,
                 reducedMotion = uiState.settings.reducedMotion,
                 onDismiss = gameViewModel::dismissCinematicMoment,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShiftNeedsPortraitNotice() {
+    val palette = LocalDvosPalette.current
+    Surface(
+        color = palette.surface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.5.dp, palette.goldTrim),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("shift_portrait_only_notice"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.ScreenRotation,
+                contentDescription = null,
+                tint = palette.goldGlow,
+                modifier = Modifier.size(44.dp),
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = TagAr.SHIFT_PORTRAIT_ONLY_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.ink,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = TagAr.SHIFT_PORTRAIT_ONLY_BODY,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.inkMuted,
+                textAlign = TextAlign.Center,
             )
         }
     }
