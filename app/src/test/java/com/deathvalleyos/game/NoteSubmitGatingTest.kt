@@ -81,10 +81,16 @@ class NoteSubmitGatingTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
-            composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo().performClick()
+            val chip = composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
+            val chipBounds = chip.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "chip bounds in root were $chipBounds, which is outside the 360x640 window",
+                chipBounds.left >= 0f && chipBounds.top >= 0f,
+            )
+            chip.performClick()
             composeRule.waitForIdle()
             assertTrue(
-                "problem chip tap left the problem field empty",
+                "problem chip tap at $chipBounds left the problem field empty",
                 fieldText("note_field_problem").isNotBlank(),
             )
 
