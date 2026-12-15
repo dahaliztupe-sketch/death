@@ -38,28 +38,27 @@ class MonthLoopScreensTest {
             composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
-            // The very first thing a new player is asked to do.
-            composeRule.assertTappableHeight("open_next_ticket_button")
-
             repeat(3) {
-                composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
+                composeRule.assertTappableHeight("open_next_ticket_button")
+                composeRule.onNodeWithTag("open_next_ticket_button").performClick()
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
                 composeRule.waitForIdle()
                 NoteTestSupport.fillResolutionNote(composeRule)
-                composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+                NoteTestSupport.scrollNoteIntoView(composeRule, "submit_resolution_button")
+                composeRule.onNodeWithTag("submit_resolution_button").performClick()
                 composeRule.waitForIdle()
                 composeRule.assertTappableHeight("grade_continue_button")
-                composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
+                composeRule.onNodeWithTag("grade_continue_button").performClick()
                 composeRule.waitForIdle()
             }
 
             composeRule.assertTappableHeight("result_continue_button")
-            composeRule.onNodeWithTag("result_continue_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("result_continue_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.assertTappableHeight("stamp_receipt_button")
-            composeRule.onNodeWithTag("stamp_receipt_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("stamp_receipt_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.assertTappableHeight("skip_investment_button")
@@ -97,7 +96,7 @@ class MonthLoopScreensTest {
             composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
 
             // The tool bar above the card carries every tool, so it is the way in a player would use.
-            composeRule.onNodeWithTag("tool_tab_console").performClick()
+            composeRule.onNodeWithTag("tool_tab_console").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("crisis_stage_banner").assertIsDisplayed()
             composeRule.assertTappableHeight("terminal_input")
@@ -105,17 +104,17 @@ class MonthLoopScreensTest {
             composeRule.assertTappableHeight("console_open_note_button")
             composeRule.assertTappableHeight("console_back_button")
 
-            composeRule.onNodeWithTag("tool_tab_firewall").performClick()
+            composeRule.onNodeWithTag("tool_tab_firewall").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.assertTappableHeight("fw_open_note_button")
             composeRule.assertTappableHeight("fw_back_ticket_button")
 
-            composeRule.onNodeWithTag("tool_tab_sop").performClick()
+            composeRule.onNodeWithTag("tool_tab_sop").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.assertTappableHeight("sop_open_console_button")
             composeRule.assertTappableHeight("sop_back_button")
 
-            composeRule.onNodeWithTag("tool_tab_note").performClick()
+            composeRule.onNodeWithTag("tool_tab_note").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.assertTappableHeight("submit_resolution_button")
         }

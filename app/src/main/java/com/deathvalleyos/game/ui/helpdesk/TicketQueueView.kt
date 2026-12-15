@@ -111,6 +111,22 @@ fun TicketQueueView(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // A new player's first action. On Shift 1 it sat under the walkthrough card and the
+            // whole ticket list, so the very first thing the game asked for was a scroll.
+            if (pendingTickets.isNotEmpty()) {
+                Button(
+                    onClick = { onOpenTicket(null) },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                    border = BorderStroke(1.2.dp, palette.goldGlow),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("open_next_ticket_button"),
+                ) {
+                    Text(TagAr.HELPDESK_OPEN_NEXT_CTA, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
             if (walkthroughActive) {
                 ShiftWalkthroughCard(
                     completedSteps = completedWalkthroughSteps.toSet(),
@@ -182,22 +198,6 @@ fun TicketQueueView(
                         .heightIn(min = 48.dp)
                         .testTag("queue_sort_toggle"),
                 )
-            }
-
-            // A new player's first action. On Shift 1 it sat under the walkthrough card and the
-            // whole ticket list, so the very first thing the game asked for was a scroll.
-            if (pendingTickets.isNotEmpty()) {
-                Button(
-                    onClick = { onOpenTicket(null) },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
-                    border = BorderStroke(1.2.dp, palette.goldGlow),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("open_next_ticket_button"),
-                ) {
-                    Text(TagAr.HELPDESK_OPEN_NEXT_CTA, style = MaterialTheme.typography.labelLarge)
-                }
             }
 
             if (displayedTickets.isEmpty()) {
