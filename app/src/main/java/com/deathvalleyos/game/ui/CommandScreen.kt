@@ -324,10 +324,6 @@ fun CommandScreen(
                     }
                 }
                 if (inTicketWork) {
-                    if (run.beat !in setOf(LoopBeat.TICKET_OPEN, LoopBeat.SOP_BINDER,
-                            LoopBeat.DEVICE_CONSOLE, LoopBeat.FIREWALL_SIEM)) {
-                        stageContext()
-                    }
                     WorkstationToolSwitchBar(
                         currentBeat = run.beat,
                         onOpenTicketSheet = onReturnToTicketSheet,
@@ -439,6 +435,7 @@ fun CommandScreen(
                                     automationCredits = run.automationCredits,
                                     onInspectNode = onInspectHqNode,
                                     onRunAutomation = onRunAutomation,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.ADUC_PANEL -> if (activeTicket != null && inspectedDevice != null) {
@@ -453,6 +450,7 @@ fun CommandScreen(
                                     onToggleGroup = onAducToggleGroup,
                                     onOpenResolveNote = onOpenResolveNote,
                                     onBackToTicket = onReturnToTicketSheet,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.EMPLOYEE_CHAT -> if (activeTicket != null && activeDevice != null) {
@@ -463,6 +461,7 @@ fun CommandScreen(
                                     onRefuseAndEscalate = onRefuseAndEscalate,
                                     onOpenResolveNote = onOpenResolveNote,
                                     onBackToTicket = onReturnToTicketSheet,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.FIREWALL_SIEM -> if (shift != null && activeTicket != null && inspectedDevice != null) {

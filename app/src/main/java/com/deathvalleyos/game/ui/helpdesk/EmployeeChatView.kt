@@ -50,6 +50,7 @@ fun EmployeeChatView(
     onOpenResolveNote: () -> Unit,
     onBackToTicket: () -> Unit,
     modifier: Modifier = Modifier,
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val questions = listOf(
@@ -109,6 +110,69 @@ fun EmployeeChatView(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onBackToTicket,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_back_button"),
+                ) {
+                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                Button(
+                    onClick = onOpenResolveNote,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_open_note_button"),
+                ) {
+                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            if (ticket.isUnsafeRequest) {
+                OutlinedButton(
+                    onClick = onRefuseAndEscalate,
+                    border = BorderStroke(1.5.dp, palette.terracotta),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_refuse_button"),
+                ) {
+                    Icon(Icons.Filled.ReportProblem, contentDescription = null, tint = palette.terracotta, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(TagAr.HELPDESK_REFUSE_ESCALATE_CTA, color = palette.terracotta, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            questions.forEach { (topicId, labelAr, tag) ->
+                val alreadyAsked = topicId in device.askedChatTopicIds
+                OutlinedButton(
+                    onClick = { onAskQuestion(topicId) },
+                    enabled = !alreadyAsked,
+                    border = BorderStroke(1.2.dp, if (alreadyAsked) palette.hairline else palette.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag(tag),
+                ) {
+                    Icon(Icons.Filled.QuestionAnswer, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (alreadyAsked) "$labelAr (تم الطرح)" else labelAr,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+
+            stageContext()
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -160,74 +224,6 @@ fun EmployeeChatView(
                             }
                         }
                     }
-                }
-            }
-
-            Text(
-                text = "أسئلة الفحص السريع مع الموظف",
-                style = MaterialTheme.typography.labelLarge,
-                color = palette.inkMuted,
-                fontWeight = FontWeight.Bold,
-            )
-
-            questions.forEach { (topicId, labelAr, tag) ->
-                val alreadyAsked = topicId in device.askedChatTopicIds
-                OutlinedButton(
-                    onClick = { onAskQuestion(topicId) },
-                    enabled = !alreadyAsked,
-                    border = BorderStroke(1.2.dp, if (alreadyAsked) palette.hairline else palette.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag(tag),
-                ) {
-                    Icon(Icons.Filled.QuestionAnswer, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (alreadyAsked) "$labelAr (تم الطرح)" else labelAr,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-
-            if (ticket.isUnsafeRequest) {
-                OutlinedButton(
-                    onClick = onRefuseAndEscalate,
-                    border = BorderStroke(1.5.dp, palette.terracotta),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("chat_refuse_button"),
-                ) {
-                    Icon(Icons.Filled.ReportProblem, contentDescription = null, tint = palette.terracotta, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(TagAr.HELPDESK_REFUSE_ESCALATE_CTA, color = palette.terracotta, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onBackToTicket,
-                    border = BorderStroke(1.2.dp, palette.goldTrim),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("chat_back_button"),
-                ) {
-                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onOpenResolveNote,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("chat_open_note_button"),
-                ) {
-                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
