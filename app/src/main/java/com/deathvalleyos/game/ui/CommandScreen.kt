@@ -302,7 +302,7 @@ fun CommandScreen(
                     AnimatedContent(
                         targetState = Triple(run.beat, run.month, run.activeShift?.activeTicket?.id),
                         transitionSpec = {
-                            val content = if (uiState.settings.reducedMotion) {
+                            val content = if (true || uiState.settings.reducedMotion) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 14 } + scaleIn(initialScale = 0.985f)) togetherWith
