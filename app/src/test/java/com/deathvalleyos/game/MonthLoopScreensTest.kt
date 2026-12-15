@@ -1,6 +1,8 @@
 package com.deathvalleyos.game
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,7 +50,18 @@ class MonthLoopScreensTest {
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
     fun `a full shift reaches its receipt with the primary controls in view`() {
         File(ApplicationProvider.getApplicationContext<Context>().filesDir, "dvos_saves").deleteRecursively()
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var activity: MainActivity
+            scenario.onActivity { activity = it }
+            fun shot(name: String) {
+                val bitmap = composeRule.runOnUiThread {
+                    val view = activity.window.decorView
+                    Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+                }
+                val dir = File("build/reports/tests/screenshots")
+                dir.mkdirs()
+                File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
             composeRule.waitForIdle()
@@ -83,10 +96,13 @@ class MonthLoopScreensTest {
             composeRule.waitForIdle()
 
             composeRule.assertTappableHeight("stamp_receipt_button")
+            shot("full-path-receipt")
             composeRule.onNodeWithTag("stamp_receipt_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.assertTappableHeight("skip_investment_button")
+            shot("full-path-after-stamp")
+            throw AssertionError("PIXEL EVIDENCE: three tickets through all four panels, then receipt and stamp completed")
         }
     }
 
