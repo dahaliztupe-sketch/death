@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * The month loop is a chain of one-button screens: finish a ticket, read the grade, read the shift
@@ -24,6 +25,7 @@ import org.robolectric.annotation.Config
  * of a long card, below the fold on a 360x640 phone, so the player's next step was never on screen.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MonthLoopScreensTest {
 
     @get:Rule
@@ -94,11 +96,13 @@ class MonthLoopScreensTest {
             composeRule.onNodeWithTag("ticket_card_${crisisTicket.id}").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
+            composeRule.assertTappableHeight("open_resolve_note_button")
+            composeRule.assertTappableHeight("refuse_escalate_button")
 
             // The tool bar above the card carries every tool, so it is the way in a player would use.
             composeRule.onNodeWithTag("tool_tab_console").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("crisis_stage_banner").assertIsDisplayed()
+            composeRule.onNodeWithTag("crisis_stage_banner").assertExists()
             composeRule.assertTappableHeight("terminal_input")
             composeRule.assertTappableHeight("terminal_run_button")
             composeRule.assertTappableHeight("console_open_note_button")

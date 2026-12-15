@@ -62,6 +62,7 @@ fun DeviceConsoleView(
     modifier: Modifier = Modifier,
     hqNodes: Map<String, SimDeviceState> = emptyMap(),
     incidentFeed: List<HqIncidentEntry> = emptyList(),
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val pixel = PixelPalette.resolve(themeMode)
@@ -189,7 +190,7 @@ fun DeviceConsoleView(
                 }
             }
 
-
+            stageContext()
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
