@@ -31,7 +31,9 @@ object BalanceConfig {
     const val MIN_PMF_BEFORE_OBSOLESCENCE = 15
 
     fun minPmfBeforeObsolescence(chapter: Chapter): Int = when (chapter) {
-        Chapter.GARAGE -> MIN_PMF_BEFORE_OBSOLESCENCE
+        // The first chapter starts at 20 PMF, so a floor of 15 ended bad runs of the market axis
+        // in three months and no other failure axis could ever fire.
+        Chapter.GARAGE -> 8
         Chapter.VALLEY -> 20
         Chapter.OPEN_DESERT -> 24
         Chapter.LEGACY -> 28
