@@ -55,18 +55,18 @@ class NoteSubmitGatingTest {
     fun `submit stays disabled and explains itself until all four note fields have content`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
-            composeRule.onNodeWithTag("note_submit_blocked_hint").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("note_submit_blocked_hint").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
-            composeRule.onNodeWithTag("note_field_problem").performScrollTo()
+            composeRule.onNodeWithTag("note_field_problem")
                 .performTextInput("تعذر دخول المستخدم على الجهاز")
-            composeRule.onNodeWithTag("note_field_cause").performScrollTo()
+            composeRule.onNodeWithTag("note_field_cause")
                 .performTextInput("سبب العطل توقف الخدمة وقفل الحساب")
-            composeRule.onNodeWithTag("note_field_fix").performScrollTo()
+            composeRule.onNodeWithTag("note_field_fix")
                 .performTextInput("تم فحص الحساب وإصلاح الإعداد عبر الطرفية")
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
-            composeRule.onNodeWithTag("note_field_verification").performScrollTo()
+            composeRule.onNodeWithTag("note_field_verification")
                 .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()

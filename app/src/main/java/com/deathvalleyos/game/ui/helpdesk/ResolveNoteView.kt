@@ -263,15 +263,7 @@ fun ResolveNoteView(
                     tagPrefix = "note_chip_verification_",
                     onSelect = { onUpdateDraft(draft.copy(verification = it)) },
                 )
-            }
 
-            // Pinned footer: why the note cannot be submitted yet, then the two actions.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
                 OutlinedButton(
                     onClick = onRefuseAndEscalate,
                     border = BorderStroke(
@@ -296,7 +288,15 @@ fun ResolveNoteView(
                         color = palette.terracotta,
                     )
                 }
+            }
 
+            // Pinned footer: why the note cannot be submitted yet, then the two actions.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 if (!noteComplete) {
                     Text(
                         text = TagAr.NOTE_SUBMIT_BLOCKED_HINT,
