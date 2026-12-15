@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Neutral stand-ins used only when app/google-services.json is absent. The Google Services
+      plugin generates these two string resources from that file; without it the module would
+      not compile. A build that has the real config uses the generated values and never sees
+      this file. The real config belongs in CI as a secret, not in the repo.
+    -->
+    <string name="firestore_database_id" translatable="false" />
+    <string name="default_web_client_id" translatable="false" />
+</resources>
