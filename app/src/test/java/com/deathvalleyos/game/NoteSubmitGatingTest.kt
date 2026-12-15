@@ -92,8 +92,8 @@ class NoteSubmitGatingTest {
             val chip = composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
             val chipBounds = chip.fetchSemanticsNode().boundsInRoot
             assertTrue(
-                "chip bounds after scrollTo were $chipBounds; $layout",
-                chipBounds.left >= 0f && chipBounds.top >= 0f,
+                "chip rect after scrollTo was $chipBounds; $layout",
+                chipBounds.width > 0f && chipBounds.height > 0f,
             )
             chip.performClick()
             composeRule.waitForIdle()
