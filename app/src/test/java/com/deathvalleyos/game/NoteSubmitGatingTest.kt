@@ -86,7 +86,10 @@ class NoteSubmitGatingTest {
                 "note_chip_fix_0" to "note_field_fix",
                 "note_chip_verification_0" to "note_field_verification",
             ).forEach { (chipTag, fieldTag) ->
+                NoteTestSupport.scrollNoteIntoView(composeRule, fieldTag)
+                composeRule.waitForIdle()
                 NoteTestSupport.scrollNoteIntoView(composeRule, chipTag)
+                composeRule.waitForIdle()
                 composeRule.onNodeWithTag(chipTag).performScrollTo().performClick()
                 composeRule.waitForIdle()
                 assertTrue(
