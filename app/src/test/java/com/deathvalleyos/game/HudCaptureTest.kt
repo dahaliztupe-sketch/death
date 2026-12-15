@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -151,6 +152,12 @@ class HudCaptureTest {
             rule.onNodeWithTag("merge_pick_newest_button").performScrollTo().performClick()
             rule.waitForIdle()
             shot(scenario, "merge-02-after-pick-newest.png")
+            val landed = runCatching {
+                rule.waitUntil(timeoutMillis = 15_000) {
+                    rule.onAllNodesWithTag("ticket_queue").fetchSemanticsNodes().isNotEmpty()
+                }
+            }.isSuccess
+            shot(scenario, if (landed) "merge-03-landed-command.png" else "merge-03-still-merged-dialog.png")
         }
     }
 

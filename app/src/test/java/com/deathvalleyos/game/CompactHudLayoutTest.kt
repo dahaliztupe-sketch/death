@@ -91,7 +91,11 @@ class CompactHudLayoutTest {
         }
         val layout = results.single()
         assertEquals("$tag lines", 1, layout.lineCount)
-        assertFalse("$tag overflowed: ${layout.layoutInput.text}", layout.hasVisualOverflow)
+        assertFalse(
+            "$tag overflowed: text=${layout.layoutInput.text} size=${layout.size} " +
+                "constraints=${layout.layoutInput.constraints} ellipsized=${layout.isLineEllipsized(0)}",
+            layout.hasVisualOverflow,
+        )
         assertFalse("$tag ellipsized: ${layout.layoutInput.text}", layout.isLineEllipsized(0))
     }
 }
