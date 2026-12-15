@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -92,8 +93,14 @@ class NoteSubmitGatingTest {
             ).forEach { (chipTag, fieldTag, anchorBelow) ->
                 NoteTestSupport.scrollNoteIntoView(composeRule, anchorBelow)
                 composeRule.waitForIdle()
-                composeRule.onNodeWithTag(chipTag).performScrollTo().assertIsDisplayed()
-                composeRule.onNodeWithTag(chipTag).performClick()
+                if (!composeRule.onNodeWithTag(chipTag).isDisplayed()) {
+                    NoteTestSupport.scrollNoteIntoView(composeRule, chipTag)
+                    composeRule.waitForIdle()
+                }
+                val chip = composeRule.onNodeWithTag(chipTag)
+                val chipRect = chip.fetchSemanticsNode().boundsInRoot
+                assertTrue("$chipTag not on screen after scrolling; rect=$chipRect", chip.isDisplayed())
+                chip.performClick()
                 composeRule.waitForIdle()
                 assertTrue(
                     "$chipTag tap left $fieldTag empty",
