@@ -40,29 +40,33 @@ class ShiftPathAuditTest {
         rows += "$screen: $tag ${if (h >= 40) "visible ${h}dp" else "NOT VISIBLE ${h}dp"}"
     }
 
+    private fun click(tag: String) {
+        // Some controls are pinned outside their scrolling parent, so there is nothing to scroll to.
+        runCatching { composeRule.onNodeWithTag(tag).performScrollTo().performClick() }
+            .recoverCatching { composeRule.onNodeWithTag(tag).performClick() }
+            .getOrThrow()
+        composeRule.waitForIdle()
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
     fun `a full month of shifts can be played to the end`() {
         File(ApplicationProvider.getApplicationContext<Context>().filesDir, "dvos_saves").deleteRecursively()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        click("start_first_run_button")
 
         for (ticketNo in 1..3) {
             record("M1 t$ticketNo queue", "open_next_ticket_button")
-            composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("open_next_ticket_button")
 
             record("M1 t$ticketNo sheet", "open_sop_button")
             record("M1 t$ticketNo sheet", "open_resolve_note_button")
             record("M1 t$ticketNo sheet", "open_firewall_button")
 
             // SOP -> console, type a command, run it, then back out.
-            composeRule.onNodeWithTag("open_sop_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("open_sop_button")
             record("M1 t$ticketNo sop", "sop_open_console_button")
-            composeRule.onNodeWithTag("sop_open_console_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("sop_open_console_button")
             record("M1 t$ticketNo console", "terminal_input")
             record("M1 t$ticketNo console", "terminal_run_button")
             record("M1 t$ticketNo console", "console_open_note_button")
@@ -71,51 +75,39 @@ class ShiftPathAuditTest {
             composeRule.waitForIdle()
 
             // The firewall is a detour: in and straight back out.
-            composeRule.onNodeWithTag("console_back_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("open_firewall_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("console_back_button")
+            click("open_firewall_button")
             record("M1 t$ticketNo firewall", "fw_open_note_button")
             record("M1 t$ticketNo firewall", "fw_back_ticket_button")
-            composeRule.onNodeWithTag("fw_back_ticket_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("fw_back_ticket_button")
 
             // Note, submit, grade, continue.
-            composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("open_resolve_note_button")
             record("M1 t$ticketNo note", "note_field_problem")
             record("M1 t$ticketNo note", "submit_resolution_button")
             NoteTestSupport.fillResolutionNote(composeRule)
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("submit_resolution_button")
             record("M1 t$ticketNo grade", "grade_continue_button")
-            composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            click("grade_continue_button")
         }
 
         record("M1 shift report", "result_continue_button")
-        composeRule.onNodeWithTag("result_continue_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        click("result_continue_button")
         record("M1 receipt", "stamp_receipt_button")
-        composeRule.onNodeWithTag("stamp_receipt_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        click("stamp_receipt_button")
         record("M1 investment", "skip_investment_button")
-        composeRule.onNodeWithTag("skip_investment_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        click("skip_investment_button")
 
         repeat(6) {
             when {
                 composeRule.onAllNodes(hasTestTag("cinematic_dismiss_button")).fetchSemanticsNodes().isNotEmpty() -> {
-                    composeRule.onNodeWithTag("cinematic_dismiss_button").performClick()
-                    composeRule.waitForIdle()
+                    click("cinematic_dismiss_button")
                 }
                 composeRule.onAllNodes(hasTestTag("edge_option_a")).fetchSemanticsNodes().isNotEmpty() -> {
-                    composeRule.onNodeWithTag("edge_option_a").performScrollTo().performClick()
-                    composeRule.waitForIdle()
+                    click("edge_option_a")
                 }
                 composeRule.onAllNodes(hasTestTag("shock_option_0")).fetchSemanticsNodes().isNotEmpty() -> {
-                    composeRule.onNodeWithTag("shock_option_0").performScrollTo().performClick()
-                    composeRule.waitForIdle()
+                    click("shock_option_0")
                 }
             }
         }
