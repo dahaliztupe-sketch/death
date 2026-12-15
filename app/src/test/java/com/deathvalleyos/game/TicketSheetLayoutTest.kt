@@ -38,8 +38,8 @@ class TicketSheetLayoutTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
-            composeRule.onNodeWithTag("open_resolve_note_button").assertIsDisplayed()
-            composeRule.onNodeWithTag("refuse_escalate_button").assertIsDisplayed()
+            composeRule.assertTappableHeight("open_resolve_note_button")
+            composeRule.assertTappableHeight("refuse_escalate_button")
         }
     }
 }

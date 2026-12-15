@@ -55,6 +55,13 @@ class ModernAgeLandscapeRobolectricTest {
         composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().assertIsDisplayed()
 
+        // The shift itself, sideways: 800x400 leaves the game body 59dp tall before the fix, so the
+        // sheet's finishing action was measured at 0,0,0,0. Opening a ticket now hands it the window.
+        composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.assertTappableHeight("open_resolve_note_button")
+        composeRule.assertTappableHeight("refuse_escalate_button")
+
         // Open 4x2 Executive Department Hub
         composeRule.onNodeWithTag("nav_departments").performClick()
         composeRule.waitForIdle()

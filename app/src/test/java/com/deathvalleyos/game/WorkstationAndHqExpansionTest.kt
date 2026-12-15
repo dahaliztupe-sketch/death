@@ -1,6 +1,7 @@
 package com.deathvalleyos.game
 
 import android.content.Context
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -349,13 +350,12 @@ class WorkstationAndHqExpansionTest {
             composeRule.onNodeWithTag("queue_sort_toggle").performScrollTo().performClick()
             composeRule.onNodeWithTag("queue_filter_all").performScrollTo().performClick()
 
-            // Open ticket collapses WorldHost automatically on compact screen; toggle expands it
+            // Opening a ticket hands the window to the work screen: the HQ strip steps aside so the
+            // sheet's own controls are not pushed below the fold on a 360x640 phone.
             composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("world_host_collapsed").assertIsDisplayed()
-            composeRule.onNodeWithTag("toggle_world_collapse_button").performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("world_host").assertIsDisplayed()
+            composeRule.onNodeWithTag("world_host").assertDoesNotExist()
+            composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
 
             // HQ Map direct room node inspection opens Remote Desktop with node switcher & incident feed
             composeRule.onNodeWithTag("toggle_map_button").performClick()
