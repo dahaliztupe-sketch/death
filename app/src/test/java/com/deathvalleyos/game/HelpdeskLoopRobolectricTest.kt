@@ -180,12 +180,6 @@ class HelpdeskLoopRobolectricTest {
 
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
             NoteTestSupport.scrollNoteIntoView(composeRule, "refused_operator_badge")
-            run {
-                fun r(tag: String) = runCatching {
-                    composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.toString()
-                }.getOrDefault("absent")
-                println("BADGE note=${r("resolve_note")} form=${r("note_form_scroll")} badge=${r("refused_operator_badge")} submit=${r("submit_resolution_button")}")
-            }
             composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
