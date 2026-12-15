@@ -203,36 +203,44 @@ fun CommandScreen(
             .testTag("command_screen"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WorldHost(
-            runState = run,
-            themeMode = uiState.settings.themeMode,
-            reducedMotion = uiState.settings.reducedMotion,
-            isCollapsed = isWorldCollapsed,
-            onToggleCollapse = { userExpandOverride = !isWorldCollapsed },
-            onZoneClick = onInspectRoomFromMap,
-        )
+        // While a ticket is open the work screen owns the window. The HQ strip and the forecast and
+        // SLA banners together took 186dp of a 299dp body on a 360x640 phone, which pushed the SOP
+        // console button, the terminal input, the firewall note button and the sheet's own finishing
+        // actions to y=405 and below, where a player cannot reach them. The SLA clock is on the sheet
+        // and on the note, so nothing here is information the work screen does not already carry.
+        // The crisis stage banner stays: it holds the advance-stage action.
+        if (!inTicketWork) {
+            WorldHost(
+                runState = run,
+                themeMode = uiState.settings.themeMode,
+                reducedMotion = uiState.settings.reducedMotion,
+                isCollapsed = isWorldCollapsed,
+                onToggleCollapse = { userExpandOverride = !isWorldCollapsed },
+                onZoneClick = onInspectRoomFromMap,
+            )
 
-        val slaBanner = run.activeShift?.activeSlaEscalationBannerAr.orEmpty()
-        if (inTicketWork && slaBanner.isNotBlank()) {
-            Surface(
-                color = palette.terracotta.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.5.dp, palette.terracotta),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("sla_escalation_banner"),
-            ) {
-                Text(
-                    text = "${TagAr.SLA_ESCALATION_BANNER_PREFIX} $slaBanner",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.terracotta,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                )
+            val slaBanner = run.activeShift?.activeSlaEscalationBannerAr.orEmpty()
+            if (slaBanner.isNotBlank()) {
+                Surface(
+                    color = palette.terracotta.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.5.dp, palette.terracotta),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("sla_escalation_banner"),
+                ) {
+                    Text(
+                        text = "${TagAr.SLA_ESCALATION_BANNER_PREFIX} $slaBanner",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.terracotta,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
             }
-        }
 
-        ForecastThreatBanner(forecastLineAr = run.forecastLineAr)
+            ForecastThreatBanner(forecastLineAr = run.forecastLineAr)
+        }
 
         val onboardingHint = when (run.month) {
             1 -> TagAr.ONBOARDING_HINT_M1
