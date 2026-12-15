@@ -38,10 +38,11 @@ class TicketSheetReachTest {
             fun rect(tag: String) = runCatching {
                 composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.toString()
             }.getOrDefault("absent")
-            println(
+            org.junit.Assert.assertTrue(
                 "SHEET screen=${rect("command_screen")} sheet=${rect("ticket_sheet")} " +
                     "sop=${rect("open_sop_button")} note=${rect("open_resolve_note_button")} " +
                     "refuse=${rect("refuse_escalate_button")}",
+                false,
             )
         }
     }
