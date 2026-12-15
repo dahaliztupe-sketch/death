@@ -77,6 +77,8 @@ class CompactHudLayoutTest {
                 }
                 pause.performClick()
                 pause.assertContentDescriptionContains("استئناف الساعة", substring = true)
+                // The command screen scrolls; bring the ticket button into view before measuring.
+                rule.onNodeWithTag("open_next_ticket_button").performScrollTo()
                 rule.assertTappableHeight("open_next_ticket_button", minHeight = 48)
             }
         } finally {
