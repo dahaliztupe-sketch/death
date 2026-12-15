@@ -80,17 +80,20 @@ class NoteSubmitGatingTest {
     fun `one tap on each quick draft chip fills all four note fields`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
+
+            // Scroll to the element below each chip so the chip itself ends up in the middle of the
+            // window. Scrolling straight to the chip leaves it on the bottom edge, where it is
+            // clipped and a tap misses it.
             listOf(
-                "note_chip_problem_0" to "note_field_problem",
-                "note_chip_cause_0" to "note_field_cause",
-                "note_chip_fix_0" to "note_field_fix",
-                "note_chip_verification_0" to "note_field_verification",
-            ).forEach { (chipTag, fieldTag) ->
-                NoteTestSupport.scrollNoteIntoView(composeRule, fieldTag)
+                Triple("note_chip_problem_0", "note_field_problem", "note_field_cause"),
+                Triple("note_chip_cause_0", "note_field_cause", "note_field_fix"),
+                Triple("note_chip_fix_0", "note_field_fix", "note_field_verification"),
+                Triple("note_chip_verification_0", "note_field_verification", "submit_resolution_button"),
+            ).forEach { (chipTag, fieldTag, anchorBelow) ->
+                NoteTestSupport.scrollNoteIntoView(composeRule, anchorBelow)
                 composeRule.waitForIdle()
-                NoteTestSupport.scrollNoteIntoView(composeRule, chipTag)
-                composeRule.waitForIdle()
-                composeRule.onNodeWithTag(chipTag).performScrollTo().performClick()
+                composeRule.onNodeWithTag(chipTag).performScrollTo().assertIsDisplayed()
+                composeRule.onNodeWithTag(chipTag).performClick()
                 composeRule.waitForIdle()
                 assertTrue(
                     "$chipTag tap left $fieldTag empty",
