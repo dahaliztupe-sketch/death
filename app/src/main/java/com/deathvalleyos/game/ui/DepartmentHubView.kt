@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Tune
@@ -195,6 +198,15 @@ fun DepartmentHubView(
             onClick = { onSelectDestination(AppDestination.HALL_OF_FAME) },
         ),
         DepartmentTileItem(
+            tag = "dept_tile_contracts_gear",
+            titleAr = TagAr.NAV_CONTRACTS_GEAR,
+            badgeAr = "${TagAr.bidiIsolate(run.activeContracts.size.toString())} عقود • ${TagAr.bidiIsolate(run.installedSecurityGearIds.size.toString())} معدات",
+            icon = Icons.Filled.Security,
+            accent = palette.teal,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.CONTRACTS_GEAR) },
+        ),
+        DepartmentTileItem(
             tag = "dept_tile_campaign_setup",
             titleAr = TagAr.NAV_CAMPAIGN_SETUP,
             badgeAr = run.difficulty.postureBadgeAr,
@@ -211,6 +223,33 @@ fun DepartmentHubView(
             accent = palette.teal,
             artRes = null,
             onClick = { onSelectDestination(AppDestination.GUIDE) },
+        ),
+        DepartmentTileItem(
+            tag = "dept_tile_save_slots",
+            titleAr = TagAr.NAV_SAVE_SLOTS,
+            badgeAr = uiState.activeSlotId.replace("slot_", "خانة "),
+            icon = Icons.Filled.Save,
+            accent = palette.primary,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.SAVE_SLOTS) },
+        ),
+        DepartmentTileItem(
+            tag = "dept_tile_career_profile",
+            titleAr = TagAr.NAV_CAREER_PROFILE,
+            badgeAr = uiState.userProfile?.displayNameAr?.ifBlank { TagAr.NAV_CAREER_PROFILE } ?: TagAr.NAV_CAREER_PROFILE,
+            icon = Icons.Filled.Person,
+            accent = palette.teal,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.CAREER_PROFILE) },
+        ),
+        DepartmentTileItem(
+            tag = "dept_tile_leaderboard",
+            titleAr = TagAr.NAV_LEADERBOARD,
+            badgeAr = TagAr.bidiIsolate((uiState.userProfile?.bestCampaignScore ?: 0L).toString()),
+            icon = Icons.Filled.EmojiEvents,
+            accent = palette.goldTrim,
+            artRes = null,
+            onClick = { onSelectDestination(AppDestination.LEADERBOARD) },
         ),
         DepartmentTileItem(
             tag = "dept_tile_settings",

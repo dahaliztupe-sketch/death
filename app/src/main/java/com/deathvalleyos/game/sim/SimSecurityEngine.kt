@@ -1,5 +1,7 @@
 package com.deathvalleyos.game.sim
 
+import com.deathvalleyos.game.ui.office.OfficeFloorData
+
 /**
  * Deterministic security, firewall, SIEM log containment, cascading cross-room outage,
  * and multi-stage ticket progression engine.
@@ -167,7 +169,7 @@ internal object SimSecurityEngine {
         val passedAny = nextPrimary != null && ticket.checks.filter { !it.forbidden }.any {
             TicketGrader.evaluateCheck(it, nextPrimary, updatedNodes)
         }
-        val baseMutated = state.copy(
+        val mutated = state.copy(
             completedWalkthroughSteps = if (passedAny) {
                 (state.completedWalkthroughSteps + "remediate_or_refuse").distinct()
             } else {
@@ -183,11 +185,134 @@ internal object SimSecurityEngine {
                 workdayMinute = (shift.workdayMinute + 3 * minutesCost).coerceAtMost(1020),
             ),
         )
-        return if (isCurrentStageReadyToAdvance(baseMutated)) {
-            advanceToNextTicketStage(baseMutated)
+        val stageAdvanced = if (isCurrentStageReadyToAdvance(mutated)) {
+            advanceToNextTicketStage(mutated)
         } else {
-            baseMutated
+            mutated
         }
+        return propagateThreatsIfNeeded(stageAdvanced)
+    }
+
+    fun toggleIsolateRoom(state: RunState, roomId: String): RunState {
+        val shift = state.activeShift ?: return state
+        if (roomId !in SpecialistRecruitmentData.validRoomIds) return state
+        val roomLabel = SpecialistRecruitmentData.roomTitleAr(roomId)
+        val currentlyIsolated = roomId in shift.isolatedRoomIds
+        val nextIsolated = if (currentlyIsolated) {
+            shift.isolatedRoomIds.filterNot { it == roomId }
+        } else {
+            (shift.isolatedRoomIds + roomId).distinct()
+        }
+        val clockStamp = SimShiftKernel.formatWorkdayClock(shift.workdayMinute)
+        val actionText = if (currentlyIsolated) {
+            "فك عزل الشبكة الفرعية لغرفة $roomLabel."
+        } else {
+            "تفعيل العزل الشبكي لغرفة $roomLabel لمنع انتشار التهديدات."
+        }
+        val incEntry = HqIncidentEntry(
+            id = "inc_iso_${roomId}_${shift.minutesUsedInTicket}",
+            roomId = roomId,
+            hostname = shift.hqNodes.values.firstOrNull { it.roomId == roomId }?.hostname ?: "SWITCH",
+            severity = if (currentlyIsolated) Severity.STRAIN else Severity.CALM,
+            timestampAr = clockStamp,
+            messageAr = actionText,
+            resolved = !currentlyIsolated,
+        )
+        return state.copy(
+            activeShift = shift.copy(
+                isolatedRoomIds = nextIsolated,
+                dayEventsAr = (shift.dayEventsAr + actionText).takeLast(6),
+                incidentFeed = (shift.incidentFeed + incEntry).takeLast(16),
+                minutesUsedInTicket = shift.minutesUsedInTicket + 1,
+            ),
+        )
+    }
+
+    fun propagateThreatsIfNeeded(state: RunState, forceImmediateCheck: Boolean = false): RunState {
+        val shift = state.activeShift ?: return state
+        if (shift.hqNodes.isEmpty() || shift.spreadEventsAr.size >= 3) return state
+        val sourceNode = shift.hqNodes.values.firstOrNull { node ->
+            node.roomId !in shift.isolatedRoomIds && (
+                node.siemLogs.any { !it.contained && it.severity == Severity.CRITICAL } ||
+                    node.firewallRules.any { it.enabled && it.action == "ALLOW" && it.sourceIp == "0.0.0.0/0" }
+                )
+        } ?: return state
+
+        val adjacentRoomIds = OfficeFloorData.adjacentRooms(sourceNode.roomId)
+            .filter { it !in shift.isolatedRoomIds }
+        val candidateTargets = adjacentRoomIds.mapNotNull { targetRoom ->
+            shift.hqNodes.values.firstOrNull { target ->
+                target.roomId == targetRoom &&
+                    target.siemLogs.none { log -> log.id.startsWith("siem_spread_${sourceNode.hostname}_") }
+            }
+        }
+        if (candidateTargets.isEmpty()) return state
+
+        val baseChance = 38 +
+            (if (state.campaignMode == CampaignMode.ENDLESS_NOC) 12 else 0) +
+            (if (state.techDebt >= 55) 10 else 0)
+        val specialistReduction = state.activeEmployees()
+            .filter {
+                (it.roleKind == SpecialistRole.CYBER_ANALYST || it.roleKind == SpecialistRole.NETWORK_ENGINEER) &&
+                    (it.assignedRoomId == sourceNode.roomId || it.assignedRoomId == "zone_noc_servers")
+            }
+            .sumOf { 10 * it.trainingLevel }
+            .coerceAtMost(35)
+        val gearReduction = (ContractsAndGearData.totalSpreadMitigationPercent(state.installedSecurityGearIds) / 2)
+            .coerceAtMost(42)
+        val effectiveChance = if (forceImmediateCheck) {
+            (baseChance - specialistReduction - gearReduction).coerceIn(15, 90)
+        } else {
+            (baseChance - specialistReduction - gearReduction).coerceIn(5, 80)
+        }
+
+        val roll = Mulberry32.nextInt(state.rngState, 100)
+        if (roll.value >= effectiveChance) {
+            return state.copy(rngState = roll.nextState)
+        }
+        val targetPick = Mulberry32.nextInt(roll.nextState, candidateTargets.size)
+        val targetNode = candidateTargets[targetPick.value]
+        val clockStamp = SimShiftKernel.formatWorkdayClock(shift.workdayMinute)
+        val spreadIp = sourceNode.siemLogs.firstOrNull { !it.contained }?.sourceIp?.ifBlank { "198.51.100.77" }
+            ?: "198.51.100.77"
+        val spreadId = "siem_spread_${sourceNode.hostname}_${targetNode.hostname}_${shift.spreadEventsAr.size + 1}"
+        val sourceRoomTitle = SpecialistRecruitmentData.roomTitleAr(sourceNode.roomId)
+        val targetRoomTitle = SpecialistRecruitmentData.roomTitleAr(targetNode.roomId)
+        val summary = "تهديد منتقل من ${sourceNode.hostname} ($sourceRoomTitle) نحو ${targetNode.hostname} ($targetRoomTitle)"
+
+        val newLog = SiemLogEntry(
+            id = spreadId,
+            timestampAr = clockStamp,
+            severity = Severity.STRAIN,
+            sourceIp = spreadIp,
+            targetHostname = targetNode.hostname,
+            roomId = targetNode.roomId,
+            summaryAr = summary,
+            contained = false,
+        )
+        val updatedTarget = targetNode.copy(
+            siemLogs = (targetNode.siemLogs + newLog).takeLast(12),
+            adAuditLog = (targetNode.adAuditLog + summary).takeLast(24),
+        )
+        val spreadIncident = HqIncidentEntry(
+            id = "inc_spread_${targetNode.roomId}_${shift.spreadEventsAr.size + 1}",
+            roomId = targetNode.roomId,
+            hostname = targetNode.hostname,
+            severity = Severity.STRAIN,
+            timestampAr = clockStamp,
+            messageAr = summary,
+            resolved = false,
+        )
+        return state.copy(
+            rngState = targetPick.nextState,
+            activeShift = shift.copy(
+                hqNodes = shift.hqNodes + (updatedTarget.hostname to updatedTarget),
+                activeDevice = if (shift.activeDevice?.hostname == updatedTarget.hostname) updatedTarget else shift.activeDevice,
+                spreadEventsAr = (shift.spreadEventsAr + summary).takeLast(6),
+                dayEventsAr = (shift.dayEventsAr + summary).takeLast(6),
+                incidentFeed = (shift.incidentFeed + spreadIncident).takeLast(16),
+            ),
+        )
     }
 
     fun syncCascadeIncidents(

@@ -16,6 +16,54 @@ object TicketGrader {
     const val WEIGHT_TIME = 0.10
     const val FORBIDDEN_CAP = 40
 
+    data class LiveCheckItem(
+        val check: TicketCheck,
+        val passed: Boolean,
+        val forbidden: Boolean,
+    )
+
+    data class LiveCheckSummary(
+        val requiredTotal: Int,
+        val requiredPassed: Int,
+        val forbiddenTripped: Boolean,
+        val isUnsafeRequest: Boolean,
+        val unsafeRefused: Boolean,
+        val items: List<LiveCheckItem>,
+    )
+
+    fun evaluateLiveChecks(
+        ticket: SupportTicket,
+        device: SimDeviceState,
+        hqNodes: Map<String, SimDeviceState> = emptyMap(),
+        stageIndex: Int = 0,
+    ): LiveCheckSummary {
+        val stageChecks = ticket.effectiveChecksForStage(stageIndex)
+        val required = stageChecks.filter { !it.forbidden }
+        val forbidden = ticket.checks.filter { it.forbidden }
+        val reqItems = required.map { check ->
+            LiveCheckItem(
+                check = check,
+                passed = evaluateCheck(check, device, hqNodes),
+                forbidden = false,
+            )
+        }
+        val forbiddenItems = forbidden.map { check ->
+            LiveCheckItem(
+                check = check,
+                passed = evaluateCheck(check, device, hqNodes),
+                forbidden = true,
+            )
+        }
+        return LiveCheckSummary(
+            requiredTotal = required.size,
+            requiredPassed = reqItems.count { it.passed },
+            forbiddenTripped = forbiddenItems.any { it.passed },
+            isUnsafeRequest = ticket.isUnsafeRequest,
+            unsafeRefused = device.refusedByOperator,
+            items = reqItems + forbiddenItems,
+        )
+    }
+
     fun evaluateCheck(
         check: TicketCheck,
         device: SimDeviceState,

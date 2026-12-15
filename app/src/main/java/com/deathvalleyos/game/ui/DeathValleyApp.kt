@@ -30,14 +30,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
@@ -52,26 +58,114 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.deathvalleyos.game.cloud.AuthGateRegistry
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.LoopBeat
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameViewModel
 import com.deathvalleyos.game.state.ScreenState
+import com.deathvalleyos.game.ui.account.AccountOnboardingScreen
+import com.deathvalleyos.game.ui.account.AuthScreen
+import com.deathvalleyos.game.ui.account.MergeProgressScreen
 import com.deathvalleyos.game.ui.office.OfficeFloorOverlay
 import com.deathvalleyos.game.ui.theme.DeathValleyTheme
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
+import com.deathvalleyos.game.ui.theme.ThemeMode
+import kotlinx.coroutines.launch
 
 @Composable
-fun DeathValleyApp(
-    gameViewModel: GameViewModel = viewModel(
-        factory = GameViewModel.factory(LocalContext.current.applicationContext as Application),
-    ),
+fun DeathValleyApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val authRepo = remember { AuthGateRegistry.authRepository() }
+    val session by remember(authRepo) {
+        authRepo.sessionFlow()
+    }.collectAsStateWithLifecycle(initialValue = authRepo.currentSession())
+
+    val activeSession = session
+    if (activeSession == null) {
+        DeathValleyTheme(themeMode = ThemeMode.CHARCOAL) {
+            AuthScreen(
+                authRepository = authRepo,
+                themeMode = ThemeMode.CHARCOAL,
+                onAuthenticated = { },
+            )
+        }
+        return
+    }
+
+    key(activeSession.uid) {
+        val gameViewModel: GameViewModel = viewModel(
+            key = activeSession.uid,
+            factory = GameViewModel.factory(
+                application = context.applicationContext as Application,
+                currentUserId = activeSession.uid,
+            ),
+        )
+        AuthenticatedDeathValleyShell(
+            gameViewModel = gameViewModel,
+            googleDisplayName = activeSession.googleDisplayName,
+            onSignOut = {
+                scope.launch { authRepo.signOut(context) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AuthenticatedDeathValleyShell(
+    gameViewModel: GameViewModel,
+    googleDisplayName: String?,
+    onSignOut: () -> Unit,
 ) {
     val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     DeathValleyTheme(themeMode = uiState.settings.themeMode) {
+        if (uiState.isProfileLoading && uiState.userProfile == null) {
+            AuthProfileLoadingScreen(themeMode = uiState.settings.themeMode)
+            return@DeathValleyTheme
+        }
+        if (uiState.profileErrorAr != null && uiState.userProfile == null) {
+            AuthProfileErrorScreen(
+                themeMode = uiState.settings.themeMode,
+                errorMessage = uiState.profileErrorAr.orEmpty(),
+                onRetry = gameViewModel::retryCloudProfileSync,
+                onSignOut = onSignOut,
+            )
+            return@DeathValleyTheme
+        }
+        if (uiState.userProfile == null) {
+            val safeArabicPrefill = googleDisplayName
+                ?.trim()
+                ?.takeIf { name -> name.length >= 2 && !Regex("[A-Za-z]{2,}").containsMatchIn(name) }
+                .orEmpty()
+            AccountOnboardingScreen(
+                themeMode = uiState.settings.themeMode,
+                initialDisplayName = safeArabicPrefill,
+                initialCompanyName = "",
+                isSubmitting = uiState.isProfileLoading,
+                errorMessageAr = uiState.profileErrorAr,
+                onSubmitProfile = gameViewModel::submitOnboardingProfile,
+                onSignOut = onSignOut,
+            )
+            return@DeathValleyTheme
+        }
+        val mergeBundle = uiState.mergePromptBundle
+        if (mergeBundle != null) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val isWideMerge = maxWidth >= 600.dp || maxWidth > maxHeight
+                MergeProgressScreen(
+                    bundle = mergeBundle,
+                    themeMode = uiState.settings.themeMode,
+                    isWide = isWideMerge,
+                    isSyncing = uiState.isCloudSyncing,
+                    onResolveMerge = gameViewModel::resolveMerge,
+                )
+            }
+            return@DeathValleyTheme
+        }
         val isBackEnabled = uiState.activeDestination != AppDestination.COMMAND ||
             uiState.commandSurfaceMode != CommandSurfaceMode.ACTIVE_BEAT
 
@@ -82,7 +176,10 @@ fun DeathValleyApp(
                     gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT)
                 }
                 uiState.activeDestination == AppDestination.TIMELINE ||
-                    uiState.activeDestination == AppDestination.ARCHIVE -> {
+                    uiState.activeDestination == AppDestination.ARCHIVE ||
+                    uiState.activeDestination == AppDestination.SAVE_SLOTS ||
+                    uiState.activeDestination == AppDestination.CAREER_PROFILE ||
+                    uiState.activeDestination == AppDestination.LEADERBOARD -> {
                     gameViewModel.selectDestination(AppDestination.SETTINGS)
                 }
                 uiState.activeDestination == AppDestination.CAMPAIGN_SETUP ||
@@ -95,7 +192,8 @@ fun DeathValleyApp(
                     uiState.activeDestination == AppDestination.BOARDROOM ||
                     uiState.activeDestination == AppDestination.HALL_OF_FAME ||
                     uiState.activeDestination == AppDestination.PRODUCT_TECH ||
-                    uiState.activeDestination == AppDestination.MARKET_RIVALS -> {
+                    uiState.activeDestination == AppDestination.MARKET_RIVALS ||
+                    uiState.activeDestination == AppDestination.CONTRACTS_GEAR -> {
                     gameViewModel.selectDestination(AppDestination.COMPANY)
                 }
                 else -> gameViewModel.selectDestination(AppDestination.COMMAND)
@@ -246,6 +344,7 @@ fun DeathValleyApp(
                                 gameViewModel.openFirewallSiem()
                             },
                             onInspectRoom = gameViewModel::inspectRoomFromMap,
+                            onToggleIsolateRoom = gameViewModel::toggleIsolateRoom,
                             modifier = contentPaddingModifier.widthIn(max = if (isWide) 840.dp else 560.dp),
                         )
                     } else {
@@ -265,8 +364,12 @@ fun DeathValleyApp(
                             AppDestination.HALL_OF_FAME -> TagAr.HALL_OF_FAME_TITLE
                             AppDestination.PRODUCT_TECH -> TagAr.PRODUCT_TECH_TITLE
                             AppDestination.MARKET_RIVALS -> TagAr.MARKET_RIVALS_TITLE
+                            AppDestination.CONTRACTS_GEAR -> TagAr.CONTRACTS_GEAR_TITLE
                             AppDestination.CAMPAIGN_SETUP -> TagAr.SETUP_TITLE
                             AppDestination.GUIDE -> TagAr.GUIDE_TITLE
+                            AppDestination.SAVE_SLOTS -> TagAr.SAVE_SLOTS_TITLE
+                            AppDestination.CAREER_PROFILE -> TagAr.CAREER_PROFILE_TITLE
+                            AppDestination.LEADERBOARD -> TagAr.LEADERBOARD_TITLE
                             AppDestination.SETTINGS -> TagAr.NAV_SETTINGS
                         }
 
@@ -294,16 +397,22 @@ fun DeathValleyApp(
                             }
                         }
 
+                        val hideModalQuickTabsForTicketWork = shiftWorkBeat &&
+                            uiState.runState.activeShift?.activeTicket != null &&
+                            uiState.activeDestination == AppDestination.COMMAND &&
+                            uiState.commandSurfaceMode == CommandSurfaceMode.ACTIVE_BEAT
                         FramedParchmentWindow(
                             titleAr = windowTitle,
                             onShowMap = { gameViewModel.toggleMapOverview() },
                             bottomTabsContent = {
-                                ModalQuickSwitchBar(
-                                    uiState = uiState,
-                                    onOpenDecision = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT) },
-                                    onOpenHub = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.DEPARTMENT_HUB) },
-                                    onSelectDestination = gameViewModel::selectDestination,
-                                )
+                                if (!hideModalQuickTabsForTicketWork) {
+                                    ModalQuickSwitchBar(
+                                        uiState = uiState,
+                                        onOpenDecision = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.ACTIVE_BEAT) },
+                                        onOpenHub = { gameViewModel.setCommandSurfaceMode(CommandSurfaceMode.DEPARTMENT_HUB) },
+                                        onSelectDestination = gameViewModel::selectDestination,
+                                    )
+                                }
                             },
                             modifier = contentPaddingModifier
                                 .widthIn(max = if (isWide) 820.dp else 600.dp)
@@ -334,6 +443,7 @@ fun DeathValleyApp(
                                     isWide = isWide,
                                     gameViewModel = gameViewModel,
                                     context = context,
+                                    onSignOut = onSignOut,
                                 )
                             }
                         }
@@ -404,6 +514,90 @@ private fun ShiftNeedsPortraitNotice() {
                 color = palette.inkMuted,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@Composable
+private fun AuthProfileLoadingScreen(themeMode: ThemeMode) {
+    val palette = LocalDvosPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("auth_profile_loading_card"),
+        contentAlignment = Alignment.Center,
+    ) {
+        ModernAgeDesertMapBackdrop(themeMode = themeMode)
+        Surface(
+            color = palette.surface.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.5.dp, palette.goldTrim),
+            modifier = Modifier.padding(24.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(color = palette.primary)
+                Text(
+                    text = TagAr.AUTH_SIGNING_IN_LABEL,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.ink,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthProfileErrorScreen(
+    themeMode: ThemeMode,
+    errorMessage: String,
+    onRetry: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    val palette = LocalDvosPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("auth_profile_error_card"),
+        contentAlignment = Alignment.Center,
+    ) {
+        ModernAgeDesertMapBackdrop(themeMode = themeMode)
+        Surface(
+            color = palette.surface.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.5.dp, palette.terracotta),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+                .padding(24.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.terracotta,
+                )
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text("إعادة المحاولة", style = MaterialTheme.typography.labelLarge)
+                }
+                OutlinedButton(
+                    onClick = onSignOut,
+                    border = BorderStroke(1.2.dp, palette.terracotta),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(TagAr.AUTH_SIGN_OUT_CTA, style = MaterialTheme.typography.labelLarge, color = palette.terracotta)
+                }
+            }
         }
     }
 }

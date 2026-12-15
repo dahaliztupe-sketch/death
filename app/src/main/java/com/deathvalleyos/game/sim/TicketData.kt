@@ -21,5 +21,6 @@ object TicketData {
         Chapter.LEGACY -> LegacyTicketsData.tickets
     }
 
-    fun findById(id: String): SupportTicket? = ticketsById[id]
+    fun findById(id: String): SupportTicket? =
+        ticketsById[id] ?: ProceduralTicketGenerator.findOrNull(id)
 }

@@ -50,10 +50,12 @@ class WorkstationAndHqExpansionTest {
         context = ApplicationProvider.getApplicationContext()
         saveDir = File(context.filesDir, "dvos_saves")
         saveDir.deleteRecursively()
+        TestCloudHarness.installSignedInTestSession()
     }
 
     @After
     fun tearDown() {
+        TestCloudHarness.reset()
         saveDir.deleteRecursively()
     }
 

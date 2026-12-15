@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.CampaignDifficulty
+import com.deathvalleyos.game.sim.CampaignMode
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
@@ -44,7 +45,7 @@ import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 fun CampaignSetupScreen(
     uiState: GameUiState,
     suggestedRandomSeed: () -> String,
-    onStartCampaign: (seedCode: String, difficulty: CampaignDifficulty) -> Unit,
+    onStartCampaign: (seedCode: String, difficulty: CampaignDifficulty, campaignMode: CampaignMode) -> Unit,
     onOpenGuide: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,6 +54,7 @@ fun CampaignSetupScreen(
     val palette = LocalDvosPalette.current
     var seedCode by remember(uiState.runState.seedCode) { mutableStateOf(uiState.runState.seedCode) }
     var selectedDifficulty by remember(uiState.runState.difficulty) { mutableStateOf(uiState.runState.difficulty) }
+    var selectedMode by remember(uiState.runState.campaignMode) { mutableStateOf(uiState.runState.campaignMode) }
 
     Column(
         modifier = modifier
@@ -172,6 +174,44 @@ fun CampaignSetupScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(TagAr.SETUP_CAMPAIGN_MODE_LABEL, style = MaterialTheme.typography.titleSmall, color = palette.ink, fontWeight = FontWeight.Bold)
+                CampaignMode.entries.forEach { mode ->
+                    val isSelected = selectedMode == mode
+                    Surface(
+                        onClick = { selectedMode = mode },
+                        color = if (isSelected) palette.steelHeader else palette.surfaceVariant,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.5.dp, if (isSelected) palette.goldGlow else palette.goldTrim),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("setup_mode_${mode.id}"),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = mode.labelAr,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (isSelected) palette.goldGlow else palette.ink,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = mode.summaryAr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isSelected) palette.onSteel else palette.inkMuted,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Surface(
+            color = palette.surface,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.5.dp, palette.goldTrim),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(TagAr.SETUP_WORKSTATION_PREFS_LABEL, style = MaterialTheme.typography.titleSmall, color = palette.ink, fontWeight = FontWeight.Bold)
                 FilterChip(
                     selected = uiState.settings.autoPauseOnEscalation,
@@ -183,7 +223,7 @@ fun CampaignSetupScreen(
         }
 
         Button(
-            onClick = { onStartCampaign(seedCode, selectedDifficulty) },
+            onClick = { onStartCampaign(seedCode, selectedDifficulty, selectedMode) },
             colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
             border = BorderStroke(1.5.dp, palette.goldGlow),
             modifier = Modifier

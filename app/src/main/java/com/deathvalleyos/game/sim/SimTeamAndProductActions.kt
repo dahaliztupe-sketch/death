@@ -216,12 +216,15 @@ internal object SimTeamAndProductActions {
         val officeSavings = CustomizationData.totalMonthlyBurnReduction(state.officeCustomization.installedUpgrades)
         val expansionBurn = StrategicMapData.totalMonthlyBurnCost(state.expandedLocationIds)
         val expansionRev = StrategicMapData.totalMonthlyRevenueBonus(state.expandedLocationIds)
+        val gearBurn = ContractsAndGearData.totalMonthlyGearBurn(state.installedSecurityGearIds)
+        val contractRev = state.activeContracts.sumOf { it.monthlyRevenue }
         val debtShock = (state.ventureDebtBurnDelta + state.ongoingOperationalBurnDelta).coerceAtLeast(0)
         val nextBurn = (
             activeEmps.sumOf { it.salary } +
                 rent +
                 BalanceConfig.FOUNDER_LIVING_DRAW +
                 expansionBurn +
+                gearBurn +
                 debtShock -
                 officeSavings
             ).coerceAtLeast(3_000)
@@ -229,7 +232,7 @@ internal object SimTeamAndProductActions {
             pmf = state.productMarketFit,
             techDebt = state.techDebt,
             activeEmployeeCount = activeEmps.size,
-        ) + expansionRev
+        ) + expansionRev + contractRev
         val next = state.copy(
             cash = state.cash - BalanceConfig.SPECIALIST_HIRE_BONUS_COST,
             monthlyBurn = nextBurn,
@@ -301,5 +304,92 @@ internal object SimTeamAndProductActions {
             people = updatedPeople,
             marketLog = (state.marketLog + "إسناد ${person.nameAr} للعمل في $roomLabel.").takeLast(24),
         )
+    }
+
+    fun awardSpecialistXp(
+        people: List<PersonRecord>,
+        targetIds: Set<String>,
+        xpAmount: Int,
+    ): List<PersonRecord> {
+        if (targetIds.isEmpty() || xpAmount <= 0) return people
+        return people.map { p ->
+            if (!p.isEmployee || p.memory.leftCompany || p.id !in targetIds) {
+                p
+            } else {
+                var lvl = p.trainingLevel.coerceIn(1, 5)
+                var curXp = p.xp + xpAmount
+                var curSkill = p.skill
+                var curMorale = p.morale
+                while (lvl < 5 && curXp >= 100) {
+                    curXp -= 100
+                    lvl += 1
+                    curSkill = (curSkill + 4).coerceAtMost(100)
+                    curMorale = (curMorale + 4).coerceAtMost(100)
+                }
+                if (lvl >= 5) curXp = curXp.coerceAtMost(100)
+                p.copy(
+                    xp = curXp,
+                    trainingLevel = lvl,
+                    skill = curSkill,
+                    morale = curMorale,
+                )
+            }
+        }
+    }
+
+    fun toggleRestSpecialist(state: RunState, personId: String): RunState {
+        if (state.gameOver) return state
+        val person = state.people.firstOrNull { it.id == personId } ?: return state
+        if (!person.isEmployee || person.memory.leftCompany) return state
+        val nextRest = !person.restingForShift
+        val updated = state.people.map { p ->
+            if (p.id == personId) p.copy(restingForShift = nextRest) else p
+        }
+        val msg = if (nextRest) {
+            "منح ${person.nameAr} إجازة استشفاء لهذه الوردية."
+        } else {
+            "إلغاء إجازة الاستشفاء وإعادة ${person.nameAr} للوردية."
+        }
+        return state.copy(
+            people = updated,
+            marketLog = (state.marketLog + msg).takeLast(24),
+        )
+    }
+
+    fun canResolveTeamRequestOption(state: RunState, chooseOptionA: Boolean): Boolean {
+        if (state.gameOver) return false
+        val req = state.activeTeamRequest ?: return false
+        val cost = if (chooseOptionA) req.optionACashCost else req.optionBCashCost
+        return state.cash >= cost
+    }
+
+    fun resolveTeamRequest(state: RunState, chooseOptionA: Boolean): RunState {
+        if (!canResolveTeamRequestOption(state, chooseOptionA)) return state
+        val req = state.activeTeamRequest ?: return state
+        val cost = if (chooseOptionA) req.optionACashCost else req.optionBCashCost
+        val fatigueDelta = if (chooseOptionA) req.optionAFatigueDelta else req.optionBFatigueDelta
+        val moraleDelta = if (chooseOptionA) req.optionAMoraleDelta else req.optionBMoraleDelta
+        val xpBonus = if (chooseOptionA) req.optionAXpBonus else req.optionBXpBonus
+        val adjusted = state.people.map { p ->
+            if (p.id == req.personId && p.isEmployee && !p.memory.leftCompany) {
+                p.copy(
+                    fatigue = (p.fatigue + fatigueDelta).coerceIn(0, 100),
+                    morale = (p.morale + moraleDelta).coerceIn(0, 100),
+                )
+            } else {
+                p
+            }
+        }
+        val withXp = awardSpecialistXp(adjusted, setOf(req.personId), xpBonus)
+        val choiceLabel = if (chooseOptionA) req.optionALabelAr else req.optionBLabelAr
+        val next = state.copy(
+            cash = state.cash - cost,
+            people = withXp,
+            activeTeamRequest = null,
+            resolvedTeamRequestIds = (state.resolvedTeamRequestIds + req.id).distinct(),
+            marketLog = (state.marketLog + "استجابة لطلب ${req.personNameAr}: $choiceLabel.").takeLast(24),
+        )
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(next)
+            .copy(forecastLineAr = SimTickKernel.computeForecast(next, SimTickKernel.pickCardForMonth(next)))
     }
 }

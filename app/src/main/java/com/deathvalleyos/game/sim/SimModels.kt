@@ -71,6 +71,39 @@ data class PersonRecord(
     val roleKind: SpecialistRole = SpecialistRole.NONE,
     val trainingLevel: Int = 1,
     val assignedRoomId: String = "zone_helpdesk",
+    val xp: Int = 0,
+    val fatigue: Int = 0,
+    val restingForShift: Boolean = false,
+)
+
+@JsonClass(generateAdapter = true)
+data class ActiveClientContract(
+    val contractId: String = "",
+    val clientNameAr: String = "",
+    val monthlyRevenue: Int = 0,
+    val minAvgScore: Int = 70,
+    val penaltyCash: Int = 0,
+    val monthsRemaining: Int = 3,
+    val totalMonths: Int = 3,
+)
+
+@JsonClass(generateAdapter = true)
+data class TeamLiveRequest(
+    val id: String = "",
+    val personId: String = "",
+    val personNameAr: String = "",
+    val titleAr: String = "",
+    val bodyAr: String = "",
+    val optionALabelAr: String = "",
+    val optionACashCost: Int = 0,
+    val optionAFatigueDelta: Int = 0,
+    val optionAMoraleDelta: Int = 0,
+    val optionAXpBonus: Int = 0,
+    val optionBLabelAr: String = "",
+    val optionBCashCost: Int = 0,
+    val optionBFatigueDelta: Int = 0,
+    val optionBMoraleDelta: Int = 0,
+    val optionBXpBonus: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -130,6 +163,9 @@ data class MonthReceipt(
     val automationSavings: Int = 0,
     val slaPenaltyCash: Int = 0,
     val slaEscalatedCount: Int = 0,
+    val contractRevenue: Int = 0,
+    val contractPenaltyCash: Int = 0,
+    val securityGearBurn: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -288,6 +324,8 @@ data class ArchiveEntry(
     val completedMissionsCount: Int = 0,
     val unlockedUpgradesCount: Int = 0,
     val averageGrade: Int = 0,
+    val campaignMode: CampaignMode = CampaignMode.STORY,
+    val endlessWaveReached: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
@@ -366,6 +404,14 @@ data class RunState(
     val walkthroughDismissed: Boolean = false,
     val completedWalkthroughSteps: List<String> = emptyList(),
     val automationCredits: Int = 0,
+    val campaignMode: CampaignMode = CampaignMode.STORY,
+    val endlessWave: Int = 0,
+    val bestEndlessWave: Int = 0,
+    val endlessUnlocked: Boolean = false,
+    val activeContracts: List<ActiveClientContract> = emptyList(),
+    val installedSecurityGearIds: List<String> = emptyList(),
+    val activeTeamRequest: TeamLiveRequest? = null,
+    val resolvedTeamRequestIds: List<String> = emptyList(),
 ) {
     /**
      * Runway in months is always computed from current cash & net burn, never stored twice.

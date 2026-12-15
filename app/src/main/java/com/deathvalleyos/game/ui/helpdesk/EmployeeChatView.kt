@@ -68,48 +68,9 @@ fun EmployeeChatView(
             .testTag("employee_chat_view"),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Surface(
-                color = palette.steelHeader,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, palette.goldTrim),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(palette.teal),
-                        )
-                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = palette.goldGlow, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = "محادثة ${ticket.requesterNameAr}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = palette.onSteel,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = device.hostname,
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
-                            color = palette.goldGlow,
-                        )
-                    }
-                }
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -168,6 +129,45 @@ fun EmployeeChatView(
                         text = if (alreadyAsked) "$labelAr (تم الطرح)" else labelAr,
                         style = MaterialTheme.typography.labelMedium,
                     )
+                }
+            }
+
+            Surface(
+                color = palette.steelHeader,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, palette.goldTrim),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(palette.teal),
+                        )
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = palette.goldGlow, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = "محادثة ${ticket.requesterNameAr}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.onSteel,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = device.hostname,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                            color = palette.goldGlow,
+                        )
+                    }
                 }
             }
 

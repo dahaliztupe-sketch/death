@@ -42,10 +42,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.CampaignMode
 import com.deathvalleyos.game.sim.CardOption
 import com.deathvalleyos.game.sim.ConversationChoice
 import com.deathvalleyos.game.sim.EconomicShockOption
@@ -57,8 +60,11 @@ import com.deathvalleyos.game.sim.NegotiationStance
 import com.deathvalleyos.game.sim.ResolveNoteDraft
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.ShiftState
+import com.deathvalleyos.game.sim.SimDeviceState
 import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.sim.SupportTicket
 import com.deathvalleyos.game.sim.TicketData
+import com.deathvalleyos.game.sim.TicketGrader
 import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameUiState
@@ -67,6 +73,7 @@ import com.deathvalleyos.game.ui.helpdesk.ActiveDirectoryView
 import com.deathvalleyos.game.ui.helpdesk.DeviceConsoleView
 import com.deathvalleyos.game.ui.helpdesk.EmployeeChatView
 import com.deathvalleyos.game.ui.helpdesk.FirewallSiemView
+import com.deathvalleyos.game.ui.helpdesk.FirstShiftTutorialBanner
 import com.deathvalleyos.game.ui.helpdesk.GradeCardView
 import com.deathvalleyos.game.ui.helpdesk.RemoteDesktopView
 import com.deathvalleyos.game.ui.helpdesk.ResolveNoteView
@@ -135,6 +142,10 @@ fun CommandScreen(
     onRestoreUpstreamNode: (String) -> Unit = {},
     onAdvanceTicketStage: () -> Unit = {},
     onInspectRoomFromMap: (String) -> Unit = {},
+    onToggleIsolateRoom: (String) -> Unit = {},
+    onEnterEndlessNoc: () -> Unit = {},
+    onLiveChecksExpanded: () -> Unit = {},
+    onSkipFirstShiftTutorial: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalDvosPalette.current
@@ -201,9 +212,9 @@ fun CommandScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = if (inTicketWork) 2.dp else 8.dp)
             .testTag("command_screen"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (inTicketWork) 4.dp else 8.dp),
     ) {
         // While a ticket is open the work screen owns the window. The HQ strip and the forecast and
         // SLA banners together took 186dp of a 299dp body on a 360x640 phone, which pushed the SOP
@@ -323,18 +334,67 @@ fun CommandScreen(
                         )
                     }
                 }
+                if (run.campaignMode == CampaignMode.ENDLESS_NOC && !inTicketWork) {
+                    Surface(
+                        color = palette.steelHeader,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.2.dp, palette.goldGlow),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("endless_noc_wave_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${TagAr.ENDLESS_WAVE_PREFIX} ${TagAr.bidiIsolate(run.endlessWave.toString())}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = palette.goldGlow,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "${TagAr.ENDLESS_BEST_WAVE_PREFIX} ${TagAr.bidiIsolate(run.bestEndlessWave.toString())}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.onSteel,
+                            )
+                        }
+                    }
+                }
                 if (inTicketWork) {
-                    WorkstationToolSwitchBar(
-                        currentBeat = run.beat,
-                        onOpenTicketSheet = onReturnToTicketSheet,
-                        onOpenEmployeeChat = onOpenEmployeeChat,
-                        onOpenAducPanel = onOpenAducPanel,
-                        onOpenRemoteDesktop = onOpenRemoteDesktop,
-                        onOpenDeviceConsole = onOpenDeviceConsole,
-                        onOpenFirewallSiem = onOpenFirewallSiem,
-                        onOpenSopBinder = onOpenSopBinder,
-                        onOpenResolveNote = onOpenResolveNote,
-                    )
+                    val liveShift = run.activeShift
+                    val liveTicket = liveShift?.activeTicket
+                    val liveDevice = liveShift?.activeDevice
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        WorkstationToolSwitchBar(
+                            currentBeat = run.beat,
+                            onOpenTicketSheet = onReturnToTicketSheet,
+                            onOpenEmployeeChat = onOpenEmployeeChat,
+                            onOpenAducPanel = onOpenAducPanel,
+                            onOpenRemoteDesktop = onOpenRemoteDesktop,
+                            onOpenDeviceConsole = onOpenDeviceConsole,
+                            onOpenFirewallSiem = onOpenFirewallSiem,
+                            onOpenSopBinder = onOpenSopBinder,
+                            onOpenResolveNote = onOpenResolveNote,
+                        )
+                        if (liveShift != null && liveTicket != null && liveDevice != null) {
+                            LiveCheckHudBar(
+                                ticket = liveTicket,
+                                device = liveDevice,
+                                hqNodes = liveShift.hqNodes,
+                                stageIndex = liveShift.activeTicketStageIndex,
+                                onExpanded = onLiveChecksExpanded,
+                            )
+                        }
+                        uiState.firstShiftTutorial?.let { tutorialState ->
+                            FirstShiftTutorialBanner(
+                                tutorial = tutorialState,
+                                compact = true,
+                                onSkip = onSkipFirstShiftTutorial,
+                            )
+                        }
+                    }
                 }
 
                 val useTabletSplit = isWide &&
@@ -359,13 +419,20 @@ fun CommandScreen(
 
                         when (beat) {
                             LoopBeat.TICKET_QUEUE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                uiState.firstShiftTutorial?.let { tutorialState ->
+                                    FirstShiftTutorialBanner(
+                                        tutorial = tutorialState,
+                                        compact = false,
+                                        onSkip = onSkipFirstShiftTutorial,
+                                    )
+                                }
                                 if (shift != null) {
                                     TicketQueueView(
                                         shift = shift,
                                         onOpenTicket = onOpenTicket,
                                         activeEmployees = run.activeEmployees(),
                                         maxDelegationsPerEmployee = SimEngine.maxDelegationsPerEmployee(run),
-                                        walkthroughActive = run.month == 1 && !run.walkthroughDismissed,
+                                        walkthroughActive = run.month == 1 && !run.walkthroughDismissed && uiState.firstShiftTutorial == null,
                                         completedWalkthroughSteps = run.completedWalkthroughSteps,
                                         onDismissWalkthrough = onDismissWalkthrough,
                                         onDelegateTicket = onDelegateTicket,
@@ -478,6 +545,8 @@ fun CommandScreen(
                                     onRestoreUpstream = onRestoreUpstreamNode,
                                     onOpenResolveNote = onOpenResolveNote,
                                     onBackToTicket = onReturnToTicketSheet,
+                                    isolatedRoomIds = shift.isolatedRoomIds,
+                                    onToggleIsolateRoom = onToggleIsolateRoom,
                                     stageContext = stageContext,
                                 )
                             }
@@ -577,6 +646,7 @@ fun CommandScreen(
                                 onContinueNextChapter = onContinueNextChapter,
                                 onNewRun = onNewRun,
                                 onOpenHallOfFame = onOpenHallOfFame,
+                                onEnterEndlessNoc = onEnterEndlessNoc,
                             )
                         }
                     }
@@ -705,38 +775,179 @@ private fun WorkstationToolSwitchBar(
     onOpenSopBinder: () -> Unit,
     onOpenResolveNote: () -> Unit,
 ) {
+    val palette = LocalDvosPalette.current
     val tabs = listOf(
         Triple(LoopBeat.TICKET_OPEN, "الملف" to "tool_tab_ticket", onOpenTicketSheet),
         Triple(LoopBeat.EMPLOYEE_CHAT, "الموظف" to "tool_tab_chat", onOpenEmployeeChat),
         Triple(LoopBeat.ADUC_PANEL, "الهوية" to "tool_tab_aduc", onOpenAducPanel),
         Triple(LoopBeat.REMOTE_DESKTOP, "عن بعد" to "tool_tab_rdp", onOpenRemoteDesktop),
         Triple(LoopBeat.DEVICE_CONSOLE, "الطرفية" to "tool_tab_console", onOpenDeviceConsole),
-        Triple(LoopBeat.FIREWALL_SIEM, TagAr.TOOL_TAB_FIREWALL to "tool_tab_firewall", onOpenFirewallSiem),
+        Triple(LoopBeat.FIREWALL_SIEM, "الجدار" to "tool_tab_firewall", onOpenFirewallSiem),
         Triple(LoopBeat.SOP_BINDER, "الإجراء" to "tool_tab_sop", onOpenSopBinder),
         Triple(LoopBeat.RESOLVE_NOTE, "الحل" to "tool_tab_note", onOpenResolveNote),
     )
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .testTag("workstation_tool_bar"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        tabs.forEach { (beat, labelAndTag, action) ->
-            FilterChip(
-                selected = currentBeat == beat,
-                onClick = action,
-                label = {
-                    Text(
-                        text = labelAndTag.first,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+        tabs.chunked(4).forEach { rowTabs ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                rowTabs.forEach { (beat, labelAndTag, action) ->
+                    val isSelected = currentBeat == beat
+                    Surface(
+                        onClick = action,
+                        color = if (isSelected) palette.steelHeader else palette.surfaceVariant,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) palette.goldGlow else palette.goldTrim.copy(alpha = 0.7f),
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .semantics { selected = isSelected }
+                            .testTag(labelAndTag.second),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = labelAndTag.first,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSelected) palette.goldGlow else palette.ink,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveCheckHudBar(
+    ticket: SupportTicket,
+    device: SimDeviceState,
+    hqNodes: Map<String, SimDeviceState>,
+    stageIndex: Int,
+    onExpanded: () -> Unit = {},
+) {
+    val palette = LocalDvosPalette.current
+    val summary = remember(ticket.id, device, hqNodes, stageIndex) {
+        TicketGrader.evaluateLiveChecks(ticket, device, hqNodes, stageIndex)
+    }
+    var expanded by rememberSaveable(ticket.id) { mutableStateOf(false) }
+    val statusColor = when {
+        summary.forbiddenTripped -> palette.terracotta
+        summary.isUnsafeRequest && summary.unsafeRefused -> palette.teal
+        summary.requiredTotal > 0 && summary.requiredPassed == summary.requiredTotal -> palette.teal
+        else -> palette.amber
+    }
+
+    Surface(
+        color = palette.surfaceVariant.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.2.dp, statusColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("live_checks_hud"),
+    ) {
+        Column {
+            Surface(
+                onClick = {
+                    val next = !expanded
+                    expanded = next
+                    if (next) onExpanded()
                 },
+                color = palette.surfaceVariant.copy(alpha = 0.0f),
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag(labelAndTag.second),
-            )
+                    .testTag("live_checks_toggle_button"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val progressText = if (summary.forbiddenTripped) {
+                        TagAr.LIVE_CHECKS_FORBIDDEN_ALERT
+                    } else if (summary.isUnsafeRequest && summary.unsafeRefused) {
+                        "${TagAr.LIVE_CHECKS_HEADER}: ${TagAr.NOTE_REFUSED_ACTIVE_BADGE}"
+                    } else {
+                        "${TagAr.LIVE_CHECKS_HEADER}: ${TagAr.bidiIsolate("${summary.requiredPassed}/${summary.requiredTotal}")}"
+                    }
+                    Text(
+                        text = progressText,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = statusColor,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (expanded) TagAr.LIVE_CHECKS_HIDE_CTA else TagAr.LIVE_CHECKS_SHOW_CTA,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            if (expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
+                        .testTag("live_checks_list"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    summary.items.forEachIndexed { idx, item ->
+                        val badge = when {
+                            item.forbidden && item.passed -> "مخالف"
+                            item.forbidden -> "محظور"
+                            item.passed -> "مكتمل"
+                            else -> "متبقٍ"
+                        }
+                        val itemColor = when {
+                            item.forbidden && item.passed -> palette.terracotta
+                            item.forbidden -> palette.inkMuted
+                            item.passed -> palette.teal
+                            else -> palette.amber
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("live_check_item_$idx"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "• ${item.check.descriptionAr.ifBlank { item.check.target }}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = itemColor,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

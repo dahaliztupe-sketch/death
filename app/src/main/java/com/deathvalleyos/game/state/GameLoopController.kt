@@ -42,7 +42,8 @@ internal class GameLoopController(
             (AppDestination.HQ_STUDIO to ScreenState.SUCCESS) +
             (AppDestination.BOARDROOM to ScreenState.SUCCESS) +
             (AppDestination.PRODUCT_TECH to ScreenState.SUCCESS) +
-            (AppDestination.MARKET_RIVALS to ScreenState.SUCCESS)
+            (AppDestination.MARKET_RIVALS to ScreenState.SUCCESS) +
+            (AppDestination.CONTRACTS_GEAR to ScreenState.SUCCESS)
 
     private fun maybeEmitFatefulDecisionMoment(run: RunState) {
         if (run.gameOver) return
@@ -416,6 +417,10 @@ internal class GameLoopController(
 
     fun restoreUpstreamNode(targetHostname: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.RDP_CONNECT) {
         SimEngine.restoreUpstreamNode(it, targetHostname)
+    }
+
+    fun toggleIsolateRoom(roomId: String) = mutateShiftWithCue(GameAudioAndHaptics.Cue.DECISION_STRAIN) {
+        SimEngine.toggleIsolateRoom(it, roomId)
     }
 
     fun advanceTicketStage() = mutateShiftWithCue(GameAudioAndHaptics.Cue.CARD_SNAP) {

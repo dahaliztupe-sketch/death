@@ -29,9 +29,11 @@ class FounderGuideSetupAndReceiptUiTest {
         override fun before() {
             val ctx = ApplicationProvider.getApplicationContext<Context>()
             File(ctx.filesDir, "dvos_saves").deleteRecursively()
+            TestCloudHarness.installSignedInTestSession()
         }
 
         override fun after() {
+            TestCloudHarness.reset()
             val ctx = ApplicationProvider.getApplicationContext<Context>()
             File(ctx.filesDir, "dvos_saves").deleteRecursively()
         }

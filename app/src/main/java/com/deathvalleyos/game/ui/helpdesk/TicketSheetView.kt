@@ -79,8 +79,8 @@ fun TicketSheetView(
             .testTag("ticket_sheet"),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
                 color = palette.steelHeader,
@@ -89,14 +89,16 @@ fun TicketSheetView(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = "${TagAr.HELPDESK_RANK_PREFIX} ${ticket.rank.titleAr} · ${ticket.titleAr}",
                         style = MaterialTheme.typography.titleSmall,
                         color = palette.onSteel,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),

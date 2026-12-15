@@ -66,6 +66,8 @@ fun HallOfFameScreen(
     onBackToCompany: () -> Unit,
     onRetryError: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLeaderboard: () -> Unit = {},
+    onOpenCareerProfile: () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val run = uiState.runState
@@ -394,6 +396,31 @@ fun HallOfFameScreen(
                     .testTag("hall_back_company_button"),
             ) {
                 Text(TagAr.NAV_COMPANY, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onOpenLeaderboard,
+                border = BorderStroke(1.2.dp, palette.goldGlow),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("hall_open_leaderboard_button"),
+            ) {
+                Text(TagAr.NAV_LEADERBOARD, style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onOpenCareerProfile,
+                border = BorderStroke(1.2.dp, palette.teal),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("hall_open_career_profile_button"),
+            ) {
+                Text(TagAr.NAV_CAREER_PROFILE, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

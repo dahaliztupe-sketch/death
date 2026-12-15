@@ -55,6 +55,8 @@ fun MoreAndSettingsScreen(
     onNewRun: () -> Unit,
     modifier: Modifier = Modifier,
     onSetAutoPauseOnEscalation: (Boolean) -> Unit = {},
+    onReplayTutorial: () -> Unit = {},
+    onSignOut: () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val settings = uiState.settings
@@ -119,12 +121,21 @@ fun MoreAndSettingsScreen(
                 Text(TagAr.NAV_BOARDROOM, style = MaterialTheme.typography.labelLarge)
             }
         }
-        OutlinedButton(
-            onClick = { onSelectSubDestination(AppDestination.HALL_OF_FAME) },
-            border = BorderStroke(1.2.dp, palette.goldTrim),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_hall_of_fame_tab"),
-        ) {
-            Text(TagAr.NAV_HALL_OF_FAME, style = MaterialTheme.typography.labelLarge)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { onSelectSubDestination(AppDestination.HALL_OF_FAME) },
+                border = BorderStroke(1.2.dp, palette.goldTrim),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("open_hall_of_fame_tab"),
+            ) {
+                Text(TagAr.NAV_HALL_OF_FAME, style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = { onSelectSubDestination(AppDestination.CONTRACTS_GEAR) },
+                border = BorderStroke(1.2.dp, palette.goldTrim),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("open_contracts_gear_tab"),
+            ) {
+                Text(TagAr.NAV_CONTRACTS_GEAR, style = MaterialTheme.typography.labelLarge)
+            }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
@@ -141,6 +152,45 @@ fun MoreAndSettingsScreen(
             ) {
                 Text(TagAr.NAV_GUIDE, style = MaterialTheme.typography.labelLarge)
             }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { onSelectSubDestination(AppDestination.SAVE_SLOTS) },
+                border = BorderStroke(1.2.dp, palette.goldGlow),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("open_save_slots_tab"),
+            ) {
+                Text(TagAr.NAV_SAVE_SLOTS, style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = { onSelectSubDestination(AppDestination.CAREER_PROFILE) },
+                border = BorderStroke(1.2.dp, palette.goldGlow),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("open_career_profile_tab"),
+            ) {
+                Text(TagAr.NAV_CAREER_PROFILE, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { onSelectSubDestination(AppDestination.LEADERBOARD) },
+                border = BorderStroke(1.2.dp, palette.teal),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("open_leaderboard_tab"),
+            ) {
+                Text(TagAr.NAV_LEADERBOARD, style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onReplayTutorial,
+                border = BorderStroke(1.2.dp, palette.goldTrim),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings_replay_tutorial_button"),
+            ) {
+                Text(TagAr.TUTORIAL_REPLAY_CTA, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        OutlinedButton(
+            onClick = onSignOut,
+            border = BorderStroke(1.2.dp, palette.terracotta),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_sign_out_button"),
+        ) {
+            Text(TagAr.AUTH_SIGN_OUT_CTA, style = MaterialTheme.typography.labelLarge, color = palette.terracotta)
         }
 
         Surface(

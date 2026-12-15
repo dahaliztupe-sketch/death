@@ -91,60 +91,9 @@ fun RemoteDesktopView(
             .testTag("remote_desktop_view"),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // Remote Desktop Window Chrome
-            Surface(
-                color = palette.steelHeader,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.2.dp, palette.goldTrim),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(pixel.phosphorOk),
-                        )
-                        Icon(
-                            imageVector = Icons.Filled.DesktopWindows,
-                            contentDescription = "سطح المكتب البعيد",
-                            tint = palette.goldGlow,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = "سطح المكتب البعيد",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = palette.onSteel,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = device.hostname,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = JetBrainsMonoFamily,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = palette.goldGlow,
-                        )
-                    }
-                }
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -202,6 +151,57 @@ fun RemoteDesktopView(
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.primary,
                     )
+                }
+            }
+
+            // Remote Desktop Window Chrome
+            Surface(
+                color = palette.steelHeader,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.2.dp, palette.goldTrim),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(pixel.phosphorOk),
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.DesktopWindows,
+                            contentDescription = "سطح المكتب البعيد",
+                            tint = palette.goldGlow,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "سطح المكتب البعيد",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.onSteel,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = device.hostname,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = JetBrainsMonoFamily,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = palette.goldGlow,
+                        )
+                    }
                 }
             }
 

@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserAccountProfile": {
+      "title": "UserAccountProfile",
+      "description": "Private Founder account profile, career statistics, cumulative badges, and tutorial state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayNameAr": { "type": "string", "description": "Player founder nickname (2-40 chars)." },
+        "companyNameAr": { "type": "string", "description": "Player startup/company name (2-50 chars)." },
+        "emblemId": { "type": "string", "enum": ["shield", "falcon", "oasis", "circuit", "crown", "compass"] },
+        "specializationId": { "type": "string", "enum": ["STABILITY_ARCHITECT", "SECURITY_ANALYST", "OPS_DIRECTOR"] },
+        "activeSlotId": { "type": "string", "enum": ["slot_1", "slot_2", "slot_3"] },
+        "tutorialCompleted": { "type": "boolean" },
+        "totalTicketsSolved": { "type": "integer" },
+        "totalCampaignsCompleted": { "type": "integer" },
+        "bestCampaignScore": { "type": "integer" },
+        "bestEndlessWave": { "type": "integer" },
+        "unlockedAchievementIds": { "type": "array", "description": "Bounded list (max 32) of cumulative achievement IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp set at creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp updated on profile/career mutation." }
+      },
+      "required": [
+        "userId",
+        "displayNameAr",
+        "companyNameAr",
+        "emblemId",
+        "specializationId",
+        "activeSlotId",
+        "tutorialCompleted",
+        "totalTicketsSolved",
+        "totalCampaignsCompleted",
+        "bestCampaignScore",
+        "bestEndlessWave",
+        "unlockedAchievementIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSaveSlot": {
+      "title": "CloudSaveSlot",
+      "description": "One of up to 3 independent campaign/endless save slots stored natively for the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "slotNumber": { "type": "integer" },
+        "companyNameAr": { "type": "string" },
+        "seedCode": { "type": "string" },
+        "campaignMode": { "type": "string", "enum": ["STORY", "ENDLESS_NOC"] },
+        "difficulty": { "type": "string", "enum": ["STANDARD", "GENEROUS_SEED", "BOOTSTRAPPED_STRICT"] },
+        "month": { "type": "integer" },
+        "endlessWave": { "type": "integer" },
+        "cash": { "type": "integer" },
+        "pmf": { "type": "integer" },
+        "clientUpdatedAtMs": { "type": "integer" },
+        "runData": { "type": "object", "description": "Native Map representation of RunState." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "slotNumber",
+        "companyNameAr",
+        "seedCode",
+        "campaignMode",
+        "difficulty",
+        "month",
+        "endlessWave",
+        "cash",
+        "pmf",
+        "clientUpdatedAtMs",
+        "runData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudArchiveEntry": {
+      "title": "CloudArchiveEntry",
+      "description": "Completed campaign or endless run archive record under the owning user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entryData": { "type": "object", "description": "Native Map representation of ArchiveEntry." },
+        "legacyScore": { "type": "integer" },
+        "endlessWaveReached": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "entryData", "legacyScore", "endlessWaveReached", "createdAt", "updatedAt"]
+    },
+    "GlobalLeaderboardEntry": {
+      "title": "GlobalLeaderboardEntry",
+      "description": "Publicly visible ranking summary (strictly PII-free) writable only by its owning user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "displayNameAr": { "type": "string" },
+        "companyNameAr": { "type": "string" },
+        "emblemId": { "type": "string", "enum": ["shield", "falcon", "oasis", "circuit", "crown", "compass"] },
+        "specializationId": { "type": "string", "enum": ["STABILITY_ARCHITECT", "SECURITY_ANALYST", "OPS_DIRECTOR"] },
+        "bestCampaignScore": { "type": "integer" },
+        "bestEndlessWave": { "type": "integer" },
+        "achievementCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "visibility",
+        "displayNameAr",
+        "companyNameAr",
+        "emblemId",
+        "specializationId",
+        "bestCampaignScore",
+        "bestEndlessWave",
+        "achievementCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountProfile" },
+      "description": "Private Founder account profile and cumulative career stats"
+    },
+    "/users/{userId}/saveSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/CloudSaveSlot" },
+      "description": "Three independent cloud save slots for the user"
+    },
+    "/users/{userId}/archiveEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CloudArchiveEntry" },
+      "description": "User's completed campaign and endless mode archive runs"
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/GlobalLeaderboardEntry" },
+      "description": "PII-free public global leaderboard listing keyed by userId"
+    }
+  }
+}

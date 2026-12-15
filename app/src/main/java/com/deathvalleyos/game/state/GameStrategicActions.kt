@@ -2,9 +2,11 @@ package com.deathvalleyos.game.state
 
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.BoardAndReportsData
+import com.deathvalleyos.game.sim.ContractsAndGearData
 import com.deathvalleyos.game.sim.CustomizationData
 import com.deathvalleyos.game.sim.EconomicShockOption
 import com.deathvalleyos.game.sim.FounderCustomization
+import com.deathvalleyos.game.sim.SecurityGearSpec
 import com.deathvalleyos.game.sim.LoopBeat
 import com.deathvalleyos.game.sim.MissionsData
 import com.deathvalleyos.game.sim.NegotiationStance
@@ -247,6 +249,72 @@ internal class GameStrategicActions(
             TagAr.CINEMATIC_MILESTONE_TITLE,
             "إنجاز المهمة: ${mission.titleAr}",
             mission.reward.summaryAr,
+            false,
+        )
+    }
+
+    fun signContract(contractId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            if (!SimEngine.canSignContract(current.runState, contractId)) return@update current
+            val next = SimEngine.signContract(current.runState, contractId)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates +
+                    (AppDestination.CONTRACTS_GEAR to ScreenState.SUCCESS) +
+                    (AppDestination.COMPANY to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.EVENT_EXPANSION, settingsUsed)
+        audio.vibrateCommit(settingsUsed.reducedMotion)
+        enqueuePersistRun(resolved)
+    }
+
+    fun cancelContract(contractId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.cancelContract(current.runState, contractId)
+            if (next == current.runState) return@update current
+            nextRun = next
+            current.copy(runState = next)
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.UI_TAP, settingsUsed)
+        enqueuePersistRun(resolved)
+    }
+
+    fun buySecurityGear(gearId: String) {
+        audio.unlockOnFirstGesture()
+        var boughtGear: SecurityGearSpec? = null
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            if (!SimEngine.canBuySecurityGear(current.runState, gearId)) return@update current
+            boughtGear = ContractsAndGearData.findGearById(gearId)
+            val next = SimEngine.buySecurityGear(current.runState, gearId)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates +
+                    (AppDestination.CONTRACTS_GEAR to ScreenState.SUCCESS) +
+                    (AppDestination.COMPANY to ScreenState.SUCCESS),
+            )
+        }
+        val gear = boughtGear ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.EVENT_EXPANSION, settingsUsed)
+        audio.vibrateCommit(settingsUsed.reducedMotion)
+        nextRun?.let(enqueuePersistRun)
+        emitCinematicMoment(
+            CinematicEventKind.MILESTONE_ACHIEVED,
+            TagAr.SECURITY_GEAR_SECTION_TITLE,
+            "تم تثبيت ${gear.titleAr}",
+            TagAr.GEAR_INSTALLED_BADGE,
             false,
         )
     }

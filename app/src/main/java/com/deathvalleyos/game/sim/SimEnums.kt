@@ -180,3 +180,21 @@ enum class SpecialistRole(
         preferredRoomId = "zone_finance_hr",
     ),
 }
+
+enum class CampaignMode(
+    val id: String,
+    val labelAr: String,
+    val summaryAr: String,
+) {
+    STORY(
+        id = "story",
+        labelAr = "حملة الفصول الأربعة (60 شهراً)",
+        summaryAr = "القصة الكاملة عبر أربعة فصول وتوازن الاقتصاد والمنافسين حتى الشهر 60.",
+    ),
+    ENDLESS_NOC(
+        id = "endless_noc",
+        labelAr = "مركز العمليات اللانهائي (NOC)",
+        summaryAr = "موجات حوادث متولّدة تتصاعد صعوبتها شهراً بعد شهر مع تهديدات عابرة للغرف.",
+    ),
+}
+

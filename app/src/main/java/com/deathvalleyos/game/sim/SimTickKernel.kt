@@ -5,7 +5,15 @@ import com.deathvalleyos.game.i18n.TagAr
 internal object SimTickKernel {
 
     fun prepareMonthStart(state: RunState): RunState {
-        val (tickets, nextRng) = drawShiftTickets(state.chapter, state.month, state.resolvedTicketIds, state.rngState)
+        val (tickets, nextRng) = drawShiftTickets(
+            chapter = state.chapter,
+            month = state.month,
+            resolvedIds = state.resolvedTicketIds,
+            rngStart = state.rngState,
+            campaignMode = state.campaignMode,
+            endlessWave = state.endlessWave,
+        )
+        val generatedInShift = tickets.filter { ProceduralTicketGenerator.findOrNull(it.id) != null }
         val firstTicket = tickets.firstOrNull()
         val hqNodes = firstTicket?.let { DeviceFactory.buildHqNodesForTicket(it, state.techDebt) }.orEmpty()
         val firstDevice = firstTicket?.let { hqNodes[it.deviceHostname] ?: DeviceFactory.starterForTicket(it) }
@@ -38,17 +46,22 @@ internal object SimTickKernel {
             stageCompletedFlags = emptyList(),
             cascadingOutageActive = cascadeActive,
             cascadingRootHostname = upstreamHost,
+            generatedTickets = generatedInShift,
         )
         val updatedRooms = (state.unlockedRoomIds + defaultRoomForChapter(state.chapter)).distinct()
+        val gearAutoBonus = ContractsAndGearData.totalMonthlyAutomationBonus(state.installedSecurityGearIds)
         val drafted = state.copy(
             rngState = nextRng,
             beat = LoopBeat.TICKET_QUEUE,
             activeShift = shift,
             activeTicketId = firstTicket?.id,
             unlockedRoomIds = updatedRooms,
+            automationCredits = state.automationCredits + gearAutoBonus,
             activeInvestments = pickInvestments(state),
         )
+        val liveReq = ContractsAndGearData.pickLiveTeamRequest(drafted)
         return drafted.copy(
+            activeTeamRequest = liveReq,
             forecastLineAr = computeForecast(drafted, firstTicket),
         )
     }
@@ -65,7 +78,22 @@ internal object SimTickKernel {
         month: Int,
         resolvedIds: List<String>,
         rngStart: Long,
+        campaignMode: CampaignMode = CampaignMode.STORY,
+        endlessWave: Int = 0,
     ): Pair<List<SupportTicket>, Long> {
+        if (campaignMode == CampaignMode.ENDLESS_NOC) {
+            val wave = endlessWave.coerceAtLeast(1)
+            val count = if (wave >= 3) 4 else 3
+            return ProceduralTicketGenerator.generateBatch(
+                chapter = chapter,
+                month = month,
+                wave = wave,
+                count = count,
+                rngStart = rngStart,
+                prefix = "endless",
+            )
+        }
+
         val pool = TicketData.ticketsForChapter(chapter)
         val freshWindow = pool.filter { month in it.minMonth..it.maxMonth && it.id !in resolvedIds }
         val inWindow = pool.filter { month in it.minMonth..it.maxMonth }
@@ -77,8 +105,12 @@ internal object SimTickKernel {
         var rng = rngStart
         val remaining = candidatePool.toMutableList()
         val chosen = mutableListOf<SupportTicket>()
-        // Prioritize freshWindow first, then broader window/chapter pool while keeping deterministic Mulberry32 shuffle
-        val buckets = listOf(freshWindow, inWindow.filter { it !in freshWindow }, pool.filter { it !in inWindow })
+        // Prioritize freshWindow first; in Chapters 2..4 supplement shortages procedurally before recycling old tickets.
+        val buckets = if (month >= 13) {
+            listOf(freshWindow)
+        } else {
+            listOf(freshWindow, inWindow.filter { it !in freshWindow }, pool.filter { it !in inWindow })
+        }
         for (bucket in buckets) {
             val local = bucket.filter { it in remaining }.toMutableList()
             while (chosen.size < 3 && local.isNotEmpty()) {
@@ -89,6 +121,18 @@ internal object SimTickKernel {
                 remaining.remove(ticket)
             }
             if (chosen.size >= 3) break
+        }
+        if (chosen.size < 3) {
+            val (generated, nextRng) = ProceduralTicketGenerator.generateBatch(
+                chapter = chapter,
+                month = month,
+                wave = 0,
+                count = 3 - chosen.size,
+                rngStart = rng,
+                prefix = "proc",
+            )
+            chosen += generated
+            rng = nextRng
         }
         return chosen.take(3) to rng
     }
@@ -260,6 +304,7 @@ internal object SimTickKernel {
         }
         val expansionBurn = StrategicMapData.totalMonthlyBurnCost(state.expandedLocationIds)
         val expansionRevenue = StrategicMapData.totalMonthlyRevenueBonus(state.expandedLocationIds)
+        val securityGearBurn = ContractsAndGearData.totalMonthlyGearBurn(state.installedSecurityGearIds)
         val officeBurnReduction = CustomizationData.totalMonthlyBurnReduction(state.officeCustomization.installedUpgrades)
         val living = BalanceConfig.FOUNDER_LIVING_DRAW
         val debtAndShockBurn = (state.ventureDebtBurnDelta + state.ongoingOperationalBurnDelta).coerceAtLeast(0)
@@ -268,13 +313,30 @@ internal object SimTickKernel {
         // saving printed on the receipt is real money and monthlyBurn/netProfit stay in step with cash.
         val automationSavings = (activeShift?.automationRunsInShift ?: 0) * 900
         val totalBurn = (
-            salaries + rent + living + expansionBurn + debtAndShockBurn - officeBurnReduction - automationSavings
+            salaries + rent + living + expansionBurn + securityGearBurn + debtAndShockBurn - officeBurnReduction - automationSavings
             ).coerceAtLeast(3_000)
-        val revenue = computeMonthlyRevenue(state.productMarketFit, state.techDebt, state.activeEmployees().size) + expansionRevenue
-        val net = revenue - totalBurn
+
+        val grades = activeShift?.completedGrades.orEmpty()
+        val avgShiftScore = if (grades.isEmpty()) 0 else grades.sumOf { it.totalScore } / grades.size
+        var contractRevenue = 0
+        var contractPenaltyCash = 0
+        val updatedContracts = state.activeContracts.mapNotNull { contract ->
+            if (avgShiftScore >= contract.minAvgScore) {
+                contractRevenue += contract.monthlyRevenue
+            } else {
+                contractPenaltyCash += contract.penaltyCash
+            }
+            val nextRem = contract.monthsRemaining - 1
+            if (nextRem > 0) contract.copy(monthsRemaining = nextRem) else null
+        }
+
+        val revenue = computeMonthlyRevenue(state.productMarketFit, state.techDebt, state.activeEmployees().size) +
+            expansionRevenue +
+            contractRevenue
+        val net = revenue - totalBurn - contractPenaltyCash
         val cashAfter = state.cash + net
-        val slaTotalCount = activeShift?.completedGrades?.size ?: 0
-        val slaPassedCount = activeShift?.completedGrades?.count { !it.slaEscalated && it.timeScore >= 100 && !it.forbiddenTripped } ?: 0
+        val slaTotalCount = grades.size
+        val slaPassedCount = grades.count { !it.slaEscalated && it.timeScore >= 100 && !it.forbiddenTripped }
         val delegatedCount = activeShift?.delegatedRecords?.size ?: 0
         val slaEscalatedCount = activeShift?.slaBreachedTicketIds?.size ?: 0
         val slaPenaltyCash = slaEscalatedCount * 2_000
@@ -300,6 +362,9 @@ internal object SimTickKernel {
             automationSavings = automationSavings,
             slaPenaltyCash = slaPenaltyCash,
             slaEscalatedCount = slaEscalatedCount,
+            contractRevenue = contractRevenue,
+            contractPenaltyCash = contractPenaltyCash,
+            securityGearBurn = securityGearBurn,
         )
         val debtWear = if (state.techDebt >= 52) -2 else 0
         val moraleWear = if (state.techDebt >= 58 || state.founder.stability <= 35) -2 else 0
@@ -310,6 +375,7 @@ internal object SimTickKernel {
             cash = cashAfter,
             monthlyBurn = totalBurn,
             monthlyRevenue = revenue,
+            activeContracts = updatedContracts,
             activeReceipt = receipt,
             founder = state.founder.copy(
                 health = (state.founder.health + debtWear).coerceIn(0, 100),

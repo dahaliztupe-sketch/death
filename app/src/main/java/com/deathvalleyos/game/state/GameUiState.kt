@@ -1,7 +1,14 @@
 package com.deathvalleyos.game.state
 
+import com.deathvalleyos.game.cloud.GlobalLeaderboardEntry
+import com.deathvalleyos.game.cloud.LocalSlotMeta
+import com.deathvalleyos.game.cloud.MergePreviewBundle
+import com.deathvalleyos.game.cloud.SaveSlotIds
+import com.deathvalleyos.game.cloud.UserAccountProfile
 import com.deathvalleyos.game.sim.ArabicClassifier
 import com.deathvalleyos.game.sim.ArchiveStore
+import com.deathvalleyos.game.sim.FirstShiftTutorialEngine
+import com.deathvalleyos.game.sim.FirstShiftTutorialState
 import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.StrategicMapData
 
@@ -24,9 +31,32 @@ data class GameUiState(
     val selectedStrategicLocationId: String = StrategicMapData.STARTER_LOCATION_ID,
     val sfxNoticeAr: String? = null,
     val activeCinematicMoment: CinematicMoment? = null,
+    val currentUserId: String = "",
+    val userProfile: UserAccountProfile? = null,
+    val isProfileLoading: Boolean = false,
+    val profileErrorAr: String? = null,
+    val mergePromptBundle: MergePreviewBundle? = null,
+    val activeSlotId: String = SaveSlotIds.SLOT_1,
+    val saveSlots: List<LocalSlotMeta> = emptyList(),
+    val isCloudSyncing: Boolean = false,
+    val cloudSyncNoticeAr: String? = null,
+    val leaderboardEntries: List<GlobalLeaderboardEntry> = emptyList(),
+    val isLeaderboardLoading: Boolean = false,
+    val leaderboardErrorAr: String? = null,
+    val leaderboardOrderByWave: Boolean = false,
+    val liveChecksExpandedOnce: Boolean = false,
+    val tutorialDismissedInSession: Boolean = false,
 ) {
     val activeScreenState: ScreenState
         get() = tabStates[activeDestination] ?: ScreenState.SUCCESS
+
+    val firstShiftTutorial: FirstShiftTutorialState?
+        get() = FirstShiftTutorialEngine.evaluate(
+            run = runState,
+            tutorialCompleted = userProfile?.tutorialCompleted == true,
+            dismissedInSession = tutorialDismissedInSession,
+            liveChecksExpandedOnce = liveChecksExpandedOnce,
+        )
 }
 
 internal fun defaultTabStates(
@@ -46,7 +76,11 @@ internal fun defaultTabStates(
     AppDestination.HALL_OF_FAME to ScreenState.SUCCESS,
     AppDestination.PRODUCT_TECH to if (firstRun) ScreenState.EMPTY else ScreenState.SUCCESS,
     AppDestination.MARKET_RIVALS to if (firstRun) ScreenState.EMPTY else ScreenState.SUCCESS,
+    AppDestination.CONTRACTS_GEAR to if (firstRun) ScreenState.EMPTY else ScreenState.SUCCESS,
     AppDestination.CAMPAIGN_SETUP to ScreenState.SUCCESS,
     AppDestination.GUIDE to ScreenState.SUCCESS,
+    AppDestination.SAVE_SLOTS to ScreenState.SUCCESS,
+    AppDestination.CAREER_PROFILE to ScreenState.SUCCESS,
+    AppDestination.LEADERBOARD to ScreenState.SUCCESS,
     AppDestination.SETTINGS to ScreenState.OFFLINE,
 )

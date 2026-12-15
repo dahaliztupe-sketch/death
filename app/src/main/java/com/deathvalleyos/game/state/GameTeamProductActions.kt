@@ -156,4 +156,43 @@ internal class GameTeamProductActions(
         audio.playCue(GameAudioAndHaptics.Cue.MAP_PIN_SELECT, settingsUsed)
         enqueuePersistRun(resolved)
     }
+
+    fun toggleRestSpecialist(personId: String) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            val next = SimEngine.toggleRestSpecialist(current.runState, personId)
+            if (next == current.runState) return@update current
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates + (AppDestination.TEAM to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.UI_TAP, settingsUsed)
+        enqueuePersistRun(resolved)
+    }
+
+    fun resolveTeamRequest(chooseOptionA: Boolean) {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = uiState.value.settings
+        uiState.update { current ->
+            if (!SimEngine.canResolveTeamRequestOption(current.runState, chooseOptionA)) return@update current
+            val next = SimEngine.resolveTeamRequest(current.runState, chooseOptionA)
+            nextRun = next
+            current.copy(
+                runState = next,
+                tabStates = current.tabStates +
+                    (AppDestination.TEAM to ScreenState.SUCCESS) +
+                    (AppDestination.COMPANY to ScreenState.SUCCESS),
+            )
+        }
+        val resolved = nextRun ?: return
+        audio.playCue(GameAudioAndHaptics.Cue.DECISION_CALM, settingsUsed)
+        audio.vibrateCommit(settingsUsed.reducedMotion)
+        enqueuePersistRun(resolved)
+    }
 }

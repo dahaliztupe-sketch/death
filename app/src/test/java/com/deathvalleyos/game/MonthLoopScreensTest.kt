@@ -32,6 +32,16 @@ class MonthLoopScreensTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @org.junit.Before
+    fun setUp() {
+        TestCloudHarness.installSignedInTestSession()
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        TestCloudHarness.reset()
+    }
+
     private fun tool(tag: String, vararg controls: String) {
         composeRule.onNodeWithTag(tag).performScrollTo().performClick()
         composeRule.waitForIdle()

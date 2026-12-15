@@ -46,10 +46,12 @@ class AuditCoverageRobolectricTest {
         saveDir = File(context.filesDir, "dvos_saves")
         saveDir.deleteRecursively()
         RuntimeEnvironment.setFontScale(1.0f)
+        TestCloudHarness.installSignedInTestSession()
     }
 
     @After
     fun tearDown() {
+        TestCloudHarness.reset()
         RuntimeEnvironment.setFontScale(1.0f)
         saveDir.deleteRecursively()
     }

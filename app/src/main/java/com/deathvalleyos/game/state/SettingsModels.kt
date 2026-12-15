@@ -30,8 +30,12 @@ enum class AppDestination(val titleAr: String, val isSliceOneFull: Boolean) {
     HALL_OF_FAME("صالة العرض", true),
     PRODUCT_TECH("المنتج والتقنية", true),
     MARKET_RIVALS("السوق والمنافسون", true),
+    CONTRACTS_GEAR("العقود والأمن", true),
     CAMPAIGN_SETUP("إعداد الجولة", true),
     GUIDE("دليل المؤسس", true),
+    SAVE_SLOTS("خانات الحفظ", true),
+    CAREER_PROFILE("ملف المسيرة", true),
+    LEADERBOARD("لوحة الصدارة", true),
     SETTINGS("الإعدادات", true),
 }
 

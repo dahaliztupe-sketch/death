@@ -269,6 +269,9 @@ data class ShiftState(
     val stageCompletedFlags: List<Int> = emptyList(),
     val cascadingOutageActive: Boolean = false,
     val cascadingRootHostname: String = "",
+    val isolatedRoomIds: List<String> = emptyList(),
+    val spreadEventsAr: List<String> = emptyList(),
+    val generatedTickets: List<SupportTicket> = emptyList(),
 ) {
     fun currentInspectedDevice(): SimDeviceState? =
         hqNodes[inspectedHostname] ?: activeDevice

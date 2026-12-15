@@ -33,6 +33,16 @@ class NoteSubmitGatingTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @org.junit.Before
+    fun setUp() {
+        TestCloudHarness.installSignedInTestSession()
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        TestCloudHarness.reset()
+    }
+
 
     private fun openNoteFromFirewallTab() {
         composeRule.waitForIdle()

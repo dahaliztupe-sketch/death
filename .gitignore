@@ -23,3 +23,5 @@ debug.keystore
 *.aab
 *.jks
 *.keystore
+*-debug.log
+

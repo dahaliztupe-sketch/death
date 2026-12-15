@@ -212,6 +212,7 @@ internal object SimAnalyticsAndEpilogue {
             retryCount = state.retryCount + 1,
             carriedPeople = state.people,
             difficulty = state.difficulty,
+            campaignMode = state.campaignMode,
         )
     }
 
@@ -245,6 +246,7 @@ internal object SimAnalyticsAndEpilogue {
     fun buildShareCardText(state: RunState): String {
         val verdict = when {
             state.ending != null -> "النهاية: ${state.ending.titleAr}"
+            state.campaignMode == CampaignMode.ENDLESS_NOC -> "مركز العمليات اللانهائي: الموجة ${TagAr.bidiIsolate(state.endlessWave.toString())}"
             state.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS -> "الإنجاز: عبور الستين شهراً وإتمام الإرث"
             else -> "العبور: إتمام فصل ${state.chapter.titleAr}"
         }

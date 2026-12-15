@@ -111,6 +111,14 @@ fun MonthReceiptCard(
             } else {
                 ReceiptRow(TagAr.RECEIPT_REVENUE, TagAr.formatCurrencyAr(receipt.revenue), palette.teal)
             }
+            if (receipt.contractRevenue > 0) {
+                ReceiptRow(
+                    TagAr.RECEIPT_CONTRACT_REVENUE,
+                    "+${TagAr.formatCurrencyAr(receipt.contractRevenue)}",
+                    palette.teal,
+                    valueModifier = Modifier.testTag("receipt_contract_revenue"),
+                )
+            }
             ReceiptRow(TagAr.RECEIPT_SALARIES, TagAr.formatCurrencyAr(-receipt.salaries), palette.ink)
             ReceiptRow(
                 "${TagAr.RECEIPT_RENT} (${receipt.chapter.titleAr})",
@@ -120,6 +128,22 @@ fun MonthReceiptCard(
             ReceiptRow(TagAr.RECEIPT_LIVING, TagAr.formatCurrencyAr(-receipt.founderLiving), palette.ink)
             if (receipt.expansionBurn > 0) {
                 ReceiptRow(TagAr.RECEIPT_EXPANSION_BURN, TagAr.formatCurrencyAr(-receipt.expansionBurn), palette.ink)
+            }
+            if (receipt.securityGearBurn > 0) {
+                ReceiptRow(
+                    TagAr.RECEIPT_SECURITY_GEAR_BURN,
+                    TagAr.formatCurrencyAr(-receipt.securityGearBurn),
+                    palette.ink,
+                    valueModifier = Modifier.testTag("receipt_security_gear_burn"),
+                )
+            }
+            if (receipt.contractPenaltyCash > 0) {
+                ReceiptRow(
+                    TagAr.RECEIPT_CONTRACT_PENALTY,
+                    TagAr.formatCurrencyAr(-receipt.contractPenaltyCash),
+                    palette.terracotta,
+                    valueModifier = Modifier.testTag("receipt_contract_penalty"),
+                )
             }
             if (receipt.debtAndShockBurn > 0) {
                 ReceiptRow(TagAr.RECEIPT_DEBT_SHOCK_BURN, TagAr.formatCurrencyAr(-receipt.debtAndShockBurn), palette.terracotta)

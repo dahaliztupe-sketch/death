@@ -29,6 +29,16 @@ class TicketWorkScreensTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @org.junit.Before
+    fun setUp() {
+        TestCloudHarness.installSignedInTestSession()
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        TestCloudHarness.reset()
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
     fun `every workstation screen keeps its forward control tappable on a 360x640 phone`() {

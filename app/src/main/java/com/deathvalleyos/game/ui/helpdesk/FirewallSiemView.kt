@@ -59,10 +59,13 @@ fun FirewallSiemView(
     onOpenResolveNote: () -> Unit,
     onBackToTicket: () -> Unit,
     modifier: Modifier = Modifier,
+    isolatedRoomIds: List<String> = emptyList(),
+    onToggleIsolateRoom: (String) -> Unit = {},
     stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val effectiveUpstream = upstreamHostname.ifBlank { ticket.upstreamHostname.ifBlank { device.upstreamHostname } }
+    val isRoomIsolated = device.roomId in isolatedRoomIds
 
     Surface(
         color = palette.surface,
@@ -168,6 +171,26 @@ fun FirewallSiemView(
                         )
                     }
                 }
+            }
+
+            OutlinedButton(
+                onClick = { onToggleIsolateRoom(device.roomId) },
+                border = BorderStroke(1.2.dp, if (isRoomIsolated) palette.amber else palette.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("fw_isolate_room_button"),
+            ) {
+                Icon(Icons.Filled.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isRoomIsolated) {
+                        "${TagAr.RELEASE_ISOLATION_CTA} (${TagAr.ISOLATION_BADGE})"
+                    } else {
+                        TagAr.ISOLATE_ROOM_CTA
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
 
             if (effectiveUpstream.isNotBlank()) {

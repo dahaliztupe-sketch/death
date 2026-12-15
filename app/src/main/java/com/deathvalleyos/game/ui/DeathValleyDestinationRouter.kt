@@ -9,6 +9,9 @@ import com.deathvalleyos.game.state.AppDestination
 import com.deathvalleyos.game.state.CommandSurfaceMode
 import com.deathvalleyos.game.state.GameUiState
 import com.deathvalleyos.game.state.GameViewModel
+import com.deathvalleyos.game.ui.account.CareerProfileScreen
+import com.deathvalleyos.game.ui.account.GlobalLeaderboardScreen
+import com.deathvalleyos.game.ui.account.SaveSlotsScreen
 
 @Composable
 internal fun DeathValleyDestinationContent(
@@ -17,6 +20,7 @@ internal fun DeathValleyDestinationContent(
     isWide: Boolean,
     gameViewModel: GameViewModel,
     context: Context,
+    onSignOut: () -> Unit = {},
 ) {
     when (dest) {
         AppDestination.COMMAND -> CommandScreen(
@@ -87,6 +91,10 @@ internal fun DeathValleyDestinationContent(
             onRestoreUpstreamNode = gameViewModel::restoreUpstreamNode,
             onAdvanceTicketStage = gameViewModel::advanceTicketStage,
             onInspectRoomFromMap = gameViewModel::inspectRoomFromMap,
+            onToggleIsolateRoom = gameViewModel::toggleIsolateRoom,
+            onEnterEndlessNoc = gameViewModel::enterEndlessNocMode,
+            onLiveChecksExpanded = gameViewModel::markLiveChecksExpandedOnce,
+            onSkipFirstShiftTutorial = gameViewModel::skipFirstShiftTutorial,
         )
         AppDestination.COMPANY -> CompanyScreen(
             uiState = uiState,
@@ -100,6 +108,7 @@ internal fun DeathValleyDestinationContent(
             onOpenHallOfFame = { gameViewModel.selectDestination(AppDestination.HALL_OF_FAME) },
             onOpenProductTech = { gameViewModel.selectDestination(AppDestination.PRODUCT_TECH) },
             onOpenMarketRivals = { gameViewModel.selectDestination(AppDestination.MARKET_RIVALS) },
+            onOpenContractsGear = { gameViewModel.selectDestination(AppDestination.CONTRACTS_GEAR) },
         )
         AppDestination.TEAM -> TeamScreen(
             uiState = uiState,
@@ -108,6 +117,8 @@ internal fun DeathValleyDestinationContent(
             onHireSpecialist = gameViewModel::hireSpecialist,
             onTrainSpecialist = gameViewModel::trainSpecialist,
             onAssignRoom = gameViewModel::assignSpecialistToRoom,
+            onToggleRest = gameViewModel::toggleRestSpecialist,
+            onResolveTeamRequest = gameViewModel::resolveTeamRequest,
             onRetryError = gameViewModel::retryStorageRecovery,
         )
         AppDestination.TIMELINE -> TimelineScreen(
@@ -159,6 +170,8 @@ internal fun DeathValleyDestinationContent(
             onOpenHqStudio = { gameViewModel.selectDestination(AppDestination.HQ_STUDIO) },
             onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
             onRetryError = gameViewModel::retryStorageRecovery,
+            onOpenLeaderboard = { gameViewModel.selectDestination(AppDestination.LEADERBOARD) },
+            onOpenCareerProfile = { gameViewModel.selectDestination(AppDestination.CAREER_PROFILE) },
         )
         AppDestination.PRODUCT_TECH -> ProductAndTechScreen(
             uiState = uiState,
@@ -174,11 +187,24 @@ internal fun DeathValleyDestinationContent(
             onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
             onRetryError = gameViewModel::retryStorageRecovery,
         )
+        AppDestination.CONTRACTS_GEAR -> ContractsAndGearScreen(
+            uiState = uiState,
+            onSignContract = gameViewModel::signContract,
+            onCancelContract = gameViewModel::cancelContract,
+            onBuySecurityGear = gameViewModel::buySecurityGear,
+            onBackToCompany = { gameViewModel.selectDestination(AppDestination.COMPANY) },
+            onRetryError = gameViewModel::retryStorageRecovery,
+        )
         AppDestination.CAMPAIGN_SETUP -> CampaignSetupScreen(
             uiState = uiState,
             suggestedRandomSeed = gameViewModel::suggestedRandomSeed,
-            onStartCampaign = { seed, difficulty ->
-                gameViewModel.startFreshCampaign(seedCode = seed, switchToCommand = true, difficulty = difficulty)
+            onStartCampaign = { seed, difficulty, campaignMode ->
+                gameViewModel.startFreshCampaign(
+                    seedCode = seed,
+                    switchToCommand = true,
+                    difficulty = difficulty,
+                    campaignMode = campaignMode,
+                )
             },
             onOpenGuide = { gameViewModel.selectDestination(AppDestination.GUIDE) },
             onBack = gameViewModel::navigateBackFromSubFlow,
@@ -187,6 +213,31 @@ internal fun DeathValleyDestinationContent(
         AppDestination.GUIDE -> FounderGuideScreen(
             onOpenCampaignSetup = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
             onBack = gameViewModel::navigateBackFromSubFlow,
+        )
+        AppDestination.SAVE_SLOTS -> SaveSlotsScreen(
+            uiState = uiState,
+            onSwitchSlot = gameViewModel::switchSaveSlot,
+            onNewCampaignInSlot = { slotId ->
+                gameViewModel.startFreshCampaign(targetSlotId = slotId, switchToCommand = true)
+            },
+            onSyncSlotNow = gameViewModel::syncSlotNow,
+            onDeleteSlot = gameViewModel::deleteSaveSlot,
+            onBackToCommand = { gameViewModel.selectDestination(AppDestination.COMMAND) },
+        )
+        AppDestination.CAREER_PROFILE -> CareerProfileScreen(
+            uiState = uiState,
+            isWide = isWide,
+            onUpdateProfileMetadata = gameViewModel::updateProfileMetadata,
+            onOpenSaveSlots = { gameViewModel.selectDestination(AppDestination.SAVE_SLOTS) },
+            onOpenLeaderboard = { gameViewModel.selectDestination(AppDestination.LEADERBOARD) },
+            onReplayTutorial = gameViewModel::replayFirstShiftTutorial,
+            onSignOut = onSignOut,
+        )
+        AppDestination.LEADERBOARD -> GlobalLeaderboardScreen(
+            uiState = uiState,
+            onSelectOrderByWave = gameViewModel::observeLeaderboard,
+            onRetryLoad = { gameViewModel.observeLeaderboard(uiState.leaderboardOrderByWave) },
+            onBack = { gameViewModel.selectDestination(AppDestination.SETTINGS) },
         )
         AppDestination.SETTINGS -> MoreAndSettingsScreen(
             uiState = uiState,
@@ -202,6 +253,8 @@ internal fun DeathValleyDestinationContent(
             onPreviewScreenState = gameViewModel::setPreviewScreenState,
             onNewRun = { gameViewModel.selectDestination(AppDestination.CAMPAIGN_SETUP) },
             onSetAutoPauseOnEscalation = gameViewModel::setAutoPauseOnEscalation,
+            onReplayTutorial = gameViewModel::replayFirstShiftTutorial,
+            onSignOut = onSignOut,
         )
     }
 }

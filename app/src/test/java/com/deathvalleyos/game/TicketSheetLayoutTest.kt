@@ -26,6 +26,16 @@ class TicketSheetLayoutTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @org.junit.Before
+    fun setUp() {
+        TestCloudHarness.installSignedInTestSession()
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        TestCloudHarness.reset()
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
     fun `the sheet shows both finishing actions without scrolling`() {

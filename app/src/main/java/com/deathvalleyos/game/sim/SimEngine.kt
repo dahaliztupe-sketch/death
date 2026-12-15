@@ -26,11 +26,14 @@ object SimEngine {
         retryCount: Int = 0,
         carriedPeople: List<PersonRecord>? = null,
         difficulty: CampaignDifficulty = CampaignDifficulty.STANDARD,
+        campaignMode: CampaignMode = CampaignMode.STORY,
     ): RunState {
         val initialRng = Mulberry32.seedFromCode(seedCode)
         val people = carriedPeople?.map { p ->
             p.copy(
                 morale = 74,
+                fatigue = 0,
+                restingForShift = false,
                 memory = p.memory.copy(leftCompany = false, retryAcknowledged = retryCount > 0),
             )
         } ?: Chapter1Data.initialPeople()
@@ -48,6 +51,7 @@ object SimEngine {
             techDebt = startDebt,
             activeEmployeeCount = activeEmployees.size,
         )
+        val isEndless = campaignMode == CampaignMode.ENDLESS_NOC
 
         val baseDraft = RunState(
             seedCode = seedCode,
@@ -64,6 +68,10 @@ object SimEngine {
             rivals = Chapter1Data.initialRivals(),
             retryCount = retryCount,
             seenSceneIds = listOf("scene_m1_open"),
+            campaignMode = campaignMode,
+            endlessWave = if (isEndless) 1 else 0,
+            bestEndlessWave = if (isEndless) 1 else 0,
+            endlessUnlocked = isEndless,
         )
         val baseState = baseDraft.copy(
             goalsInPlay = SimTickKernel.tickGoals(baseDraft).goalsInPlay,
@@ -151,6 +159,9 @@ object SimEngine {
 
     fun restoreUpstreamNode(state: RunState, targetHostname: String): RunState =
         SimShiftKernel.restoreUpstreamNode(state, targetHostname)
+
+    fun toggleIsolateRoom(state: RunState, roomId: String): RunState =
+        SimShiftKernel.toggleIsolateRoom(state, roomId)
 
     fun advanceTicketStage(state: RunState): RunState =
         SimShiftKernel.advanceTicketStage(state)
@@ -421,6 +432,16 @@ object SimEngine {
         SimStrategicActions.canInstallOfficeUpgrade(state, upgradeId)
     fun installOfficeUpgrade(state: RunState, upgradeId: String): RunState =
         SimStrategicActions.installOfficeUpgrade(state, upgradeId)
+    fun canSignContract(state: RunState, contractId: String): Boolean =
+        SimStrategicActions.canSignContract(state, contractId)
+    fun signContract(state: RunState, contractId: String): RunState =
+        SimStrategicActions.signContract(state, contractId)
+    fun cancelContract(state: RunState, contractId: String): RunState =
+        SimStrategicActions.cancelContract(state, contractId)
+    fun canBuySecurityGear(state: RunState, gearId: String): Boolean =
+        SimStrategicActions.canBuySecurityGear(state, gearId)
+    fun buySecurityGear(state: RunState, gearId: String): RunState =
+        SimStrategicActions.buySecurityGear(state, gearId)
 
     fun promiseCostSummaryAr(personId: String): String =
         SimTeamAndProductActions.promiseCostSummaryAr(personId)
@@ -454,6 +475,12 @@ object SimEngine {
         SimTeamAndProductActions.trainSpecialist(state, personId)
     fun assignSpecialistToRoom(state: RunState, personId: String, roomId: String): RunState =
         SimTeamAndProductActions.assignSpecialistToRoom(state, personId, roomId)
+    fun toggleRestSpecialist(state: RunState, personId: String): RunState =
+        SimTeamAndProductActions.toggleRestSpecialist(state, personId)
+    fun canResolveTeamRequestOption(state: RunState, chooseOptionA: Boolean): Boolean =
+        SimTeamAndProductActions.canResolveTeamRequestOption(state, chooseOptionA)
+    fun resolveTeamRequest(state: RunState, chooseOptionA: Boolean): RunState =
+        SimTeamAndProductActions.resolveTeamRequest(state, chooseOptionA)
 
     fun computeCompanyValuation(state: RunState): Int = SimBoardroomFinance.computeCompanyValuation(state)
     fun computeInvestorConfidence(state: RunState): Int = SimBoardroomFinance.computeInvestorConfidence(state)
@@ -488,7 +515,7 @@ object SimEngine {
 
     private fun advanceToNextMonth(state: RunState): RunState {
         val currentQuarter = BoardAndReportsData.quarterForMonth(state.month)
-        if (state.month >= state.chapter.endMonth) {
+        if (state.campaignMode == CampaignMode.STORY && state.month >= state.chapter.endMonth) {
             val sceneId = when (state.chapter) {
                 Chapter.GARAGE -> "ending_chapter_1"
                 Chapter.VALLEY -> "scene_c2_gate_out"
@@ -501,6 +528,7 @@ object SimEngine {
             return state.copy(
                 beat = LoopBeat.CHAPTER_COMPLETE,
                 lastCompletedChapter = state.chapter,
+                endlessUnlocked = state.endlessUnlocked || state.chapter == Chapter.LEGACY,
                 seenSceneIds = (state.seenSceneIds + sceneId).distinct(),
                 quarterlyReports = updatedReports,
                 epilogueLinesAr = assembleEpilogue(state, null),
@@ -519,8 +547,33 @@ object SimEngine {
         return proceedIntoNextMonthCore(state)
     }
 
+    fun enterEndlessNocMode(state: RunState): RunState {
+        if (state.gameOver) return state
+        val nextMonth = state.month + 1
+        val nextWave = maxOf(1, state.endlessWave + 1)
+        val transitioned = state.copy(
+            month = nextMonth,
+            campaignMode = CampaignMode.ENDLESS_NOC,
+            endlessUnlocked = true,
+            endlessWave = nextWave,
+            bestEndlessWave = maxOf(state.bestEndlessWave, nextWave),
+            lastCompletedChapter = null,
+            activeResult = null,
+            activeReceipt = null,
+            activeConversation = null,
+            activeEconomicShock = null,
+            activeBoardMeeting = null,
+            epilogueLinesAr = emptyList(),
+            marketLog = (state.marketLog + "دخول وضع مركز العمليات اللانهائي (NOC) — الموجة $nextWave.").takeLast(24),
+        )
+        return prepareMonthStart(transitioned)
+    }
+
     private fun proceedIntoNextMonthCore(state: RunState): RunState {
         val nextMonth = state.month + 1
+        val isEndless = state.campaignMode == CampaignMode.ENDLESS_NOC
+        val nextWave = if (isEndless) state.endlessWave + 1 else state.endlessWave
+        val nextBestWave = if (isEndless) maxOf(state.bestEndlessWave, nextWave) else state.bestEndlessWave
         val matchingScene = CampaignChaptersData.allScenes.firstOrNull { scene ->
             scene.chapter == state.chapter &&
                 nextMonth in scene.minMonth..scene.maxMonth &&
@@ -530,6 +583,8 @@ object SimEngine {
         }
         val updated = state.copy(
             month = nextMonth,
+            endlessWave = nextWave,
+            bestEndlessWave = nextBestWave,
             seenSceneIds = if (matchingScene != null) (state.seenSceneIds + matchingScene.id).distinct() else state.seenSceneIds,
         )
         val prepared = prepareMonthStart(updated)

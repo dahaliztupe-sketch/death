@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.BalanceConfig
+import com.deathvalleyos.game.sim.CampaignMode
 import com.deathvalleyos.game.sim.Chapter
 import com.deathvalleyos.game.sim.PostMortemReport
 import com.deathvalleyos.game.sim.RunState
@@ -47,6 +48,8 @@ fun ShareCardView(
     val palette = LocalDvosPalette.current
     val turningDecision = runState.decisionLog.lastOrNull()?.chosenLabelAr ?: "بداية المسار"
     val verdictLine = when {
+        runState.campaignMode == CampaignMode.ENDLESS_NOC ->
+            "${TagAr.ENDLESS_WAVE_PREFIX} ${TagAr.bidiIsolate(runState.endlessWave.toString())} (${TagAr.ENDLESS_BEST_WAVE_PREFIX} ${TagAr.bidiIsolate(runState.bestEndlessWave.toString())})"
         runState.ending != null -> "النهاية: ${runState.ending.titleAr}"
         runState.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS -> "الإنجاز: عبور الستين شهراً وإتمام الإرث"
         else -> "إتمام فصل ${runState.chapter.titleAr}"
@@ -220,6 +223,7 @@ fun ChapterEpilogueView(
     onContinueNextChapter: () -> Unit,
     onNewRun: () -> Unit,
     onOpenHallOfFame: () -> Unit = {},
+    onEnterEndlessNoc: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalDvosPalette.current
@@ -302,9 +306,19 @@ fun ChapterEpilogueView(
                 }
             } else {
                 Button(
-                    onClick = onOpenHallOfFame,
+                    onClick = onEnterEndlessNoc,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
                     border = BorderStroke(1.5.dp, palette.goldGlow),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("enter_endless_noc_button"),
+                ) {
+                    Text(TagAr.ENTER_ENDLESS_NOC_CTA, style = MaterialTheme.typography.labelLarge)
+                }
+                OutlinedButton(
+                    onClick = onOpenHallOfFame,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)

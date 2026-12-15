@@ -267,4 +267,66 @@ internal object SimStrategicActions {
             ),
         )
     }
+
+    fun canSignContract(state: RunState, contractId: String): Boolean {
+        if (state.gameOver) return false
+        if (state.activeContracts.size >= ContractsAndGearData.MAX_ACTIVE_CONTRACTS) return false
+        if (state.activeContracts.any { it.contractId == contractId }) return false
+        val spec = ContractsAndGearData.findContractById(contractId) ?: return false
+        return state.chapter.ordinal >= spec.minChapter.ordinal
+    }
+
+    fun signContract(state: RunState, contractId: String): RunState {
+        if (!canSignContract(state, contractId)) return state
+        val spec = ContractsAndGearData.findContractById(contractId) ?: return state
+        val active = ActiveClientContract(
+            contractId = spec.id,
+            clientNameAr = spec.clientNameAr,
+            monthlyRevenue = spec.monthlyRevenue,
+            minAvgScore = spec.minAvgScore,
+            penaltyCash = spec.penaltyCash,
+            monthsRemaining = spec.durationMonths,
+            totalMonths = spec.durationMonths,
+        )
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(
+            state.copy(
+                activeContracts = state.activeContracts + active,
+                monthlyRevenue = state.monthlyRevenue + spec.monthlyRevenue,
+                marketLog = (state.marketLog + "توقيع عقد SLA مع ${spec.clientNameAr} (${spec.durationMonths} أشهر).").takeLast(24),
+            ),
+        )
+    }
+
+    fun cancelContract(state: RunState, contractId: String): RunState {
+        val existing = state.activeContracts.firstOrNull { it.contractId == contractId } ?: return state
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(
+            state.copy(
+                activeContracts = state.activeContracts.filterNot { it.contractId == contractId },
+                monthlyRevenue = (state.monthlyRevenue - existing.monthlyRevenue).coerceAtLeast(0),
+                marketLog = (state.marketLog + "إنهاء عقد ${existing.clientNameAr}.").takeLast(24),
+            ),
+        )
+    }
+
+    fun canBuySecurityGear(state: RunState, gearId: String): Boolean {
+        if (state.gameOver) return false
+        if (gearId in state.installedSecurityGearIds) return false
+        val spec = ContractsAndGearData.findGearById(gearId) ?: return false
+        return state.chapter.ordinal >= spec.minChapter.ordinal && state.cash >= spec.costCash
+    }
+
+    fun buySecurityGear(state: RunState, gearId: String): RunState {
+        if (!canBuySecurityGear(state, gearId)) return state
+        val spec = ContractsAndGearData.findGearById(gearId) ?: return state
+        val nextGear = (state.installedSecurityGearIds + spec.id).distinct()
+        return SimTickKernel.syncCurrentMonthMetricSnapshot(
+            state.copy(
+                cash = state.cash - spec.costCash,
+                monthlyBurn = (state.monthlyBurn + spec.monthlyBurn).coerceAtLeast(3_000),
+                automationCredits = state.automationCredits + spec.automationCreditBonus,
+                installedSecurityGearIds = nextGear,
+                marketLog = (state.marketLog + "تثبيت معدة أمنية: ${spec.titleAr}.").takeLast(24),
+            ),
+        )
+    }
 }

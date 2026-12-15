@@ -4,6 +4,7 @@ import com.deathvalleyos.game.sim.Chapter
 import com.deathvalleyos.game.sim.DeviceKind
 import com.deathvalleyos.game.sim.MeterTier
 import com.deathvalleyos.game.sim.RunState
+import com.deathvalleyos.game.sim.Severity
 
 /**
  * Chapter room unlocks and multi-room corporate HQ topology specifications.
@@ -29,6 +30,31 @@ object OfficeFloorData {
         val unlockChapter: Chapter,
         val devices: List<DeviceKind>,
     )
+
+    data class HqTopologyEdge(
+        val fromRoomId: String,
+        val toRoomId: String,
+        val isSpine: Boolean = true,
+        val bandwidthLabel: String = "10 Gbps",
+    )
+
+    val topologyEdges: List<HqTopologyEdge> = listOf(
+        HqTopologyEdge("zone_noc_servers", "zone_helpdesk", isSpine = true),
+        HqTopologyEdge("zone_noc_servers", "zone_reception", isSpine = true),
+        HqTopologyEdge("zone_noc_servers", "zone_finance_hr", isSpine = true),
+        HqTopologyEdge("zone_noc_servers", "zone_engineering", isSpine = true),
+        HqTopologyEdge("zone_helpdesk", "zone_reception", isSpine = false, bandwidthLabel = "1 Gbps"),
+        HqTopologyEdge("zone_engineering", "zone_finance_hr", isSpine = false, bandwidthLabel = "1 Gbps"),
+    )
+
+    fun adjacentRooms(roomId: String): List<String> =
+        topologyEdges.mapNotNull { edge ->
+            when (roomId) {
+                edge.fromRoomId -> edge.toRoomId
+                edge.toRoomId -> edge.fromRoomId
+                else -> null
+            }
+        }.distinct()
 
     val rooms: List<OfficeRoomSpec> = listOf(
         OfficeRoomSpec(
@@ -141,16 +167,25 @@ object OfficeFloorData {
     }
 
     fun zoneStatusTier(zone: HqZoneSpec, state: RunState): MeterTier {
-        val activeKind = state.activeShift?.activeTicket?.deviceKind
+        val shift = state.activeShift
+        val activeKind = shift?.activeTicket?.deviceKind
         val hasDirectTicket = activeKind != null && activeKind in zone.devices
+        val roomNodes = shift?.hqNodes?.values?.filter { it.roomId == zone.id }.orEmpty()
+        val hasCriticalSiem = roomNodes.any { node ->
+            node.siemLogs.any { !it.contained && it.severity == Severity.CRITICAL }
+        }
+        val hasAnySiem = roomNodes.any { node ->
+            node.siemLogs.any { !it.contained }
+        }
+        val isIsolated = shift != null && zone.id in shift.isolatedRoomIds
         val printerQueued = DeviceKind.PRINTER in zone.devices &&
-            (state.activeShift?.activeDevice?.printJobs?.isNotEmpty() == true)
+            (shift?.activeDevice?.printJobs?.isNotEmpty() == true)
         val highDebtImpact = zone.id == "zone_noc_servers" && state.techDebt >= 58
         val rivalThreat = zone.id == "zone_engineering" && (state.rivals.firstOrNull()?.marketShare ?: 0) >= 34
 
         return when {
-            hasDirectTicket || highDebtImpact -> MeterTier.DANGER
-            printerQueued || rivalThreat || state.techDebt >= 42 -> MeterTier.WARNING
+            hasDirectTicket || hasCriticalSiem || highDebtImpact -> MeterTier.DANGER
+            isIsolated || hasAnySiem || printerQueued || rivalThreat || state.techDebt >= 42 -> MeterTier.WARNING
             else -> MeterTier.HEALTHY
         }
     }

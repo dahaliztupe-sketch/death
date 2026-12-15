@@ -81,6 +81,7 @@ fun OfficeFloorOverlay(
     onOpenTerminal: () -> Unit = onResumeDecision,
     onOpenFirewall: () -> Unit = onResumeDecision,
     onInspectRoom: (String) -> Unit = { _ -> onOpenRemoteDesktop() },
+    onToggleIsolateRoom: (String) -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val run = uiState.runState
@@ -185,6 +186,12 @@ fun OfficeFloorOverlay(
                     )
                 }
 
+                HqNetworkTopologyCanvas(
+                    runState = run,
+                    selectedZoneId = selectedZone.id,
+                    onSelectZone = { zoneId -> selectedZoneId = zoneId },
+                )
+
                 // Interactive 5 Corporate HQ Zones Grid
                 val zoneCols = if (isWide) 3 else 2
                 OfficeFloorData.hqZones.chunked(zoneCols).forEach { rowZones ->
@@ -255,9 +262,11 @@ fun OfficeFloorOverlay(
                                         OfficeFloorData.zoneIdForDevice(node.kind) == zone.id
                                     }.orEmpty()
                                     val nodeBadge = zoneNodes.joinToString(" • ") { it.hostname }
+                                    val isIsolated = run.activeShift != null && zone.id in run.activeShift.isolatedRoomIds
                                     Text(
                                         text = when {
                                             !unlocked -> "يُفتح في ${zone.unlockChapter.titleAr}"
+                                            isIsolated -> "${TagAr.ISOLATION_BADGE}${if (zoneOpenIncidents > 0) " • حوادث (${TagAr.bidiIsolate(zoneOpenIncidents.toString())})" else ""}"
                                             zoneOpenIncidents > 0 -> "حوادث نشطة (${TagAr.bidiIsolate(zoneOpenIncidents.toString())}) ${if (nodeBadge.isNotBlank()) "• $nodeBadge" else ""}"
                                             nodeBadge.isNotBlank() -> nodeBadge
                                             tier == MeterTier.DANGER -> "عطل / تذكرة نشطة"
@@ -265,7 +274,11 @@ fun OfficeFloorOverlay(
                                             else -> "يعمل باستقرار"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (zoneOpenIncidents > 0) palette.terracotta else tierColor,
+                                        color = when {
+                                            isIsolated -> palette.amber
+                                            zoneOpenIncidents > 0 -> palette.terracotta
+                                            else -> tierColor
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -342,14 +355,28 @@ fun OfficeFloorOverlay(
                             color = palette.onSteel.copy(alpha = 0.9f),
                         )
                         if (selectedUnlocked && run.activeShift != null) {
-                            HqQuickToolButton(
-                                label = "فحص عقدة هذه الغرفة مباشرة",
-                                icon = Icons.Filled.DesktopWindows,
-                                onClick = { onInspectRoom(selectedZone.id) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("hq_inspect_room_button"),
-                            )
+                            val selectedIsolated = selectedZone.id in run.activeShift.isolatedRoomIds
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                HqQuickToolButton(
+                                    label = "فحص العقدة مباشرة",
+                                    icon = Icons.Filled.DesktopWindows,
+                                    onClick = { onInspectRoom(selectedZone.id) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("hq_inspect_room_button"),
+                                )
+                                HqQuickToolButton(
+                                    label = if (selectedIsolated) TagAr.RELEASE_ISOLATION_CTA else TagAr.ISOLATE_ROOM_CTA,
+                                    icon = Icons.Filled.Security,
+                                    onClick = { onToggleIsolateRoom(selectedZone.id) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("isolate_room_${selectedZone.id}"),
+                                )
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),

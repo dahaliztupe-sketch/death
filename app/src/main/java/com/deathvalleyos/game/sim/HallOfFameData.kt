@@ -200,7 +200,8 @@ object HallOfFameData {
             (state.expandedLocationIds.distinct().size * 180) +
             (state.claimedMissionIds.distinct().size * 150) +
             (state.officeCustomization.installedUpgrades.distinct().size * 220) +
-            (state.resolvedShockCount * 110) -
+            (state.resolvedShockCount * 110) +
+            (state.bestEndlessWave * 160) -
             (state.techDebt * 8) +
             (if (isLegacyWin) 2_500 else 0) +
             medalBonus
@@ -213,6 +214,7 @@ object HallOfFameData {
             (entry.finalCash / 350).coerceIn(0, 1_400) +
             (entry.finalPmf * 22) +
             (entry.finalFounderStability * 14) +
+            (entry.endlessWaveReached * 160) +
             (if (entry.wonCampaign) 2_500 else 0)
         return base.coerceAtLeast(50)
     }

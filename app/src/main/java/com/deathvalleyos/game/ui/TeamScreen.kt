@@ -49,6 +49,8 @@ fun TeamScreen(
     onHireSpecialist: (candidateId: String) -> Unit = {},
     onTrainSpecialist: (personId: String) -> Unit = {},
     onAssignRoom: (personId: String, roomId: String) -> Unit = { _, _ -> },
+    onToggleRest: (personId: String) -> Unit = {},
+    onResolveTeamRequest: (chooseOptionA: Boolean) -> Unit = {},
     onRetryError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,6 +75,63 @@ fun TeamScreen(
                 onPrimaryAction = if (screenState == ScreenState.ERROR) onRetryError else null,
             )
         } else {
+            val activeReq = run.activeTeamRequest
+            if (activeReq != null && !run.gameOver) {
+                val canOptA = SimEngine.canResolveTeamRequestOption(run, true)
+                val canOptB = SimEngine.canResolveTeamRequestOption(run, false)
+                Surface(
+                    color = palette.steelHeader,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.5.dp, palette.goldGlow),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("team_live_request_card"),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "${TagAr.TEAM_LIVE_REQUEST_TITLE} • ${activeReq.titleAr}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.goldGlow,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = activeReq.bodyAr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.onSteel,
+                        )
+                        Button(
+                            onClick = { onResolveTeamRequest(true) },
+                            enabled = canOptA,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.surface,
+                                contentColor = palette.ink,
+                            ),
+                            border = BorderStroke(1.2.dp, palette.goldGlow),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("team_request_opt_a"),
+                        ) {
+                            Text(activeReq.optionALabelAr, style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedButton(
+                            onClick = { onResolveTeamRequest(false) },
+                            enabled = canOptB,
+                            border = BorderStroke(1.2.dp, palette.goldTrim),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("team_request_opt_b"),
+                        ) {
+                            Text(activeReq.optionBLabelAr, color = palette.onSteel, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+
             run.people.forEach { person ->
                 PersonMemoryCard(
                     person = person,
@@ -81,6 +140,7 @@ fun TeamScreen(
                     onHoldCheckIn = onHoldCheckIn,
                     onTrainSpecialist = onTrainSpecialist,
                     onAssignRoom = onAssignRoom,
+                    onToggleRest = onToggleRest,
                 )
             }
 
@@ -100,6 +160,7 @@ private fun PersonMemoryCard(
     onHoldCheckIn: (personId: String) -> Unit,
     onTrainSpecialist: (personId: String) -> Unit,
     onAssignRoom: (personId: String, roomId: String) -> Unit,
+    onToggleRest: (personId: String) -> Unit,
 ) {
     val palette = LocalDvosPalette.current
     val stanceColor = when {
@@ -148,7 +209,7 @@ private fun PersonMemoryCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = "${person.roleKind.titleAr} • مستوى ${TagAr.bidiIsolate(person.trainingLevel.toString())}/3",
+                            text = "${person.roleKind.titleAr} • مستوى ${TagAr.bidiIsolate("${person.trainingLevel}/5")}",
                             style = MaterialTheme.typography.labelLarge,
                             color = palette.primary,
                             fontWeight = FontWeight.Bold,
@@ -174,7 +235,32 @@ private fun PersonMemoryCard(
             if (person.isEmployee) {
                 InfoPair("الراتب الشهري", TagAr.formatCurrencyAr(person.salary))
                 InfoPair("المعنويات", "${TagAr.bidiIsolate(person.morale.toString())} / 100")
-                InfoPair("المهارة والمستوى", "${TagAr.bidiIsolate(person.skill.toString())} • ${TagAr.bidiIsolate("${person.trainingLevel}/3")}")
+                InfoPair("المهارة والمستوى", "${TagAr.bidiIsolate(person.skill.toString())} • ${TagAr.bidiIsolate("${person.trainingLevel}/5")}")
+                InfoPair(TagAr.TEAM_XP_LABEL, "${TagAr.bidiIsolate("${person.xp}/100")}")
+                val fatigueColor = when {
+                    person.fatigue >= 80 -> palette.terracotta
+                    person.fatigue >= 50 -> palette.amber
+                    else -> palette.teal
+                }
+                InfoPair(TagAr.TEAM_FATIGUE_LABEL, "${TagAr.bidiIsolate("${person.fatigue}%")}")
+                LinearProgressIndicator(
+                    progress = { (person.fatigue / 100f).coerceIn(0.03f, 1f) },
+                    color = fatigueColor,
+                    trackColor = palette.surfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                )
+                if (person.fatigue >= 80 && !person.restingForShift) {
+                    Text(
+                        text = TagAr.TEAM_EXHAUSTED_BADGE,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.terracotta,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("team_exhausted_${person.id}"),
+                    )
+                }
             }
 
             if (person.isEmployee && !person.memory.leftCompany && !run.gameOver) {
@@ -224,6 +310,20 @@ private fun PersonMemoryCard(
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
+                }
+
+                OutlinedButton(
+                    onClick = { onToggleRest(person.id) },
+                    border = BorderStroke(1.2.dp, if (person.restingForShift) palette.amber else palette.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("team_rest_${person.id}"),
+                ) {
+                    Text(
+                        text = if (person.restingForShift) TagAr.TEAM_RESTING_BADGE else TagAr.TEAM_REST_CTA,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
 

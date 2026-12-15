@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.deathvalleyos.game.i18n.TagAr
 import com.deathvalleyos.game.sim.CampaignDifficulty
+import com.deathvalleyos.game.sim.CampaignMode
 import com.deathvalleyos.game.sim.CardOption
 import com.deathvalleyos.game.sim.ConversationChoice
 import com.deathvalleyos.game.sim.EconomicShockOption
@@ -29,15 +30,27 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class GameViewModel(application: Application) : AndroidViewModel(application) {
+class GameViewModel @JvmOverloads constructor(
+    application: Application,
+    val currentUserId: String = "",
+) : AndroidViewModel(application) {
 
     private val storage = GameStorageManager(application.filesDir)
     private val audio = GameAudioAndHaptics(application)
+    private val cloudGateway = com.deathvalleyos.game.cloud.AuthGateRegistry.cloudGateway(application)
     private var nextCinematicId = 1L
 
     private val initialBundle = storage.loadInitialBundle(application)
-    private val _uiState = MutableStateFlow(initialBundle.uiState)
+    private val _uiState = MutableStateFlow(initialBundle.uiState.copy(currentUserId = currentUserId))
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    private val cloudSync = CloudSyncCoordinator(
+        uid = currentUserId,
+        scope = viewModelScope,
+        storage = storage,
+        cloud = cloudGateway,
+        uiState = _uiState,
+    )
 
     private val settingsController = GameSettingsController(
         application = application,
@@ -73,6 +86,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
+        cloudSync.startIfAuthenticated()
         if (initialBundle.shouldPersistFreshRun) {
             enqueuePersistRun(initialBundle.uiState.runState)
         }
@@ -90,6 +104,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissMigrationNotice() {
         _uiState.update { it.copy(migrationNoticeAr = null) }
+    }
+
+    fun dismissCloudSyncNotice() {
+        _uiState.update { it.copy(cloudSyncNoticeAr = null) }
     }
 
     private fun emitCinematicMoment(
@@ -122,7 +140,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun enqueuePersistRun(state: RunState) {
         viewModelScope.launch {
-            val result = storage.persistRun(state)
+            val activeSlot = _uiState.value.activeSlotId
+            val result = storage.persistRun(state, activeSlot)
             if (result.isFailure) {
                 _uiState.update {
                     it.copy(
@@ -133,16 +152,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val currentArchive = _uiState.value.archive
-            val updatedArchive = storage.computeTerminalArchiveUpdate(state, currentArchive) ?: return@launch
-            storage.persistArchive(updatedArchive)
-            _uiState.update {
-                it.copy(
-                    archive = updatedArchive,
-                    tabStates = it.tabStates +
-                        (AppDestination.ARCHIVE to ScreenState.SUCCESS) +
-                        (AppDestination.HALL_OF_FAME to ScreenState.SUCCESS),
-                )
+            val updatedArchive = storage.computeTerminalArchiveUpdate(state, currentArchive)
+            if (updatedArchive != null) {
+                storage.persistArchive(updatedArchive)
+                _uiState.update {
+                    it.copy(
+                        archive = updatedArchive,
+                        tabStates = it.tabStates +
+                            (AppDestination.ARCHIVE to ScreenState.SUCCESS) +
+                            (AppDestination.HALL_OF_FAME to ScreenState.SUCCESS),
+                    )
+                }
             }
+            cloudSync.onRunPersisted(state, updatedArchive)
         }
     }
 
@@ -203,6 +225,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 returnDestinationAfterSubFlow = returnDest,
                 returnCommandSurfaceAfterSubFlow = returnSurface,
             )
+        }
+        if (dest == AppDestination.LEADERBOARD) {
+            cloudSync.observeLeaderboard(_uiState.value.leaderboardOrderByWave)
+        } else if (dest == AppDestination.SAVE_SLOTS) {
+            cloudSync.refreshSlotMetas()
         }
     }
 
@@ -310,6 +337,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun blockSuspiciousIp(ip: String) = loopController.blockSuspiciousIp(ip)
     fun containSiemEntry(entryId: String) = loopController.containSiemEntry(entryId)
     fun restoreUpstreamNode(targetHostname: String) = loopController.restoreUpstreamNode(targetHostname)
+    fun toggleIsolateRoom(roomId: String) = loopController.toggleIsolateRoom(roomId)
     fun advanceTicketStage() = loopController.advanceTicketStage()
     fun returnToTicketSheet() = loopController.returnToTicketSheet()
     fun openResolveNote() = loopController.openResolveNote()
@@ -343,6 +371,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun selectStrategicLocation(locationId: String) = strategicActions.selectStrategicLocation(locationId)
     fun expandToStrategicLocation(locationId: String) = strategicActions.expandToStrategicLocation(locationId)
     fun claimMission(missionId: String) = strategicActions.claimMission(missionId)
+    fun signContract(contractId: String) = strategicActions.signContract(contractId)
+    fun cancelContract(contractId: String) = strategicActions.cancelContract(contractId)
+    fun buySecurityGear(gearId: String) = strategicActions.buySecurityGear(gearId)
 
     fun fulfillPromise(personId: String, promiseTitle: String) =
         teamProductActions.fulfillPromise(personId, promiseTitle)
@@ -351,6 +382,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun hireSpecialist(candidateId: String) = teamProductActions.hireSpecialist(candidateId)
     fun trainSpecialist(personId: String) = teamProductActions.trainSpecialist(personId)
     fun assignSpecialistToRoom(personId: String, roomId: String) = teamProductActions.assignSpecialistToRoom(personId, roomId)
+    fun toggleRestSpecialist(personId: String) = teamProductActions.toggleRestSpecialist(personId)
+    fun resolveTeamRequest(chooseOptionA: Boolean) = teamProductActions.resolveTeamRequest(chooseOptionA)
 
     fun suggestedRandomSeed(): String = "بذرة-${(101..999).random()}"
 
@@ -384,22 +417,52 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         nextRun?.let(::enqueuePersistRun)
     }
 
+    fun enterEndlessNocMode() {
+        audio.unlockOnFirstGesture()
+        var nextRun: RunState? = null
+        val settingsUsed = _uiState.value.settings
+        _uiState.update { current ->
+            val next = SimEngine.enterEndlessNocMode(current.runState)
+            nextRun = next
+            current.copy(
+                runState = next,
+                activeDestination = AppDestination.COMMAND,
+                commandSurfaceMode = CommandSurfaceMode.ACTIVE_BEAT,
+                shareCardNoticeAr = null,
+            )
+        }
+        audio.playCue(GameAudioAndHaptics.Cue.CARD_SNAP, settingsUsed)
+        nextRun?.let(::enqueuePersistRun)
+    }
+
     fun startFreshCampaign(
         seedCode: String = "بذرة-01",
         switchToCommand: Boolean = true,
         difficulty: CampaignDifficulty = CampaignDifficulty.STANDARD,
+        campaignMode: CampaignMode = CampaignMode.STORY,
+        targetSlotId: String = _uiState.value.activeSlotId,
     ) {
         val cleanSeed = seedCode.trim().ifBlank { "بذرة-01" }
         audio.unlockOnFirstGesture()
         var nextRun: RunState? = null
         _uiState.update { current ->
-            val next = SimEngine.createNewRun(
+            val baseNext = SimEngine.createNewRun(
                 seedCode = cleanSeed,
                 difficulty = difficulty,
+                campaignMode = campaignMode,
             )
+            val profile = current.userProfile
+            val next = if (profile != null) {
+                baseNext.copy(
+                    founderCustomization = baseNext.founderCustomization.copy(
+                        displayNameAr = profile.displayNameAr,
+                    )
+                )
+            } else baseNext
             nextRun = next
             current.copy(
                 runState = next,
+                activeSlotId = targetSlotId,
                 activeDestination = if (switchToCommand) AppDestination.COMMAND else current.activeDestination,
                 commandSurfaceMode = if (switchToCommand) CommandSurfaceMode.ACTIVE_BEAT else current.commandSurfaceMode,
                 tabStates = defaultTabStates(
@@ -412,6 +475,56 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         nextRun?.let(::enqueuePersistRun)
+    }
+
+    fun submitOnboardingProfile(
+        displayNameAr: String,
+        companyNameAr: String,
+        emblem: com.deathvalleyos.game.cloud.FounderEmblem,
+        specialization: com.deathvalleyos.game.cloud.FounderSpecialization,
+    ) = cloudSync.submitOnboardingProfile(displayNameAr, companyNameAr, emblem, specialization)
+
+    fun retryCloudProfileSync() = cloudSync.startIfAuthenticated()
+
+    fun resolveMerge(choice: com.deathvalleyos.game.cloud.MergeChoice) = cloudSync.resolveMerge(choice)
+    fun switchSaveSlot(slotId: String) {
+        cloudSync.switchToSlot(slotId) { loadedRun ->
+            _uiState.update { current ->
+                current.copy(
+                    runState = loadedRun,
+                    tabStates = defaultTabStates(
+                        firstRun = false,
+                        hasDecisions = loadedRun.decisionLog.isNotEmpty(),
+                        hasArchive = current.archive.entries.isNotEmpty(),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun syncSlotNow(slotId: String) = cloudSync.syncSlotNow(slotId)
+    fun deleteSaveSlot(slotId: String) = cloudSync.deleteSlot(slotId)
+    fun observeLeaderboard(orderByWave: Boolean) = cloudSync.observeLeaderboard(orderByWave)
+    fun updateProfileMetadata(
+        displayNameAr: String,
+        companyNameAr: String,
+        emblem: com.deathvalleyos.game.cloud.FounderEmblem,
+        specialization: com.deathvalleyos.game.cloud.FounderSpecialization,
+    ) = cloudSync.updateProfileMetadata(displayNameAr, companyNameAr, emblem, specialization)
+
+    fun markLiveChecksExpandedOnce() {
+        _uiState.update { it.copy(liveChecksExpandedOnce = true) }
+    }
+
+    fun skipFirstShiftTutorial() {
+        _uiState.update { it.copy(tutorialDismissedInSession = true) }
+        cloudSync.markTutorialCompleted(true)
+    }
+
+    fun replayFirstShiftTutorial() {
+        _uiState.update { it.copy(tutorialDismissedInSession = false, liveChecksExpandedOnce = false) }
+        cloudSync.markTutorialCompleted(false)
+        selectDestination(AppDestination.COMMAND)
     }
 
     fun setThemeMode(mode: ThemeMode) = settingsController.setThemeMode(mode)
@@ -453,15 +566,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        cloudSync.dispose()
         audio.release()
     }
 
     companion object {
-        fun factory(application: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return GameViewModel(application) as T
+        fun factory(application: Application, currentUserId: String = ""): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return GameViewModel(application, currentUserId) as T
+                }
             }
-        }
     }
 }

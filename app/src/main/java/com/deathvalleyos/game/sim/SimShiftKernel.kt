@@ -225,6 +225,9 @@ internal object SimShiftKernel {
     fun restoreUpstreamNode(state: RunState, targetHostname: String): RunState =
         SimSecurityEngine.restoreUpstreamNode(state, targetHostname)
 
+    fun toggleIsolateRoom(state: RunState, roomId: String): RunState =
+        SimSecurityEngine.toggleIsolateRoom(state, roomId)
+
     fun advanceTicketStage(state: RunState): RunState =
         SimSecurityEngine.advanceToNextTicketStage(state)
 
@@ -382,11 +385,12 @@ internal object SimShiftKernel {
                 minutesUsedInTicket = shift.minutesUsedInTicket + 1,
             ),
         )
-        return if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
+        val stageAdvanced = if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
             SimSecurityEngine.advanceToNextTicketStage(nextState)
         } else {
             nextState
         }
+        return SimSecurityEngine.propagateThreatsIfNeeded(stageAdvanced)
     }
 
     // --- Remote Desktop (RDP) interactive actions synced with SimDeviceState ---
@@ -602,11 +606,12 @@ internal object SimShiftKernel {
                 workdayMinute = (shift.workdayMinute + 4).coerceAtMost(1020),
             ),
         )
-        return if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
+        val stageAdvanced = if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
             SimSecurityEngine.advanceToNextTicketStage(nextState)
         } else {
             nextState
         }
+        return SimSecurityEngine.propagateThreatsIfNeeded(stageAdvanced)
     }
 
     private fun mutateActiveUser(
@@ -655,11 +660,12 @@ internal object SimShiftKernel {
                 workdayMinute = (shift.workdayMinute + 4).coerceAtMost(1020),
             ),
         )
-        return if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
+        val stageAdvanced = if (SimSecurityEngine.isCurrentStageReadyToAdvance(nextState)) {
             SimSecurityEngine.advanceToNextTicketStage(nextState)
         } else {
             nextState
         }
+        return SimSecurityEngine.propagateThreatsIfNeeded(stageAdvanced)
     }
 
     private fun refreshIncidentResolution(
@@ -737,6 +743,7 @@ internal object SimShiftKernel {
         val ticket = TicketData.findById(ticketId) ?: return false
         if (ticket.isUnsafeRequest || ticket.priority == TicketPriority.CRITICAL) return false
         val person = state.activeEmployees().firstOrNull { it.id == personId } ?: return false
+        if (person.restingForShift || person.fatigue >= 80) return false
         val usedCount = shift.delegatedByPersonIds.count { it == person.id }
         return usedCount < maxDelegationsPerEmployee(state)
     }
@@ -791,9 +798,17 @@ internal object SimShiftKernel {
         val cashBefore = state.cash
         val afterOutcome = applyTicketGradeOutcome(state, ticket, grade)
         val moraleDrain = if (alreadyUsed >= 1) -4 else -2
-        val updatedPeople = afterOutcome.people.map { p ->
-            if (p.id == person.id) p.copy(morale = (p.morale + moraleDrain).coerceIn(0, 100)) else p
+        val fatiguedPeople = afterOutcome.people.map { p ->
+            if (p.id == person.id) {
+                p.copy(
+                    morale = (p.morale + moraleDrain).coerceIn(0, 100),
+                    fatigue = (p.fatigue + 28).coerceIn(0, 100),
+                )
+            } else {
+                p
+            }
         }
+        val updatedPeople = SimTeamAndProductActions.awardSpecialistXp(fatiguedPeople, setOf(person.id), 25)
         val deltaCash = afterOutcome.cash - cashBefore
         val record = DelegationRecord(
             ticketId = ticket.id,
@@ -1058,8 +1073,19 @@ internal object SimShiftKernel {
             shiftTicketCashDelta = shift.shiftTicketCashDelta + deltaCash,
             activeSlaEscalationBannerAr = "",
         )
+        val ticketRoom = roomIdForDeviceKind(ticket.deviceKind)
+        val stationedIds = if (!grade.forbiddenTripped && grade.totalScore >= 75) {
+            afterOutcome.activeEmployees()
+                .filter { it.assignedRoomId == ticketRoom && !it.restingForShift }
+                .map { it.id }
+                .toSet()
+        } else {
+            emptySet()
+        }
+        val xpRewardedPeople = SimTeamAndProductActions.awardSpecialistXp(afterOutcome.people, stationedIds, 15)
         return afterOutcome.copy(
             beat = LoopBeat.TICKET_GRADE,
+            people = xpRewardedPeople,
             completedWalkthroughSteps = (afterOutcome.completedWalkthroughSteps + "submit_grade").distinct(),
             activeShift = updatedShift,
             resolvedTicketIds = (afterOutcome.resolvedTicketIds + ticket.id).distinct(),
@@ -1143,7 +1169,25 @@ internal object SimShiftKernel {
             severity = severity,
         )
 
+        val hasComfortUpgrade = "upgrade_espresso_bar" in state.officeCustomization.installedUpgrades ||
+            "upgrade_ergonomic_desks" in state.officeCustomization.installedUpgrades
+        val shiftFatigueWear = if (hasComfortUpgrade) 7 else 10
+        val restedPeople = state.people.map { p ->
+            if (!p.isEmployee || p.memory.leftCompany) {
+                p
+            } else if (p.restingForShift) {
+                p.copy(
+                    fatigue = (p.fatigue - 55).coerceIn(0, 100),
+                    morale = (p.morale + 8).coerceIn(0, 100),
+                    restingForShift = false,
+                )
+            } else {
+                p.copy(fatigue = (p.fatigue + shiftFatigueWear).coerceIn(0, 100))
+            }
+        }
+
         var next = state.copy(
+            people = restedPeople,
             activeShift = shift.copy(shiftCompleted = true, activeSlaEscalationBannerAr = ""),
             activeResult = shiftSummary,
         )

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.ContractsAndGearData
 import com.deathvalleyos.game.sim.CustomizationData
 import com.deathvalleyos.game.sim.HallOfFameData
 import com.deathvalleyos.game.sim.RivalCounterMoveType
@@ -46,6 +47,7 @@ fun CompanyScreen(
     onOpenHallOfFame: () -> Unit = {},
     onOpenProductTech: () -> Unit = {},
     onOpenMarketRivals: () -> Unit = {},
+    onOpenContractsGear: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalDvosPalette.current
@@ -146,6 +148,43 @@ fun CompanyScreen(
                         .testTag("open_market_rivals_button"),
                 ) {
                     Text(TagAr.COMPANY_OPEN_MARKET_RIVALS_CTA, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            Surface(
+                color = palette.surface,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("company_contracts_gear_summary"),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = TagAr.CONTRACTS_GEAR_TITLE,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.ink,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    InfoPair(
+                        "عقود العملاء النشطة",
+                        "${TagAr.bidiIsolate(run.activeContracts.size.toString())} / ${TagAr.bidiIsolate(ContractsAndGearData.MAX_ACTIVE_CONTRACTS.toString())}",
+                    )
+                    InfoPair(
+                        TagAr.SECURITY_GEAR_SECTION_TITLE,
+                        "${TagAr.bidiIsolate(run.installedSecurityGearIds.size.toString())} / ${TagAr.bidiIsolate(ContractsAndGearData.securityGearCatalog.size.toString())}",
+                    )
+                    Button(
+                        onClick = onOpenContractsGear,
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                        border = BorderStroke(1.2.dp, palette.goldTrim),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("open_contracts_gear_button"),
+                    ) {
+                        Text(TagAr.COMPANY_OPEN_CONTRACTS_GEAR_CTA, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
 

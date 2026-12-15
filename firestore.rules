@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmblem(emblem) {
+      return emblem in ['shield', 'falcon', 'oasis', 'circuit', 'crown', 'compass'];
+    }
+
+    function isValidSpec(spec) {
+      return spec in ['STABILITY_ARCHITECT', 'SECURITY_ANALYST', 'OPS_DIRECTOR'];
+    }
+
+    function isValidSlotId(slotId) {
+      return slotId in ['slot_1', 'slot_2', 'slot_3'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayNameAr is string && data.displayNameAr.size() >= 2 && data.displayNameAr.size() <= 40 &&
+             data.companyNameAr is string && data.companyNameAr.size() >= 2 && data.companyNameAr.size() <= 50 &&
+             isValidEmblem(data.emblemId) &&
+             isValidSpec(data.specializationId) &&
+             isValidSlotId(data.activeSlotId) &&
+             data.tutorialCompleted is bool &&
+             data.totalTicketsSolved is int && data.totalTicketsSolved >= 0 && data.totalTicketsSolved <= 1000000 &&
+             data.totalCampaignsCompleted is int && data.totalCampaignsCompleted >= 0 && data.totalCampaignsCompleted <= 10000 &&
+             data.bestCampaignScore is int && data.bestCampaignScore >= 0 && data.bestCampaignScore <= 10000000 &&
+             data.bestEndlessWave is int && data.bestEndlessWave >= 0 && data.bestEndlessWave <= 10000 &&
+             data.unlockedAchievementIds is list && data.unlockedAchievementIds.size() <= 32 &&
+             (data.unlockedAchievementIds.size() == 0 || data.unlockedAchievementIds[0] is string);
+    }
+
+    function isValidSaveSlot(data, slotId) {
+      return isValidSlotId(slotId) &&
+             data.userId is string && data.userId == request.auth.uid &&
+             data.slotNumber is int && data.slotNumber >= 1 && data.slotNumber <= 3 &&
+             data.companyNameAr is string && data.companyNameAr.size() >= 1 && data.companyNameAr.size() <= 50 &&
+             data.seedCode is string && data.seedCode.size() >= 1 && data.seedCode.size() <= 40 &&
+             data.campaignMode in ['STORY', 'ENDLESS_NOC'] &&
+             data.difficulty in ['STANDARD', 'GENEROUS_SEED', 'BOOTSTRAPPED_STRICT'] &&
+             data.month is int && data.month >= 1 && data.month <= 10000 &&
+             data.endlessWave is int && data.endlessWave >= 0 && data.endlessWave <= 10000 &&
+             data.cash is int && data.cash >= -100000000 && data.cash <= 1000000000 &&
+             data.pmf is int && data.pmf >= 0 && data.pmf <= 100 &&
+             data.clientUpdatedAtMs is int && data.clientUpdatedAtMs >= 0 &&
+             data.runData is map;
+    }
+
+    function isValidArchiveEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.entryData is map &&
+             data.legacyScore is int && data.legacyScore >= 0 && data.legacyScore <= 10000000 &&
+             data.endlessWaveReached is int && data.endlessWaveReached >= 0 && data.endlessWaveReached <= 10000;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.visibility == 'PUBLIC' &&
+             data.displayNameAr is string && data.displayNameAr.size() >= 2 && data.displayNameAr.size() <= 40 &&
+             data.companyNameAr is string && data.companyNameAr.size() >= 2 && data.companyNameAr.size() <= 50 &&
+             isValidEmblem(data.emblemId) &&
+             isValidSpec(data.specializationId) &&
+             data.bestCampaignScore is int && data.bestCampaignScore >= 0 && data.bestCampaignScore <= 10000000 &&
+             data.bestEndlessWave is int && data.bestEndlessWave >= 0 && data.bestEndlessWave <= 10000 &&
+             data.achievementCount is int && data.achievementCount >= 0 && data.achievementCount <= 32;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayNameAr', 'companyNameAr', 'emblemId',
+                         'specializationId', 'activeSlotId', 'tutorialCompleted',
+                         'totalTicketsSolved', 'totalCampaignsCompleted', 'bestCampaignScore',
+                         'bestEndlessWave', 'unlockedAchievementIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayNameAr', 'companyNameAr', 'emblemId',
+                         'specializationId', 'activeSlotId', 'tutorialCompleted',
+                         'totalTicketsSolved', 'totalCampaignsCompleted', 'bestCampaignScore',
+                         'bestEndlessWave', 'unlockedAchievementIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayNameAr', 'companyNameAr', 'emblemId',
+                         'specializationId', 'activeSlotId', 'tutorialCompleted',
+                         'totalTicketsSolved', 'totalCampaignsCompleted', 'bestCampaignScore',
+                         'bestEndlessWave', 'unlockedAchievementIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayNameAr', 'companyNameAr', 'emblemId', 'specializationId',
+                         'activeSlotId', 'tutorialCompleted', 'totalTicketsSolved',
+                         'totalCampaignsCompleted', 'bestCampaignScore', 'bestEndlessWave',
+                         'unlockedAchievementIds', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /saveSlots/{slotId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidSlotId(slotId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'slotNumber', 'companyNameAr', 'seedCode',
+                           'campaignMode', 'difficulty', 'month', 'endlessWave',
+                           'cash', 'pmf', 'clientUpdatedAtMs', 'runData',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'slotNumber', 'companyNameAr', 'seedCode',
+                           'campaignMode', 'difficulty', 'month', 'endlessWave',
+                           'cash', 'pmf', 'clientUpdatedAtMs', 'runData',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSaveSlot(incoming(), slotId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         request.auth.uid == userId &&
+                         isValidSaveSlot(incoming(), slotId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().slotNumber == existing().slotNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().keys().hasOnly([
+                           'userId', 'slotNumber', 'companyNameAr', 'seedCode',
+                           'campaignMode', 'difficulty', 'month', 'endlessWave',
+                           'cash', 'pmf', 'clientUpdatedAtMs', 'runData',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'companyNameAr', 'seedCode', 'campaignMode', 'difficulty',
+                           'month', 'endlessWave', 'cash', 'pmf',
+                           'clientUpdatedAtMs', 'runData', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidSlotId(slotId) && request.auth.uid == userId;
+      }
+
+      match /archiveEntries/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'entryData', 'legacyScore', 'endlessWaveReached', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'entryData', 'legacyScore', 'endlessWaveReached', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidArchiveEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         request.auth.uid == userId &&
+                         isValidArchiveEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'entryData', 'legacyScore', 'endlessWaveReached', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(entryId) && request.auth.uid == userId;
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() &&
+                     existing().visibility == 'PUBLIC' &&
+                     request.query.limit != null &&
+                     request.query.limit <= 50;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'visibility', 'displayNameAr', 'companyNameAr',
+                         'emblemId', 'specializationId', 'bestCampaignScore',
+                         'bestEndlessWave', 'achievementCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'visibility', 'displayNameAr', 'companyNameAr',
+                         'emblemId', 'specializationId', 'bestCampaignScore',
+                         'bestEndlessWave', 'achievementCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayNameAr', 'companyNameAr', 'emblemId', 'specializationId',
+                         'bestCampaignScore', 'bestEndlessWave', 'achievementCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}
