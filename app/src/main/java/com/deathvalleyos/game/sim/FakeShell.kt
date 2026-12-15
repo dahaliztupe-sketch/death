@@ -186,6 +186,10 @@ object FakeShell {
                 val up = device.upstreamHostname.ifBlank { "root-core" }
                 Result(device, "deps(${device.hostname}): upstream=$up | auto_dns=${device.autoDnsEnabled} | vpn=${device.vpnConnected}")
             }
+            // Standalone path only: tests, and the shift shell's fallback for verbs it does not
+            // handle itself. Unlike the shift path below, this restores the connected device
+            // whatever hostname is passed, so do not wire it into the game without the host lookup
+            // the shift path has.
             "restore" -> {
                 val host = args.getOrNull(0)
                 if (host.isNullOrBlank() || args.size != 1) {

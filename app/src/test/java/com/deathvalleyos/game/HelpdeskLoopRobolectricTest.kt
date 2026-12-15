@@ -199,7 +199,7 @@ class HelpdeskLoopRobolectricTest {
 
             composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("ticket_sheet").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("ticket_sheet").assertIsDisplayed()
 
             composeRule.onNodeWithTag("open_sop_button").performScrollTo().performClick()
             composeRule.waitForIdle()
