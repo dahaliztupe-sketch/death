@@ -1,6 +1,7 @@
 package com.deathvalleyos.game
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -81,6 +82,15 @@ class NoteSubmitGatingTest {
     fun `one tap on each quick draft chip fills all four note fields`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
+
+            var ancestor = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode()
+            repeat(9) { depth ->
+                println(
+                    "ANC$depth ${ancestor.boundsInRoot} " +
+                        "tag=${ancestor.config.getOrNull(SemanticsProperties.TestTag)}",
+                )
+                ancestor = ancestor.parent ?: return@repeat
+            }
 
             // Scroll to the element below each chip so the chip itself ends up in the middle of the
             // window. Scrolling straight to the chip leaves it on the bottom edge, where it is
