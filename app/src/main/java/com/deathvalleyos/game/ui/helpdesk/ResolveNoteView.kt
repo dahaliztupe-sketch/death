@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
@@ -65,16 +63,10 @@ fun ResolveNoteView(
         border = BorderStroke(1.5.dp, palette.goldTrim),
         modifier = modifier
             .fillMaxWidth()
-            .imePadding()
             .testTag("resolve_note"),
     ) {
         Column(
-            // The note is taller than the panel that hosts it: the beat container measures this
-            // screen before its own size settles, so without a scroll the fields and the submit
-            // button below the fold are never laid out and taps on them land nowhere.
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(14.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
