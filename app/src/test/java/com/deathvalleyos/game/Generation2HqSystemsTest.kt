@@ -169,6 +169,7 @@ class Generation2HqSystemsTest {
             composeRule.onNodeWithTag("fw_open_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+            NoteTestSupport.awaitNoteReady(composeRule)
             composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("note_field_cause").performScrollTo()

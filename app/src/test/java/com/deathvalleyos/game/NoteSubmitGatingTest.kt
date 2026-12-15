@@ -43,6 +43,7 @@ class NoteSubmitGatingTest {
         composeRule.onNodeWithTag("fw_open_note_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+        NoteTestSupport.awaitNoteReady(composeRule)
     }
 
     private fun fieldText(tag: String): String =
@@ -73,63 +74,34 @@ class NoteSubmitGatingTest {
     }
 
     /**
-     * Diagnostic for the quick-draft chips: one tap should put the chip's phrase into its field.
-     * If this fails, the chips are not drafting anything for a player either.
+     * The quick-draft chips have to draft: one tap per field fills that field, and once all four
+     * are filled the submit button becomes usable.
      */
     @Test
     fun `one tap on each quick draft chip fills all four note fields`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
-            val noteBounds = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
-            val fieldBounds = composeRule.onNodeWithTag("note_field_problem").fetchSemanticsNode().boundsInRoot
-            val rowBounds = composeRule.onNodeWithTag("note_chip_problem_row").fetchSemanticsNode().boundsInRoot
-            val chip0 = composeRule.onNodeWithTag("note_chip_problem_0").fetchSemanticsNode()
-            val chip1 = composeRule.onNodeWithTag("note_chip_problem_1").fetchSemanticsNode()
-            val layout = "note=$noteBounds field=$fieldBounds row=$rowBounds " +
-                "chip0=${chip0.boundsInRoot} placed0=${chip0.layoutInfo.isPlaced} " +
-                "chip1=${chip1.boundsInRoot} placed1=${chip1.layoutInfo.isPlaced}"
-            val chip = composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
-            val chipBounds = chip.fetchSemanticsNode().boundsInRoot
-            assertTrue(
-                "chip rect after scrollTo was $chipBounds; $layout",
-                chipBounds.width > 0f && chipBounds.height > 0f,
-            )
-            chip.performClick()
-            composeRule.waitForIdle()
-            assertTrue(
-                "problem chip tap at $chipBounds left the problem field empty",
-                fieldText("note_field_problem").isNotBlank(),
-            )
-
-            composeRule.onNodeWithTag("note_chip_cause_0").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            assertTrue(
-                "cause chip tap left the cause field empty",
-                fieldText("note_field_cause").isNotBlank(),
-            )
-
-            composeRule.onNodeWithTag("note_chip_fix_0").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            assertTrue(
-                "fix chip tap left the fix field empty",
-                fieldText("note_field_fix").isNotBlank(),
-            )
-
-            composeRule.onNodeWithTag("note_chip_verification_0").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            assertTrue(
-                "verification chip tap left the verification field empty",
-                fieldText("note_field_verification").isNotBlank(),
-            )
+            listOf(
+                "note_chip_problem_0" to "note_field_problem",
+                "note_chip_cause_0" to "note_field_cause",
+                "note_chip_fix_0" to "note_field_fix",
+                "note_chip_verification_0" to "note_field_verification",
+            ).forEach { (chipTag, fieldTag) ->
+                composeRule.onNodeWithTag(chipTag).performScrollTo().performClick()
+                composeRule.waitForIdle()
+                assertTrue(
+                    "$chipTag tap left $fieldTag empty",
+                    fieldText(fieldTag).isNotBlank(),
+                )
+            }
 
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
         }
     }
 
     /**
-     * Same chip, clicked through its semantics action instead of a touch tap. If this fills the
-     * field while the touch version above does not, the chip is covered or clipped on screen.
+     * Same chip, clicked through its semantics action instead of a touch tap.
      */
     @Test
     fun `quick draft chip fills its field when clicked through its semantics action`() {
