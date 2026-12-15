@@ -178,6 +178,9 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+            val badgeRect = composeRule.onNodeWithTag("refused_operator_badge").fetchSemanticsNode().boundsInRoot
+            val noteRect = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
+            println("BADGE rect=$badgeRect note=$noteRect")
             composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
