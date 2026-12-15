@@ -167,6 +167,14 @@ private fun TicketSheetBody(
     cascadingOutageActive: Boolean,
 ) {
     val palette = LocalDvosPalette.current
+    val slaProgress = if (slaTotalSeconds <= 0) {
+        0f
+    } else {
+        (slaSecondsRemaining.toFloat() / slaTotalSeconds.toFloat()).coerceIn(0f, 1f)
+    }
+    val slaRemMin = (slaSecondsRemaining / 60).coerceAtLeast(0)
+    val slaRemSec = (slaSecondsRemaining % 60).coerceAtLeast(0)
+    val slaRemClock = "${slaRemMin.toString().padStart(2, '0')}:${slaRemSec.toString().padStart(2, '0')}"
     Surface(
         color = palette.steelHeader,
         shape = RoundedCornerShape(8.dp),
