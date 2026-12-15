@@ -217,6 +217,15 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
             NoteTestSupport.fillResolutionNote(composeRule)
+            run {
+                fun r(tag: String) = runCatching {
+                    composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.toString()
+                }.getOrDefault("absent")
+                println(
+                    "LAND note=${r("resolve_note")} form=${r("note_form_scroll")} " +
+                        "sla=${r("note_sla_clock")} submit=${r("submit_resolution_button")}",
+                )
+            }
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
