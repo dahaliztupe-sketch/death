@@ -10,15 +10,16 @@ import androidx.compose.ui.test.performTextInput
 /**
  * Helpers for the resolution note.
  *
- * The note is taller than the phone window, so its fields and the quick-draft chips sit below the
- * fold. `performScrollTo` only scrolls the nearest scrollable ancestor, and for a chip that is the
- * chip row itself, which scrolls sideways and never brings the chip into view. Scrolling the screen
- * first is what a player does with their thumb.
+ * The note form scrolls inside its own screen. `performScrollTo` only scrolls the nearest scrollable
+ * ancestor, and for a chip that is the chip row itself, which scrolls sideways and never brings the
+ * chip into view, so the form has to be scrolled first, the way a thumb would.
  */
 internal object NoteTestSupport {
 
     fun scrollNoteIntoView(rule: ComposeTestRule, tag: String) {
-        rule.onNodeWithTag("command_screen").performScrollToNode(hasTestTag(tag))
+        // On a tall window the note's context and submit are pinned outside the scrolling form, so
+        // there is nothing to scroll; on a short one everything scrolls together.
+        runCatching { rule.onNodeWithTag("note_form_scroll").performScrollToNode(hasTestTag(tag)) }
     }
 
     fun fillResolutionNote(rule: ComposeTestRule) {

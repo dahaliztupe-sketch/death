@@ -55,18 +55,18 @@ class NoteSubmitGatingTest {
     fun `submit stays disabled and explains itself until all four note fields have content`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
-            composeRule.onNodeWithTag("note_submit_blocked_hint").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("note_submit_blocked_hint").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
-            composeRule.onNodeWithTag("note_field_problem").performScrollTo()
+            composeRule.onNodeWithTag("note_field_problem")
                 .performTextInput("تعذر دخول المستخدم على الجهاز")
-            composeRule.onNodeWithTag("note_field_cause").performScrollTo()
+            composeRule.onNodeWithTag("note_field_cause")
                 .performTextInput("سبب العطل توقف الخدمة وقفل الحساب")
-            composeRule.onNodeWithTag("note_field_fix").performScrollTo()
+            composeRule.onNodeWithTag("note_field_fix")
                 .performTextInput("تم فحص الحساب وإصلاح الإعداد عبر الطرفية")
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
-            composeRule.onNodeWithTag("note_field_verification").performScrollTo()
+            composeRule.onNodeWithTag("note_field_verification")
                 .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
@@ -89,7 +89,7 @@ class NoteSubmitGatingTest {
                 Triple("note_chip_problem_0", "note_field_problem", "note_field_cause"),
                 Triple("note_chip_cause_0", "note_field_cause", "note_field_fix"),
                 Triple("note_chip_fix_0", "note_field_fix", "note_field_verification"),
-                Triple("note_chip_verification_0", "note_field_verification", "submit_resolution_button"),
+                Triple("note_chip_verification_0", "note_field_verification", "refuse_escalate_button"),
             ).forEach { (chipTag, fieldTag, anchorBelow) ->
                 NoteTestSupport.scrollNoteIntoView(composeRule, anchorBelow)
                 composeRule.waitForIdle()
@@ -143,6 +143,27 @@ class NoteSubmitGatingTest {
                 "note=$noteRect problem field=$fieldRect: the note opens with its field off screen",
                 composeRule.onNodeWithTag("note_field_problem").isDisplayed(),
             )
+        }
+    }
+
+    /**
+     * The note is the core action of a shift, so its screen carries the ticket context, the form and
+     * the submit button without the player hunting for any of them.
+     */
+    @Test
+    fun `the note screen shows its context, form and submit without scrolling`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openNoteFromFirewallTab()
+
+            listOf(
+                "note_sla_clock" to "the ticket clock",
+                "note_field_problem" to "the first note field",
+                "note_submit_blocked_hint" to "the reason the note cannot be submitted",
+                "submit_resolution_button" to "the submit button",
+            ).forEach { (tag, what) ->
+                val rect = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                assertTrue("$what is off screen at rect=$rect", composeRule.onNodeWithTag(tag).isDisplayed())
+            }
         }
     }
 }

@@ -98,7 +98,7 @@ class FounderGuideSetupAndReceiptUiTest {
             composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             NoteTestSupport.fillResolutionNote(composeRule)
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
             composeRule.waitForIdle()

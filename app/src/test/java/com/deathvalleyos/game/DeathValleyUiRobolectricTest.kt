@@ -63,7 +63,7 @@ class DeathValleyUiRobolectricTest {
             composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             NoteTestSupport.fillResolutionNote(composeRule)
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
@@ -166,9 +166,10 @@ class DeathValleyUiRobolectricTest {
         composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-        composeRule.onNodeWithTag("refuse_escalate_button").performScrollTo().performClick()
+        NoteTestSupport.scrollNoteIntoView(composeRule, "refuse_escalate_button")
+        composeRule.onNodeWithTag("refuse_escalate_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("refused_operator_badge").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
     }
 
     @Test
@@ -365,7 +366,7 @@ class DeathValleyUiRobolectricTest {
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("submit_resolution_button")).fetchSemanticsNodes().isNotEmpty() -> {
                     NoteTestSupport.fillResolutionNote(composeRule)
-                    composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+                    composeRule.onNodeWithTag("submit_resolution_button").performClick()
                 }
                 composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("grade_continue_button")).fetchSemanticsNodes().isNotEmpty() -> {
                     composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()

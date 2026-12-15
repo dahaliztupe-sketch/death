@@ -2,7 +2,9 @@ package com.deathvalleyos.game
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -87,11 +89,11 @@ class HelpdeskLoopRobolectricTest {
             composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-            composeRule.onNodeWithTag("note_field_problem").performScrollTo().performTextInput("تعذر دخول المستخدم على الجهاز")
-            composeRule.onNodeWithTag("note_field_cause").performScrollTo().performTextInput("سبب العطل توقف الخدمة وقفل الحساب")
-            composeRule.onNodeWithTag("note_field_fix").performScrollTo().performTextInput("تم فحص الحساب وإصلاح الإعداد عبر الطرفية")
-            composeRule.onNodeWithTag("note_field_verification").performScrollTo().performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("note_field_problem").performTextInput("تعذر دخول المستخدم على الجهاز")
+            composeRule.onNodeWithTag("note_field_cause").performTextInput("سبب العطل توقف الخدمة وقفل الحساب")
+            composeRule.onNodeWithTag("note_field_fix").performTextInput("تم فحص الحساب وإصلاح الإعداد عبر الطرفية")
+            composeRule.onNodeWithTag("note_field_verification").performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
@@ -106,7 +108,7 @@ class HelpdeskLoopRobolectricTest {
                 composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
                 composeRule.waitForIdle()
                 NoteTestSupport.fillResolutionNote(composeRule)
-                composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+                composeRule.onNodeWithTag("submit_resolution_button").performClick()
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
                 composeRule.onNodeWithTag("grade_continue_button").performScrollTo().performClick()
@@ -173,12 +175,13 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("unsafe_request_notice").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("refuse_escalate_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("refuse_escalate_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
-            composeRule.onNodeWithTag("resolve_note").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("refused_operator_badge").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+            NoteTestSupport.scrollNoteIntoView(composeRule, "refused_operator_badge")
+            composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
@@ -211,11 +214,17 @@ class HelpdeskLoopRobolectricTest {
 
             composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("resolve_note").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
             NoteTestSupport.fillResolutionNote(composeRule)
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            NoteTestSupport.scrollNoteIntoView(composeRule, "submit_resolution_button")
+            composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
 
+            assertTrue(
+                "the note screen is still open after submitting, so the ticket never advanced",
+                composeRule.onAllNodes(hasTestTag("resolve_note")).fetchSemanticsNodes().isEmpty(),
+            )
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
             assertTrue(composeRule.onAllNodes(hasTestTag("modern_age_top_hud")).fetchSemanticsNodes().isNotEmpty())
         }
