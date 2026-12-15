@@ -36,14 +36,19 @@ class HudCaptureTest {
         TestCloudHarness.reset()
     }
 
-    @Test fun `capture compact hud at default and large font`() {
-        capture("hud-360x640-rtl-1.0.png", 1f, cycleSpeed = false)
-        capture("hud-360x640-rtl-1.0-speed2x.png", 1f, cycleSpeed = true)
-        capture("hud-360x640-rtl-1.3.png", 1.3f, cycleSpeed = false)
-        throw AssertionError("capture-only run: pixels written to build/reports/tests/hud-capture")
+    @Test fun `capture large font`() {
+        capture("hud-360x640-rtl-1.3.png", 1.3f, cycleSpeed = false, openHub = false)
     }
 
-    private fun capture(name: String, scale: Float, cycleSpeed: Boolean) {
+    @Test fun `capture speed 2x`() {
+        capture("hud-360x640-rtl-1.0-speed2x.png", 1f, cycleSpeed = true, openHub = false)
+    }
+
+    @Test fun `capture department hub`() {
+        capture("hub-360x640-rtl-1.0.png", 1f, cycleSpeed = false, openHub = true)
+    }
+
+    private fun capture(name: String, scale: Float, cycleSpeed: Boolean, openHub: Boolean) {
         RuntimeEnvironment.setFontScale(scale)
         try {
             val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -54,6 +59,10 @@ class HudCaptureTest {
                 rule.waitForIdle()
                 if (cycleSpeed) {
                     rule.onNodeWithTag("clock_speed_button").performClick()
+                    rule.waitForIdle()
+                }
+                if (openHub) {
+                    rule.onNodeWithTag("nav_departments").performClick()
                     rule.waitForIdle()
                 }
                 scenario.onActivity { activity ->
