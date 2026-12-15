@@ -16,8 +16,18 @@ import androidx.compose.ui.test.performTextInput
 internal object NoteTestSupport {
 
     fun awaitNoteReady(rule: ComposeTestRule) {
-        // Advance the transition clock so the panel finishes opening before anything is tapped.
-        runCatching { rule.mainClock.advanceTimeBy(600) }
+        // The panel opens inside an AnimatedContent transition: until that transition advances it is
+        // still measured at the size of the screen it replaced, so its fields and chips are clipped
+        // to nothing and a tap on them lands nowhere. Pump the transition clock until the panel has
+        // its own height.
+        repeat(12) {
+            rule.waitForIdle()
+            val height = runCatching {
+                rule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot.height
+            }.getOrDefault(0f)
+            if (height > 400f) return
+            runCatching { rule.mainClock.advanceTimeBy(200) }
+        }
         rule.waitForIdle()
     }
 
