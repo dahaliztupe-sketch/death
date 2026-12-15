@@ -489,7 +489,7 @@ class CloudAccountAndSystemsTest {
             assertTrue(composeRule.onAllNodesWithTag("first_shift_tutorial_banner").fetchSemanticsNodes().isEmpty())
 
             // Navigate to Career Profile and replay tutorial
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_career_profile").performScrollTo().performClick()
             composeRule.waitForIdle()
@@ -530,7 +530,7 @@ class CloudAccountAndSystemsTest {
             composeRule.waitForIdle()
 
             // 1. Open Save Slots via Hub
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_save_slots").performScrollTo().performClick()
             composeRule.waitForIdle()
@@ -546,14 +546,14 @@ class CloudAccountAndSystemsTest {
             composeRule.onNodeWithTag("ticket_queue").assertIsDisplayed()
 
             // Return to Save Slots, switch back to slot 1, and delete slot 2
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_save_slots").performScrollTo().performClick()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("slot_load_slot_1").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_save_slots").performScrollTo().performClick()
             composeRule.waitForIdle()
@@ -561,7 +561,7 @@ class CloudAccountAndSystemsTest {
             composeRule.waitForIdle()
 
             // 2. Open Global Leaderboard and switch tabs
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_leaderboard").performScrollTo().performClick()
             composeRule.waitForIdle()
@@ -575,7 +575,7 @@ class CloudAccountAndSystemsTest {
             composeRule.waitForIdle()
 
             // 3. Open Career Profile, inspect achievements, edit founder metadata, and sign out
-            composeRule.onNodeWithTag("bottom_medallion_hub").performClick()
+            composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_career_profile").performScrollTo().performClick()
             composeRule.waitForIdle()
