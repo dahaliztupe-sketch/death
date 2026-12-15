@@ -369,7 +369,8 @@ internal object SimTickKernel {
         val debtWear = if (state.techDebt >= 52) -2 else 0
         val moraleWear = if (
             state.techDebt >= BalanceConfig.MORALE_WEAR_DEBT_THRESHOLD ||
-            state.founder.stability <= BalanceConfig.MORALE_WEAR_FOUNDER_THRESHOLD
+            state.founder.stability <= BalanceConfig.MORALE_WEAR_FOUNDER_THRESHOLD ||
+            state.runwayMonths() <= BalanceConfig.MORALE_WEAR_RUNWAY_MONTHS
         ) {
             BalanceConfig.MORALE_WEAR_AMOUNT
         } else {

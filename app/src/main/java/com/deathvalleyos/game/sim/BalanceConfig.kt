@@ -44,6 +44,9 @@ object BalanceConfig {
     const val MORALE_WEAR_DEBT_THRESHOLD = 40
     const val MORALE_WEAR_FOUNDER_THRESHOLD = 45
     const val MORALE_WEAR_AMOUNT = -2
+    // A company that cannot pay its next three months is a stressed team, and stress is what
+    // actually breaks a team apart, so a short runway wears morale the same way heavy debt does.
+    const val MORALE_WEAR_RUNWAY_MONTHS = 3
 
     // Founder
     const val FOUNDER_START_HEALTH = 72

@@ -24,6 +24,7 @@ class BalanceAuditTest {
         val minRunway: Int,
         val maxDebt: Int,
         val endPmf: Int,
+        val ending: String,
         val rescues: Int,
         val shocks: Int,
     )
@@ -109,8 +110,21 @@ class BalanceAuditTest {
             minRunway = if (minRunway == Int.MAX_VALUE) 0 else minRunway,
             maxDebt = maxDebt,
             endPmf = state.productMarketFit,
+            ending = state.ending?.name ?: "-",
             rescues = rescues,
             shocks = shocks,
+        )
+    }
+
+    @Test
+    fun `a stressed team actually collapses`() {
+        // Bad play with no investment is the stress scenario: the team must be able to break,
+        // otherwise the team axis of failure is decorative.
+        val endings = seeds.map { runCampaign(it, ShiftPolicyBot.TicketPolicy.ALL_FAIL, invest = false).ending }
+        println("TEAM_AXIS|endings=$endings")
+        org.junit.Assert.assertTrue(
+            "No campaign ended in a team collapse: $endings",
+            endings.any { it == "TEAM_REVOLT" },
         )
     }
 
@@ -132,7 +146,7 @@ class BalanceAuditTest {
                 println(
                     "AUDIT|${c.seed}|$name|win=${c.win}|months=${c.months}|cash=${c.endCash}|" +
                         "minRunway=${c.minRunway}|maxDebt=${c.maxDebt}|endPmf=${c.endPmf}|" +
-                        "rescues=${c.rescues}|shocks=${c.shocks}",
+                        "rescues=${c.rescues}|shocks=${c.shocks}|ending=${c.ending}",
                 )
             }
         }
