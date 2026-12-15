@@ -11,23 +11,23 @@ object BalanceConfig {
     const val FULL_CAMPAIGN_MONTHS = 60
 
     // Cash & Burn
-    const val STARTING_CASH = 170_000
+    const val STARTING_CASH = 115_000
     const val BASE_RENT_GARAGE = 6_000
     const val BASE_RENT_VALLEY = 14_000
     const val BASE_RENT_DESERT = 22_000
     const val BASE_RENT_LEGACY = 30_000
     const val FOUNDER_LIVING_DRAW = 5_000
-    const val BASE_ENGINEER_SALARY = 11_000
-    const val BASE_SPECIALIST_SALARY = 9_000
+    const val BASE_ENGINEER_SALARY = 12_500
+    const val BASE_SPECIALIST_SALARY = 10_500
     const val SPECIALIST_HIRE_BONUS_COST = 6_500
     const val SPECIALIST_TRAINING_COST = 3_500
 
     // Market Dial (PMF vs Technical Debt)
     const val STARTING_PMF = 20
     const val STARTING_TECH_DEBT = 22
-    const val REVENUE_PMF_MULTIPLIER = 520.0
-    const val TECH_DEBT_PENALTY_FACTOR = 0.016
-    const val MAX_TECH_DEBT_BEFORE_COLLAPSE = 75
+    const val REVENUE_PMF_MULTIPLIER = 360.0
+    const val TECH_DEBT_PENALTY_FACTOR = 0.022
+    const val MAX_TECH_DEBT_BEFORE_COLLAPSE = 60
     const val MIN_PMF_BEFORE_OBSOLESCENCE = 15
 
     fun minPmfBeforeObsolescence(chapter: Chapter): Int = when (chapter) {
