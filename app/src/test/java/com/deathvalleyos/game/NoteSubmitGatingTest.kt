@@ -127,4 +127,22 @@ class NoteSubmitGatingTest {
             )
         }
     }
+
+    /**
+     * The note is the tallest screen in the loop. On a 360x640 phone it has to be visible when it
+     * opens, not sit below the office map with the player wondering whether the tap did anything.
+     */
+    @Test
+    fun `opening the note shows its first field without scrolling`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openNoteFromFirewallTab()
+
+            val noteRect = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
+            val fieldRect = composeRule.onNodeWithTag("note_field_problem").fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "note=$noteRect problem field=$fieldRect: the note opens with its field off screen",
+                composeRule.onNodeWithTag("note_field_problem").isDisplayed(),
+            )
+        }
+    }
 }

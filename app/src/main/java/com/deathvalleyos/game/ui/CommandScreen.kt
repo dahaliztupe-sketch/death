@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +37,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +80,7 @@ import com.deathvalleyos.game.ui.helpdesk.TicketSheetView
 import com.deathvalleyos.game.ui.office.OfficeFloorData
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CommandScreen(
     uiState: GameUiState,
@@ -166,8 +171,15 @@ fun CommandScreen(
     val isWorldCollapsed = userExpandOverride ?: (inTicketWork && uiState.settings.compactHqDuringTicket)
 
     val scrollState = rememberScrollState()
+    val noteBringIntoView = remember { BringIntoViewRequester() }
     androidx.compose.runtime.LaunchedEffect(run.beat, run.month, run.activeShift?.activeTicket?.id) {
         scrollState.scrollTo(0)
+        if (run.beat == LoopBeat.RESOLVE_NOTE) {
+            // The note is the tallest screen in the loop and it opens below the map. Scrolling to
+            // the top leaves the player looking at a header, so pull the note into view instead.
+            withFrameNanos { }
+            noteBringIntoView.bringIntoView()
+        }
     }
 
     Column(
@@ -434,6 +446,7 @@ fun CommandScreen(
                                 ResolveNoteView(
                                     ticket = activeTicket,
                                     device = activeDevice,
+                                    modifier = Modifier.bringIntoViewRequester(noteBringIntoView),
                                     draft = shift.draftNote,
                                     onUpdateDraft = onUpdateResolveNoteDraft,
                                     onRefuseAndEscalate = onRefuseAndEscalate,
