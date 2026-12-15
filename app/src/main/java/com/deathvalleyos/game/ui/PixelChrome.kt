@@ -269,7 +269,11 @@ fun ModernAgeTopHudBar(
                         compact = !isWide,
                         icon = Icons.Filled.MonetizationOn,
                         value = compactCash,
-                        sub = if (isWide) TagAr.formatRunwayAr(runway) else "${TagAr.bidiIsolate(runway.toString())}ش",
+                        sub = when {
+                            isWide -> TagAr.formatRunwayAr(runway)
+                            kotlin.math.abs(run.cash) >= 1_000 -> "ألف · ${TagAr.bidiIsolate(runway.toString())}ش"
+                            else -> "${TagAr.bidiIsolate(runway.toString())}ش"
+                        },
                         tier = world.cashTier,
                         contentDesc = "${TagAr.METER_CASH}: ${TagAr.formatCurrencyAr(run.cash)}، ${TagAr.formatRunwayAr(runway)}",
                         textTag = "hud_cash_value",
@@ -471,7 +475,7 @@ private fun compactHudCash(cash: Int): String {
             val tenths = absolute / 100_000
             TagAr.bidiIsolate("$sign${tenths / 10}.${tenths % 10}") + " م"
         }
-        absolute >= 1_000 -> TagAr.bidiIsolate("$sign${absolute / 1_000}") + " ألف"
+        absolute >= 1_000 -> TagAr.bidiIsolate("$sign${absolute / 1_000}")
         else -> TagAr.bidiIsolate(cash.toString())
     }
 }
