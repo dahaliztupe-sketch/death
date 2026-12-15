@@ -1,5 +1,6 @@
 package com.deathvalleyos.game
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -108,6 +110,25 @@ class NoteSubmitGatingTest {
             )
 
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
+        }
+    }
+
+    /**
+     * Same chip, clicked through its semantics action instead of a touch tap. If this fills the
+     * field while the touch version above does not, the chip is covered or clipped on screen.
+     */
+    @Test
+    fun `quick draft chip fills its field when clicked through its semantics action`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openNoteFromFirewallTab()
+
+            composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.waitForIdle()
+            assertTrue(
+                "semantics click on the problem chip left the field empty",
+                fieldText("note_field_problem").isNotBlank(),
+            )
         }
     }
 }
