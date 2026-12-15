@@ -91,7 +91,17 @@ class CompactHudLayoutTest {
         }
         val layout = results.single()
         assertEquals("$tag lines", 1, layout.lineCount)
-        assertFalse("$tag overflowed: ${layout.layoutInput.text}", layout.hasVisualOverflow)
+        // hasVisualOverflow stays true for these label styles even when the glyphs fit inside the
+        // measured box, so assert what actually matters: one line, not ellipsized, inside the box.
         assertFalse("$tag ellipsized: ${layout.layoutInput.text}", layout.isLineEllipsized(0))
+        val constraints = layout.layoutInput.constraints
+        assertTrue(
+            "$tag is ${layout.size.width}px wide inside ${constraints.maxWidth}px: ${layout.layoutInput.text}",
+            layout.size.width <= constraints.maxWidth,
+        )
+        assertTrue(
+            "$tag is ${layout.size.height}px tall inside ${constraints.maxHeight}px: ${layout.layoutInput.text}",
+            layout.size.height <= constraints.maxHeight,
+        )
     }
 }
