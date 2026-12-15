@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -258,37 +260,43 @@ fun ModernAgeTopHudBar(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val compactCash = if (!isWide && kotlin.math.abs(run.cash) >= 1_000) {
-                        "${TagAr.bidiIsolate((run.cash / 1_000).toString())} ألف"
-                    } else {
+                    val compactCash = if (isWide) {
                         TagAr.formatCurrencyAr(run.cash).replace(" وحدة", "")
+                    } else {
+                        compactHudCash(run.cash)
                     }
                     HudResourcePill(
+                        compact = !isWide,
                         icon = Icons.Filled.MonetizationOn,
                         value = compactCash,
                         sub = if (isWide) TagAr.formatRunwayAr(runway) else "${TagAr.bidiIsolate(runway.toString())}ش",
                         tier = world.cashTier,
-                        contentDesc = "${TagAr.METER_CASH}: ${TagAr.formatCurrencyAr(run.cash)}",
+                        contentDesc = "${TagAr.METER_CASH}: ${TagAr.formatCurrencyAr(run.cash)}، ${TagAr.formatRunwayAr(runway)}",
+                        textTag = "hud_cash_value",
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(if (isWide) 1f else 1.15f)
                             .testTag("meter_cash"),
                     )
                     HudResourcePill(
+                        compact = !isWide,
                         icon = Icons.AutoMirrored.Filled.TrendingUp,
                         value = "${TagAr.bidiIsolate(run.productMarketFit.toString())}/${TagAr.bidiIsolate(run.techDebt.toString())}",
                         sub = if (isWide) TagAr.METER_MARKET else "سوق/دين",
                         tier = world.marketTier,
-                        contentDesc = "${TagAr.METER_MARKET}: ${run.productMarketFit}",
+                        contentDesc = "${TagAr.METER_MARKET}: ${run.productMarketFit}، الدين التقني: ${run.techDebt}",
+                        textTag = "hud_market_value",
                         modifier = Modifier
                             .weight(1f)
                             .testTag("meter_market"),
                     )
                     HudResourcePill(
+                        compact = !isWide,
                         icon = Icons.Filled.Shield,
                         value = "${TagAr.bidiIsolate(run.founder.stability.toString())}%",
                         sub = if (isWide) "${TagAr.bidiIsolate(run.activeEmployees().size.toString())} فريق" else "ثبات",
                         tier = world.founderTier,
                         contentDesc = "${TagAr.METER_FOUNDER}: ${run.founder.stability}%",
+                        textTag = "hud_founder_value",
                         modifier = Modifier
                             .weight(0.85f)
                             .testTag("meter_founder"),
@@ -359,24 +367,36 @@ fun ModernAgeTopHudBar(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "${TagAr.SHIFT_QUEUE_BADGE}: ${TagAr.bidiIsolate("$remainingQ/$totalQ")} • اليوم ${TagAr.bidiIsolate("${activeShift.currentDayInMonth}/${activeShift.totalDaysInMonth}")}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = pixel.phosphorOk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("hud_queue_depth"),
-                    )
-                    Text(
-                        text = "${TagAr.bidiIsolate(clockText)} | ${TagAr.bidiIsolate(slaFormatted)}",
-                        style = monoStyle,
-                        color = when {
-                            activeShift.slaSecondsRemaining <= 60 -> pixel.phosphorAlert
-                            activeShift.clockPaused -> pixel.phosphorWarn
-                            else -> palette.goldGlow
-                        },
-                        modifier = Modifier.testTag("hud_shift_clock"),
-                    )
+                    val timerColor = when {
+                        activeShift.slaSecondsRemaining <= 60 -> pixel.phosphorAlert
+                        activeShift.clockPaused -> pixel.phosphorWarn
+                        else -> palette.goldGlow
+                    }
+                    val queueText = TagAr.bidiIsolate("$remainingQ/$totalQ")
+                    val dayText = TagAr.bidiIsolate("${activeShift.currentDayInMonth}/${activeShift.totalDaysInMonth}")
+                    val gradeText = avgGrade?.let { TagAr.bidiIsolate("$it%") } ?: "--"
+                    if (isWide) {
+                        HudStatusText("${TagAr.SHIFT_QUEUE_BADGE}: $queueText • اليوم $dayText",
+                            MaterialTheme.typography.labelMedium, pixel.phosphorOk, "hud_queue_depth")
+                        HudStatusText("${TagAr.bidiIsolate(clockText)} | ${TagAr.bidiIsolate(slaFormatted)}",
+                            monoStyle, timerColor, "hud_shift_clock")
+                    } else {
+                        Row(
+                            modifier = Modifier.weight(1f).testTag("hud_shift_readouts"),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val compactStyle = MaterialTheme.typography.labelSmall
+                            Column(modifier = Modifier.weight(1f)) {
+                                HudStatusText("يوم $dayText", compactStyle, pixel.phosphorOk, "hud_shift_day")
+                                HudStatusText("طابور $queueText", compactStyle, pixel.phosphorOk, "hud_queue_depth")
+                            }
+                            Column(modifier = Modifier.weight(0.9f)) {
+                                HudStatusText(TagAr.bidiIsolate(clockText), monoStyle, palette.goldGlow, "hud_shift_clock", "الساعة $clockText")
+                                HudStatusText(TagAr.bidiIsolate(slaFormatted), monoStyle, timerColor, "hud_shift_sla", "${TagAr.HELPDESK_SLA_PREFIX} $slaFormatted")
+                            }
+                        }
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -407,25 +427,23 @@ fun ModernAgeTopHudBar(
                             border = BorderStroke(1.dp, palette.goldTrim),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .widthIn(min = 48.dp)
+                                .then(if (isWide) Modifier.widthIn(min = 48.dp) else Modifier.width(52.dp))
+                                .semantics { contentDescription = "سرعة الساعة: ${activeShift.clockSpeed} أضعاف" }
                                 .testTag("clock_speed_button"),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = if (isWide) 8.dp else 2.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
                             ) {
-                                Icon(
+                                if (isWide) Icon(
                                     imageVector = Icons.Filled.Speed,
-                                    contentDescription = "سرعة الساعة",
+                                    contentDescription = null,
                                     tint = palette.primary,
                                     modifier = Modifier.size(15.dp),
                                 )
-                                Text(
-                                    text = "${activeShift.clockSpeed}x",
-                                    style = monoStyle,
-                                    color = palette.onSteel,
-                                )
+                                HudStatusText(TagAr.bidiIsolate("${activeShift.clockSpeed}×"),
+                                    monoStyle, palette.onSteel, "hud_clock_speed_value")
                             }
                         }
                         if (isWide) {
@@ -438,12 +456,8 @@ fun ModernAgeTopHudBar(
                         }
                     }
                     if (!isWide) {
-                        Text(
-                            text = if (avgGrade != null) TagAr.bidiIsolate("$avgGrade%") else "--",
-                            style = monoStyle,
-                            color = palette.goldGlow,
-                            modifier = Modifier.testTag("hud_shift_grade_avg"),
-                        )
+                        HudStatusText(gradeText, monoStyle, palette.goldGlow, "hud_shift_grade_avg",
+                            "${TagAr.SHIFT_GRADE_AVG_LABEL}: $gradeText")
                     }
                 }
             }
@@ -451,13 +465,49 @@ fun ModernAgeTopHudBar(
     }
 }
 
+private fun compactHudCash(cash: Int): String {
+    val absolute = kotlin.math.abs(cash.toLong())
+    val sign = if (cash < 0) "-" else ""
+    return when {
+        absolute >= 1_000_000 -> {
+            val tenths = absolute / 100_000
+            TagAr.bidiIsolate("$sign${tenths / 10}.${tenths % 10}") + " م"
+        }
+        absolute >= 1_000 -> TagAr.bidiIsolate("$sign${absolute / 1_000}") + " ألف"
+        else -> TagAr.bidiIsolate(cash.toString())
+    }
+}
+
+@Composable
+private fun HudStatusText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    tag: String,
+    accessibleName: String? = null,
+) {
+    Text(
+        text = text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.testTag(tag).then(if (accessibleName == null) Modifier else Modifier.semantics {
+            contentDescription = accessibleName
+        }),
+    )
+}
+
 @Composable
 private fun HudResourcePill(
+    compact: Boolean,
     icon: ImageVector,
     value: String,
     sub: String,
     tier: MeterTier,
     contentDesc: String,
+    textTag: String,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalDvosPalette.current
@@ -483,11 +533,11 @@ private fun HudResourcePill(
             .semantics { contentDescription = contentDesc },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = if (compact) 4.dp else 5.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
+            if (!compact) Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentSecondary,
@@ -496,6 +546,7 @@ private fun HudResourcePill(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = value,
+                    modifier = Modifier.testTag(textTag),
                     style = MaterialTheme.typography.labelMedium,
                     color = contentPrimary,
                     fontWeight = FontWeight.Bold,
@@ -504,7 +555,7 @@ private fun HudResourcePill(
                 )
                 Text(
                     text = sub,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     color = contentSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
