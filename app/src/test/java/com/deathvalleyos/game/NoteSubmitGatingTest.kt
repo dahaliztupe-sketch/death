@@ -89,7 +89,7 @@ class NoteSubmitGatingTest {
                 Triple("note_chip_problem_0", "note_field_problem", "note_field_cause"),
                 Triple("note_chip_cause_0", "note_field_cause", "note_field_fix"),
                 Triple("note_chip_fix_0", "note_field_fix", "note_field_verification"),
-                Triple("note_chip_verification_0", "note_field_verification", "submit_resolution_button"),
+                Triple("note_chip_verification_0", "note_field_verification", "refuse_escalate_button"),
             ).forEach { (chipTag, fieldTag, anchorBelow) ->
                 NoteTestSupport.scrollNoteIntoView(composeRule, anchorBelow)
                 composeRule.waitForIdle()
