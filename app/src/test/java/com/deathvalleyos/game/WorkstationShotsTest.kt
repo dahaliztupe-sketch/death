@@ -43,7 +43,9 @@ class WorkstationShotsTest {
         val nodes = composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes()
         if (nodes.isEmpty()) return "$tag=absent"
         val b = nodes.first().boundsInRoot
-        return "$tag=(${b.left.value.toInt()},${b.top.value.toInt()})-(${b.right.value.toInt()},${b.bottom.value.toInt()})"
+        val d = composeRule.density.density
+        fun dp(v: Float) = (v / d).toInt()
+        return "$tag=(${dp(b.left)},${dp(b.top)})-(${dp(b.right)},${dp(b.bottom)})"
     }
 
     @Test
