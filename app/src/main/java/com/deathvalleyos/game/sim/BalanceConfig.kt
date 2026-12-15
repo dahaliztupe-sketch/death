@@ -47,6 +47,9 @@ object BalanceConfig {
     // A company that cannot pay its next three months is a stressed team, and stress is what
     // actually breaks a team apart, so a short runway wears morale the same way heavy debt does.
     const val MORALE_WEAR_RUNWAY_MONTHS = 3
+    // Missed deadlines are what actually drains a support team, so each escalated SLA in a month
+    // costs morale on top of the standing pressure.
+    const val MORALE_WEAR_ESCALATION_AMOUNT = -3
 
     // Founder
     const val FOUNDER_START_HEALTH = 72
