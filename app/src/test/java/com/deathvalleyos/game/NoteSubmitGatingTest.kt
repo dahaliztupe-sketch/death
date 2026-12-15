@@ -88,10 +88,15 @@ class NoteSubmitGatingTest {
                 "note_chip_fix_0" to "note_field_fix",
                 "note_chip_verification_0" to "note_field_verification",
             ).forEach { (chipTag, fieldTag) ->
-                composeRule.onNodeWithTag(chipTag).performScrollTo().performClick()
+                val chipNode = composeRule.onNodeWithTag(chipTag).performScrollTo()
+                val chipRect = chipNode.fetchSemanticsNode().boundsInRoot
+                val noteRect = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
+                val fieldRect = composeRule.onNodeWithTag(fieldTag).fetchSemanticsNode().boundsInRoot
+                val submitRect = composeRule.onNodeWithTag("submit_resolution_button").fetchSemanticsNode().boundsInRoot
+                chipNode.performClick()
                 composeRule.waitForIdle()
                 assertTrue(
-                    "$chipTag tap left $fieldTag empty",
+                    "$chipTag tap left $fieldTag empty; chip=$chipRect note=$noteRect field=$fieldRect submit=$submitRect",
                     fieldText(fieldTag).isNotBlank(),
                 )
             }
