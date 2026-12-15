@@ -582,8 +582,6 @@ fun CommandScreen(
         }
         Spacer(Modifier.height(12.dp))
     }
-
-    }
 }
 
 @Composable
