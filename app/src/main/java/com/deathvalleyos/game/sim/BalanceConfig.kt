@@ -37,6 +37,14 @@ object BalanceConfig {
         Chapter.LEGACY -> 28
     }
 
+    // Pressure that keeps the treadmill moving: market fit decays every month, technical debt
+    // creeps up on its own, and a heavy debt load or a fragile founder wears the team down.
+    const val PMF_MONTHLY_DECAY = 2
+    const val TECH_DEBT_MONTHLY_DRIFT = 1
+    const val MORALE_WEAR_DEBT_THRESHOLD = 40
+    const val MORALE_WEAR_FOUNDER_THRESHOLD = 45
+    const val MORALE_WEAR_AMOUNT = -3
+
     // Founder
     const val FOUNDER_START_HEALTH = 72
     const val FOUNDER_START_MENTAL = 70
