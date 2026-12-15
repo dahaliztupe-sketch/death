@@ -117,28 +117,28 @@ fun ResolveNoteView(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (device.refusedByOperator) {
-                    // The refusal is a state of this ticket, so it stays in the pinned strip with
-                    // the ticket itself rather than scrolling away with the form.
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.testTag("refused_operator_badge"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Shield,
-                            contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                            tint = palette.teal,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.teal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    if (device.refusedByOperator) {
+                        // The refusal is a state of this ticket, so it stays in the pinned strip
+                        // with the ticket rather than scrolling away with the form.
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.testTag("refused_operator_badge"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shield,
+                                contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                                tint = palette.teal,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.teal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 if (slaTextAr.isNotBlank()) {
