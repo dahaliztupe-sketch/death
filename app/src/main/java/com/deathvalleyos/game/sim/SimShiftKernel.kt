@@ -1031,11 +1031,21 @@ internal object SimShiftKernel {
     fun submitTicketResolution(state: RunState): RunState {
         // A ticket is graded exactly once: a duplicate call (double tap on the note screen, a
         // replay of the same intent) must not apply cash, stats, morale and a grade a second time.
-        if (state.gameOver || state.beat == LoopBeat.TICKET_GRADE) return state
+        if (state.gameOver || state.beat == LoopBeat.TICKET_GRADE) {
+            println("SUBMIT-DEBUG blocked: gameOver=${state.gameOver} beat=${state.beat}")
+            return state
+        }
         val shift = state.activeShift ?: return state
         val ticket = shift.activeTicket ?: return state
-        if (shift.completedGrades.any { it.ticketId == ticket.id }) return state
-        val device = shift.activeDevice ?: return state
+        if (shift.completedGrades.any { it.ticketId == ticket.id }) {
+            println("SUBMIT-DEBUG blocked: already graded ${ticket.id}")
+            return state
+        }
+        val device = shift.activeDevice
+        if (device == null) {
+            println("SUBMIT-DEBUG blocked: no active device, beat=${state.beat} inspected=${shift.inspectedHostname}")
+            return state
+        }
         val wasEscalated = ticket.id in shift.slaBreachedTicketIds
         val rawGrade = TicketGrader.evaluate(
             ticket = ticket,
