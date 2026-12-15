@@ -387,14 +387,12 @@ fun ModernAgeTopHudBar(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val compactStyle = MaterialTheme.typography.labelSmall
-                            Column(modifier = Modifier.weight(1f)) {
-                                HudStatusText("يوم $dayText", compactStyle, pixel.phosphorOk, "hud_shift_day")
-                                HudStatusText("طابور $queueText", compactStyle, pixel.phosphorOk, "hud_queue_depth")
-                            }
-                            Column(modifier = Modifier.weight(0.9f)) {
-                                HudStatusText(TagAr.bidiIsolate(clockText), monoStyle, palette.goldGlow, "hud_shift_clock", "الساعة $clockText")
-                                HudStatusText(TagAr.bidiIsolate(slaFormatted), monoStyle, timerColor, "hud_shift_sla", "${TagAr.HELPDESK_SLA_PREFIX} $slaFormatted")
-                            }
+                            // One line, four short readouts: stacking them would make the HUD
+                            // taller and push the first ticket row down at 360x640.
+                            HudStatusText(dayText, compactStyle, pixel.phosphorOk, "hud_shift_day", "يوم $dayText")
+                            HudStatusText(queueText, compactStyle, pixel.phosphorOk, "hud_queue_depth", "${TagAr.SHIFT_QUEUE_BADGE} $queueText")
+                            HudStatusText(TagAr.bidiIsolate(clockText), monoStyle, palette.goldGlow, "hud_shift_clock", "الساعة $clockText")
+                            HudStatusText(TagAr.bidiIsolate(slaFormatted), monoStyle, timerColor, "hud_shift_sla", "${TagAr.HELPDESK_SLA_PREFIX} $slaFormatted")
                         }
                     }
                     Row(
@@ -547,7 +545,7 @@ private fun HudResourcePill(
                 Text(
                     text = value,
                     modifier = Modifier.testTag(textTag),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     color = contentPrimary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
