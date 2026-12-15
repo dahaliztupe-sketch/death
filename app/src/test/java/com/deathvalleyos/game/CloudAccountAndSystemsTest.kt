@@ -444,8 +444,10 @@ class CloudAccountAndSystemsTest {
             composeRule.onNodeWithTag("merge_progress_screen").assertIsDisplayed()
             composeRule.onNodeWithTag("merge_local_card").assertExists()
             composeRule.onNodeWithTag("merge_cloud_card").assertExists()
+            // The merge screen scrolls; measure the button after bringing it into view.
+            composeRule.onNodeWithTag("merge_pick_newest_button").performScrollTo()
             composeRule.assertTappableHeight("merge_pick_newest_button")
-            composeRule.onNodeWithTag("merge_pick_newest_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("merge_pick_newest_button").performClick()
             composeRule.waitForIdle()
 
             // Lands inside active command loop keeping Month 4 newest progress
