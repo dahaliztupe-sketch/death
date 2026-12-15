@@ -212,5 +212,3 @@ class HelpdeskLoopRobolectricTest {
         }
     }
 }
-    }
-}
