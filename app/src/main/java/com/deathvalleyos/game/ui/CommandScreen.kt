@@ -1,6 +1,6 @@
 package com.deathvalleyos.game.ui
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -298,16 +298,14 @@ fun CommandScreen(
                     (run.beat == LoopBeat.TICKET_QUEUE || run.beat in activeToolBeats || run.beat == LoopBeat.TICKET_GRADE)
 
                 val mainContent: @Composable () -> Unit = {
-                    AnimatedContent(
+                    // A crossfade rather than AnimatedContent: AnimatedContent animates the size of
+                    // the container, and while it does, a screen that needs more room than the one
+                    // it replaced (the resolution note) is measured inside the old size, so its
+                    // fields and buttons below the fold are laid out at zero height and taps on them
+                    // are lost. A plainer transition for a screen that always works.
+                    Crossfade(
                         targetState = Triple(run.beat, run.month, run.activeShift?.activeTicket?.id),
-                        transitionSpec = {
-                            if (uiState.settings.reducedMotion) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 14 } + scaleIn(initialScale = 0.985f)) togetherWith
-                                    fadeOut(tween(160))
-                            }
-                        },
+                        animationSpec = tween(if (uiState.settings.reducedMotion) 0 else 220),
                         label = "loopBeatTransition",
                     ) { (beat, _, _) ->
                         val shift = run.activeShift

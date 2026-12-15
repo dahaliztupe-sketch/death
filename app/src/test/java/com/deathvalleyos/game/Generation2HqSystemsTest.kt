@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.deathvalleyos.game.sim.BalanceConfig
@@ -35,6 +36,7 @@ class Generation2HqSystemsTest {
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
 
     private lateinit var context: Context
     private lateinit var saveDir: File
@@ -168,10 +170,15 @@ class Generation2HqSystemsTest {
             composeRule.onNodeWithTag("fw_open_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+            NoteTestSupport.scrollNoteIntoView(composeRule, "note_chip_problem_0")
             composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo().performClick()
-            composeRule.onNodeWithTag("note_chip_cause_0").performScrollTo().performClick()
-            composeRule.onNodeWithTag("note_chip_fix_0").performScrollTo().performClick()
-            composeRule.onNodeWithTag("note_chip_verification_0").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("note_field_cause").performScrollTo()
+                .performTextInput("سبب العطل توقف الخدمة وقفل الحساب")
+            composeRule.onNodeWithTag("note_field_fix").performScrollTo()
+                .performTextInput("تم فحص الحساب وإصلاح الإعداد عبر الطرفية")
+            composeRule.onNodeWithTag("note_field_verification").performScrollTo()
+                .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
             composeRule.waitForIdle()

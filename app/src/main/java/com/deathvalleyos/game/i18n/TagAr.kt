@@ -364,6 +364,7 @@ object TagAr {
     const val NOTE_FIX_LABEL = "الإجراء المنفّذ"
     const val NOTE_VERIFICATION_LABEL = "نتيجة التحقق"
     const val NOTE_SUBMIT_CTA = "اعتماد الحل والتقييم"
+    const val NOTE_SUBMIT_BLOCKED_HINT = "أكمل الخانات الأربع (المشكلة، السبب، الإجراء، التحقق) لتفعيل الاعتماد."
     const val NOTE_BACK_TO_CONSOLE = "العودة إلى الطرفية"
     const val NOTE_REFUSED_ACTIVE_BADGE = "تم تفعيل قرار الرفض والتصعيد الأمني لهذه التذكرة"
     const val GRADE_CARD_TITLE = "نتيجة تقييم التذكرة"
