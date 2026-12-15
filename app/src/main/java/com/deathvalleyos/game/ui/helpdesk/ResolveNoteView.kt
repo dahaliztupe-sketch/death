@@ -133,7 +133,8 @@ fun ResolveNoteView(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 14.dp)
+                    .testTag("note_form_scroll"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(

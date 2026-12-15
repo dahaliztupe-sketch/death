@@ -145,4 +145,25 @@ class NoteSubmitGatingTest {
             )
         }
     }
+
+    /**
+     * The note is the core action of a shift, so its screen carries the ticket context, the form and
+     * the submit button without the player hunting for any of them.
+     */
+    @Test
+    fun `the note screen shows its context, form and submit without scrolling`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openNoteFromFirewallTab()
+
+            listOf(
+                "note_sla_clock" to "the ticket clock",
+                "note_field_problem" to "the first note field",
+                "note_submit_blocked_hint" to "the reason the note cannot be submitted",
+                "submit_resolution_button" to "the submit button",
+            ).forEach { (tag, what) ->
+                val rect = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                assertTrue("$what is off screen at rect=$rect", composeRule.onNodeWithTag(tag).isDisplayed())
+            }
+        }
+    }
 }
