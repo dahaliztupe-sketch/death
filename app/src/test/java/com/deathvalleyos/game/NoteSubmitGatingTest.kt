@@ -81,10 +81,18 @@ class NoteSubmitGatingTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
+            val noteBounds = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
+            val fieldBounds = composeRule.onNodeWithTag("note_field_problem").fetchSemanticsNode().boundsInRoot
+            val rowBounds = composeRule.onNodeWithTag("note_chip_problem_row").fetchSemanticsNode().boundsInRoot
+            val chip0 = composeRule.onNodeWithTag("note_chip_problem_0").fetchSemanticsNode()
+            val chip1 = composeRule.onNodeWithTag("note_chip_problem_1").fetchSemanticsNode()
+            val layout = "note=$noteBounds field=$fieldBounds row=$rowBounds " +
+                "chip0=${chip0.boundsInRoot} placed0=${chip0.layoutInfo.isPlaced} " +
+                "chip1=${chip1.boundsInRoot} placed1=${chip1.layoutInfo.isPlaced}"
             val chip = composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
             val chipBounds = chip.fetchSemanticsNode().boundsInRoot
             assertTrue(
-                "chip bounds in root were $chipBounds, which is outside the 360x640 window",
+                "chip bounds after scrollTo were $chipBounds; $layout",
                 chipBounds.left >= 0f && chipBounds.top >= 0f,
             )
             chip.performClick()

@@ -277,7 +277,8 @@ private fun QuickDraftChipRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .horizontalScroll(rememberScrollState())
+            .testTag("${tagPrefix}row"),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         options.forEachIndexed { idx, phrase ->
