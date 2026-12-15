@@ -218,6 +218,10 @@ class HelpdeskLoopRobolectricTest {
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
 
+            assertTrue(
+                "the note screen is still open after submitting, so the ticket never advanced",
+                composeRule.onAllNodes(hasTestTag("resolve_note")).fetchSemanticsNodes().isEmpty(),
+            )
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
             assertTrue(composeRule.onAllNodes(hasTestTag("modern_age_top_hud")).fetchSemanticsNodes().isNotEmpty())
         }
