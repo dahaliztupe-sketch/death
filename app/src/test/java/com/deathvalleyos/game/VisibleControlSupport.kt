@@ -13,9 +13,10 @@ import org.junit.Assert.assertTrue
  */
 fun ComposeTestRule.assertTappableHeight(tag: String, minHeight: Int = 40) {
     val rect = onNodeWithTag(tag).getBoundsInRoot()
+    val heightDp = (rect.bottom - rect.top).value
     assertTrue(
-        "$tag has ${rect.height.value}dp of visible height, needs at least ${minHeight}dp " +
+        "$tag has ${heightDp}dp of visible height, needs at least ${minHeight}dp " +
             "(bounds in root: $rect)",
-        rect.height.value >= minHeight.toFloat(),
+        heightDp >= minHeight.toFloat(),
     )
 }
