@@ -75,6 +75,37 @@ fun FirewallSiemView(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // The way off this screen leads the card: the cascade, the rules and the SIEM log run
+            // past a 360x640 body, and the note button was the last thing on it.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onBackToTicket,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("fw_back_ticket_button"),
+                ) {
+                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                Button(
+                    onClick = onOpenResolveNote,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                    border = BorderStroke(1.2.dp, palette.goldGlow),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("fw_open_note_button"),
+                ) {
+                    Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
             Surface(
                 color = palette.steelHeader,
                 shape = RoundedCornerShape(8.dp),
@@ -370,34 +401,6 @@ fun FirewallSiemView(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onBackToTicket,
-                    border = BorderStroke(1.2.dp, palette.goldTrim),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("fw_back_ticket_button"),
-                ) {
-                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onOpenResolveNote,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
-                    border = BorderStroke(1.2.dp, palette.goldGlow),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("fw_open_note_button"),
-                ) {
-                    Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-            }
         }
     }
 }
