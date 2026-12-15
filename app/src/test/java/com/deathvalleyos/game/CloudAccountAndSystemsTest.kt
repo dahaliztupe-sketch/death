@@ -451,7 +451,7 @@ class CloudAccountAndSystemsTest {
             composeRule.waitForIdle()
 
             // Lands inside active command loop keeping Month 4 newest progress
-            composeRule.onNodeWithTag("ticket_queue").assertIsDisplayed()
+            composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
         }
     }
 
