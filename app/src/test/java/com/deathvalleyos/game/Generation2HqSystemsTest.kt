@@ -180,7 +180,7 @@ class Generation2HqSystemsTest {
             composeRule.onNodeWithTag("note_field_verification").performScrollTo()
                 .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("submit_resolution_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
 

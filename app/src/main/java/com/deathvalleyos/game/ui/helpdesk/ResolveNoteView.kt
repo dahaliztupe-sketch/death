@@ -137,29 +137,6 @@ fun ResolveNoteView(
                     .testTag("note_form_scroll"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.EditNote,
-                        contentDescription = TagAr.NOTE_TITLE,
-                        tint = palette.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = TagAr.NOTE_TITLE,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.ink,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Text(
-                    text = TagAr.NOTE_SUBTITLE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.inkMuted,
-                )
-
                 if (device.refusedByOperator) {
                     Surface(
                         color = palette.teal.copy(alpha = 0.14f),
