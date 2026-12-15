@@ -531,7 +531,8 @@ private fun HudResourcePill(
         shape = RoundedCornerShape(6.dp),
         border = BorderStroke(if (tier == MeterTier.HEALTHY) 1.dp else 1.5.dp, border),
         modifier = modifier
-            .heightIn(min = 44.dp)
+            // Two labelSmall lines plus padding need 48dp; 44dp clipped the value's line box.
+            .heightIn(min = 48.dp)
             .semantics { contentDescription = contentDesc },
     ) {
         Row(
