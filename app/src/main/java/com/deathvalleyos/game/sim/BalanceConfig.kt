@@ -56,7 +56,9 @@ object BalanceConfig {
     // Danger & Edge Windows (3 months of visible edge before failure per Section 8.4)
     const val DANGER_RUNWAY_MONTHS = 3
     const val DANGER_STAT_THRESHOLD = 28
-    const val DANGER_TEAM_MORALE_THRESHOLD = 28
+    // A team under sustained pressure starts looking for the door well before morale hits zero,
+    // so the danger band opens earlier than the founder's.
+    const val DANGER_TEAM_MORALE_THRESHOLD = 36
     const val EDGE_WARNING_MONTHS = 3
 
     // Conversation skip penalty (visible cost before skip confirm)
