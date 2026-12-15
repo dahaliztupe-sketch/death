@@ -118,6 +118,29 @@ fun ResolveNoteView(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (device.refusedByOperator) {
+                    // The refusal is a state of this ticket, so it stays in the pinned strip with
+                    // the ticket itself rather than scrolling away with the form.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.testTag("refused_operator_badge"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Shield,
+                            contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                            tint = palette.teal,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.teal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 if (slaTextAr.isNotBlank()) {
                     Text(
                         text = slaTextAr,
@@ -137,35 +160,6 @@ fun ResolveNoteView(
                     .testTag("note_form_scroll"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (device.refusedByOperator) {
-                    Surface(
-                        color = palette.teal.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.2.dp, palette.teal),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("refused_operator_badge"),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Shield,
-                                contentDescription = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                                tint = palette.teal,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = TagAr.NOTE_REFUSED_ACTIVE_BADGE,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = palette.teal,
-                            )
-                        }
-                    }
-                }
-
                 Text(
                     text = TagAr.NOTE_QUICK_CHIPS_TITLE,
                     style = MaterialTheme.typography.labelLarge,
