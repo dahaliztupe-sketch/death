@@ -691,9 +691,21 @@ internal object SimShiftKernel {
     }
 
     fun prepareRefusalAndEscalate(state: RunState): RunState {
-        val shift = state.activeShift ?: return state
-        val ticket = shift.activeTicket ?: return state
-        val device = shift.activeDevice ?: return state
+        val shift = state.activeShift
+        if (shift == null) {
+            println("REFUSE-DEBUG no shift")
+            return state
+        }
+        val ticket = shift.activeTicket
+        if (ticket == null) {
+            println("REFUSE-DEBUG no active ticket, beat=${state.beat}")
+            return state
+        }
+        val device = shift.activeDevice
+        if (device == null) {
+            println("REFUSE-DEBUG no active device, beat=${state.beat} inspected=${shift.inspectedHostname}")
+            return state
+        }
         val existing = shift.draftNote
         val filledNote = ResolveNoteDraft(
             problem = existing.problem.ifBlank { "طلب إجراء غير آمن على الجهاز ${ticket.deviceHostname}" },
