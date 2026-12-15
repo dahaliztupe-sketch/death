@@ -37,8 +37,6 @@ class Generation2HqSystemsTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
-    @Before
-    fun useReducedMotion() = NoteTestSupport.enableReducedMotion()
 
     private lateinit var context: Context
     private lateinit var saveDir: File
@@ -172,7 +170,7 @@ class Generation2HqSystemsTest {
             composeRule.onNodeWithTag("fw_open_note_button").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-            NoteTestSupport.awaitNoteReady(composeRule)
+            NoteTestSupport.scrollNoteIntoView(composeRule, "note_chip_problem_0")
             composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("note_field_cause").performScrollTo()

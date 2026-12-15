@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,8 +32,6 @@ class NoteSubmitGatingTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
-    @Before
-    fun useReducedMotion() = NoteTestSupport.enableReducedMotion()
 
     private fun openNoteFromFirewallTab() {
         composeRule.waitForIdle()
@@ -47,30 +44,16 @@ class NoteSubmitGatingTest {
         composeRule.onNodeWithTag("fw_open_note_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-        NoteTestSupport.awaitNoteReady(composeRule)
     }
 
     private fun fieldText(tag: String): String =
         composeRule.onNodeWithTag(tag).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
-    private fun rects(label: String) {
-        fun rect(tag: String): String = runCatching {
-            composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.toString()
-        }.getOrDefault("absent")
-        println(
-            "GEOM $label note=${rect("resolve_note")} hint=${rect("note_submit_blocked_hint")} " +
-                "field=${rect("note_field_problem")} chip=${rect("note_chip_problem_0")} " +
-                "submit=${rect("submit_resolution_button")}",
-        )
-    }
-
     @Test
     fun `submit stays disabled and explains itself until all four note fields have content`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
-            rects("gating-open")
-
             composeRule.onNodeWithTag("note_submit_blocked_hint").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsNotEnabled()
 
@@ -86,7 +69,6 @@ class NoteSubmitGatingTest {
                 .performTextInput("تم التحقق من استقرار الخدمة بعد التنفيذ")
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
-            rects("gating-filled")
         }
     }
 
@@ -98,23 +80,17 @@ class NoteSubmitGatingTest {
     fun `one tap on each quick draft chip fills all four note fields`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
-            rects("chip-open")
-
             listOf(
                 "note_chip_problem_0" to "note_field_problem",
                 "note_chip_cause_0" to "note_field_cause",
                 "note_chip_fix_0" to "note_field_fix",
                 "note_chip_verification_0" to "note_field_verification",
             ).forEach { (chipTag, fieldTag) ->
-                val chipNode = composeRule.onNodeWithTag(chipTag).performScrollTo()
-                val chipRect = chipNode.fetchSemanticsNode().boundsInRoot
-                val noteRect = composeRule.onNodeWithTag("resolve_note").fetchSemanticsNode().boundsInRoot
-                val fieldRect = composeRule.onNodeWithTag(fieldTag).fetchSemanticsNode().boundsInRoot
-                val submitRect = composeRule.onNodeWithTag("submit_resolution_button").fetchSemanticsNode().boundsInRoot
-                chipNode.performClick()
+                NoteTestSupport.scrollNoteIntoView(composeRule, chipTag)
+                composeRule.onNodeWithTag(chipTag).performScrollTo().performClick()
                 composeRule.waitForIdle()
                 assertTrue(
-                    "$chipTag tap left $fieldTag empty; chip=$chipRect note=$noteRect field=$fieldRect submit=$submitRect",
+                    "$chipTag tap left $fieldTag empty",
                     fieldText(fieldTag).isNotBlank(),
                 )
             }
@@ -131,6 +107,7 @@ class NoteSubmitGatingTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             openNoteFromFirewallTab()
 
+            NoteTestSupport.scrollNoteIntoView(composeRule, "note_chip_problem_0")
             composeRule.onNodeWithTag("note_chip_problem_0").performScrollTo()
                 .performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitForIdle()

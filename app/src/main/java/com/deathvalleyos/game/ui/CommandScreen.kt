@@ -1,7 +1,6 @@
 package com.deathvalleyos.game.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -302,17 +301,13 @@ fun CommandScreen(
                     AnimatedContent(
                         targetState = Triple(run.beat, run.month, run.activeShift?.activeTicket?.id),
                         transitionSpec = {
-                            val content = if (true || uiState.settings.reducedMotion) {
+                            val content = if (uiState.settings.reducedMotion) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 14 } + scaleIn(initialScale = 0.985f)) togetherWith
                                     fadeOut(tween(160))
                             }
-                            // Do not clip: a screen that needs more room than the one it replaces
-                            // (the resolution note) would otherwise be measured at the outgoing
-                            // screen's size and its lower half would not exist for the length of the
-                            // transition, so taps there are lost.
-                            content.using(SizeTransform(clip = false))
+                            content
                         },
                         label = "loopBeatTransition",
                     ) { (beat, _, _) ->
