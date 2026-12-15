@@ -178,6 +178,7 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
+            NoteTestSupport.scrollNoteIntoView(composeRule, "refused_operator_badge")
             composeRule.onNodeWithTag("refused_operator_badge").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()
@@ -214,6 +215,7 @@ class HelpdeskLoopRobolectricTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
             NoteTestSupport.fillResolutionNote(composeRule)
+            NoteTestSupport.scrollNoteIntoView(composeRule, "submit_resolution_button")
             composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
             composeRule.onNodeWithTag("submit_resolution_button").performClick()
             composeRule.waitForIdle()

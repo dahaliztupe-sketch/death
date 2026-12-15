@@ -17,7 +17,9 @@ import androidx.compose.ui.test.performTextInput
 internal object NoteTestSupport {
 
     fun scrollNoteIntoView(rule: ComposeTestRule, tag: String) {
-        rule.onNodeWithTag("note_form_scroll").performScrollToNode(hasTestTag(tag))
+        // On a tall window the note's context and submit are pinned outside the scrolling form, so
+        // there is nothing to scroll; on a short one everything scrolls together.
+        runCatching { rule.onNodeWithTag("note_form_scroll").performScrollToNode(hasTestTag(tag)) }
     }
 
     fun fillResolutionNote(rule: ComposeTestRule) {
