@@ -267,6 +267,21 @@ class GameViewModel @JvmOverloads constructor(
         }
     }
 
+    /**
+     * The bottom medallion is labelled as opening the hub, and the hub has its own close control,
+     * so opening must not depend on the current mode: toggling it shut left the tiles unreachable.
+     */
+    fun openDepartmentHub() {
+        audio.unlockOnFirstGesture()
+        audio.playCue(GameAudioAndHaptics.Cue.UI_TAP, _uiState.value.settings)
+        _uiState.update { current ->
+            current.copy(
+                activeDestination = AppDestination.COMMAND,
+                commandSurfaceMode = CommandSurfaceMode.DEPARTMENT_HUB,
+            )
+        }
+    }
+
     fun toggleDepartmentHub() {
         audio.unlockOnFirstGesture()
         audio.playCue(GameAudioAndHaptics.Cue.UI_TAP, _uiState.value.settings)
