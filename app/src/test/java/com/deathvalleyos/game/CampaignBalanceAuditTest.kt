@@ -6,12 +6,12 @@ import org.junit.Test
 
 /** Test-only run of the real game simulation. No direct edits to money, tickets, grades or clocks. */
 class CampaignBalanceAuditTest {
-    private enum class Strategy { RESPONSIVE, SKIP_INVESTMENT, RIGID }
+    private enum class Strategy { RESPONSIVE, SKIP_INVESTMENT, RIGID, MISS_ONE_IN_THREE, MISS_TWO_IN_THREE }
 
     @Test fun compareFixedSeeds() {
         val dir = File("build/reports/tests/campaign-audit").apply { mkdirs() }
-        val summary = mutableListOf("seed,strategy,result,months_completed,ending_month,chapter,cash,pmf,tech_debt,runway,tickets,mean,min,below_75,at_least_90")
-        val grades = mutableListOf("seed,strategy,month,ticket,score,checks,note,safety,time,forbidden,sla_escalated")
+        val summary = mutableListOf("seed,strategy,result,months_completed,ending_month,chapter,cash,pmf,tech_debt,runway,tickets,mean,min,below_75,at_least_90,ordinary_faults_left_unfixed")
+        val grades = mutableListOf("seed,strategy,month,ticket,score,checks,note,safety,time,forbidden,sla_escalated,ordinary_fault_left_unfixed")
         val months = mutableListOf("seed,strategy,month,chapter,cash,pmf,tech_debt,runway,beat,ending")
         val actions = mutableListOf<String>()
         val seeds = listOf("DV-ALPHA-01", "DV-BRAVO-02", "DV-CHARLIE-03", "DV-DELTA-04", "DV-ECHO-05", "DV-FOXTROT-06", "DV-GOLF-07", "DV-HOTEL-08")
@@ -20,6 +20,8 @@ class CampaignBalanceAuditTest {
             val finished = mutableSetOf<Int>()
             var state = SimEngine.createNewRun(seedCode = seed, difficulty = CampaignDifficulty.STANDARD)
             var steps = 0
+            var ordinary = 0
+            var unfixed = 0
             fun snapshot() {
                 months += "$seed,$strategy,${state.month},${state.chapter},${state.cash},${state.productMarketFit},${state.techDebt},${state.runwayMonths()},${state.beat},${state.ending ?: ""}"
             }
@@ -31,14 +33,33 @@ class CampaignBalanceAuditTest {
                 if (state.beat == LoopBeat.CHAPTER_COMPLETE && state.chapter == Chapter.LEGACY && state.month == 60) break
                 when (state.beat) {
                     LoopBeat.TICKET_QUEUE -> {
-                        val graded = ShiftPolicyBot.resolveTicketToGrade(state, shouldPass = true)
+                        val opened = SimEngine.openTicket(state)
+                        val ticket = opened.activeShift?.activeTicket
+                        val miss = if (ticket == null || ticket.isUnsafeRequest) false else {
+                            ordinary++
+                            when (strategy) {
+                                Strategy.MISS_ONE_IN_THREE -> ordinary % 3 == 0
+                                Strategy.MISS_TWO_IN_THREE -> ordinary % 3 != 1
+                                else -> false
+                            }
+                        }
+                        val graded = if (!miss) ShiftPolicyBot.resolveTicketToGrade(state, shouldPass = true) else {
+                            unfixed++
+                            val note = ResolveNoteDraft(
+                                problem = "تم تسجيل بلاغ الموظف عن مشكلة في الجهاز",
+                                cause = "لم يتم تحديد السبب لأن فحص العطل لم يكتمل",
+                                fix = "لم يطبّق أي إصلاح وبقيت المشكلة دون حل",
+                                verification = "لم يتم اختبار الجهاز أو التأكد من نجاح الإصلاح",
+                            )
+                            SimEngine.submitTicketResolution(SimEngine.updateResolveNoteDraft(SimEngine.openResolveNote(opened), note))
+                        }
                         val grade = graded.activeShift?.completedGrades?.lastOrNull()
                         if (grade == null || graded == state || graded.activeShift?.completedGrades?.size == state.activeShift?.completedGrades?.size) {
                             action("stalled_ticket", "no_new_grade", graded)
                             break
                         }
                         scores += grade.totalScore
-                        grades += "$seed,$strategy,${graded.month},${grade.ticketId},${grade.totalScore},${grade.checksScore},${grade.noteScore},${grade.safetyScore},${grade.timeScore},${grade.forbiddenTripped},${grade.slaEscalated}"
+                        grades += "$seed,$strategy,${graded.month},${grade.ticketId},${grade.totalScore},${grade.checksScore},${grade.noteScore},${grade.safetyScore},${grade.timeScore},${grade.forbiddenTripped},${grade.slaEscalated},$miss"
                         state = if (graded.gameOver) graded else SimEngine.advanceAfterTicketGrade(graded)
                         if (state.activeShift?.shiftCompleted == true || grade == graded.activeShift?.completedGrades?.getOrNull(2)) {
                             finished += graded.month
@@ -60,7 +81,7 @@ class CampaignBalanceAuditTest {
                     }
                     LoopBeat.RECEIPT -> state = SimEngine.stampReceipt(state)
                     LoopBeat.INVESTMENT -> {
-                        val inv = if (strategy == Strategy.RESPONSIVE) state.activeInvestments.filter { it.costCash <= state.cash / 3 }
+                        val inv = if (strategy != Strategy.RIGID && strategy != Strategy.SKIP_INVESTMENT) state.activeInvestments.filter { it.costCash <= state.cash / 3 }
                             .maxByOrNull { it.delta.pmf - it.delta.techDebt + it.delta.health + it.delta.mental } else null
                         action("investment", inv?.id ?: "skip", SimEngine.chooseInvestment(state, inv))
                     }
@@ -84,7 +105,7 @@ class CampaignBalanceAuditTest {
             }
             val result = if (state.gameOver) state.ending?.name ?: "GAME_OVER" else if (state.month == 60 && state.beat == LoopBeat.CHAPTER_COMPLETE) "WIN" else "STALLED_${state.beat}"
             snapshot()
-            summary += "$seed,$strategy,$result,${finished.size},${state.month},${state.chapter},${state.cash},${state.productMarketFit},${state.techDebt},${state.runwayMonths()},${scores.size},${scores.average()},${scores.minOrNull() ?: ""},${scores.count { it < 75 }},${scores.count { it >= 90 }}"
+            summary += "$seed,$strategy,$result,${finished.size},${state.month},${state.chapter},${state.cash},${state.productMarketFit},${state.techDebt},${state.runwayMonths()},${scores.size},${scores.average()},${scores.minOrNull() ?: ""},${scores.count { it < 75 }},${scores.count { it >= 90 }},$unfixed"
         }
         dir.resolve("campaign-summary.csv").writeText(summary.joinToString("\n", postfix = "\n"))
         dir.resolve("ticket-grades.csv").writeText(grades.joinToString("\n", postfix = "\n"))
