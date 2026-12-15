@@ -61,7 +61,7 @@ object BalanceConfig {
     const val DANGER_STAT_THRESHOLD = 28
     // A team under sustained pressure starts looking for the door well before morale hits zero,
     // so the danger band opens earlier than the founder's.
-    const val DANGER_TEAM_MORALE_THRESHOLD = 36
+    const val DANGER_TEAM_MORALE_THRESHOLD = 60
     const val EDGE_WARNING_MONTHS = 3
 
     // Conversation skip penalty (visible cost before skip confirm)
