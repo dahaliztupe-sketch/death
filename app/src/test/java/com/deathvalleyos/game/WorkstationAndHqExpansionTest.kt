@@ -346,7 +346,7 @@ class WorkstationAndHqExpansionTest {
             composeRule.waitForIdle()
 
             // Walkthrough visible on Shift 1 queue along with filters and sort
-            composeRule.onNodeWithTag("shift_walkthrough_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("shift_walkthrough_card").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("queue_filter_priority").performScrollTo().performClick()
             composeRule.onNodeWithTag("queue_sort_toggle").performScrollTo().performClick()
             composeRule.onNodeWithTag("queue_filter_all").performScrollTo().performClick()

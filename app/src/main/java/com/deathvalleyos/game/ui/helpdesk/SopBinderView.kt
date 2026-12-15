@@ -46,6 +46,7 @@ fun SopBinderView(
     onOpenConsole: () -> Unit,
     onBackToTicket: () -> Unit,
     modifier: Modifier = Modifier,
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val sop = ticket.sopPage
@@ -95,6 +96,9 @@ fun SopBinderView(
                     Text(TagAr.HELPDESK_OPEN_CONSOLE_CTA, style = MaterialTheme.typography.labelMedium)
                 }
             }
+
+            stageContext()
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

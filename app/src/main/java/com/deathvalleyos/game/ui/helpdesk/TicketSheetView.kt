@@ -62,6 +62,7 @@ fun TicketSheetView(
     onOpenFirewallSiem: () -> Unit = {},
     activeStageIndex: Int = 0,
     cascadingOutageActive: Boolean = false,
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val slaProgress = if (slaTotalSeconds <= 0) 0f else (slaSecondsRemaining.toFloat() / slaTotalSeconds.toFloat()).coerceIn(0f, 1f)
@@ -160,6 +161,7 @@ fun TicketSheetView(
                 }
             }
 
+            stageContext()
 
             Surface(
                 color = palette.surfaceVariant,

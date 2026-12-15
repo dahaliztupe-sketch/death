@@ -91,6 +91,23 @@ fun GradeCardView(
                 }
             }
 
+            // One button on this screen, and it was the last thing on a long card: a player who
+            // had just finished a ticket saw their grade and nothing to do next.
+            Button(
+                onClick = onContinue,
+                colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                border = BorderStroke(1.2.dp, palette.goldGlow),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("grade_continue_button"),
+            ) {
+                Text(
+                    text = if (hasRemainingTickets) TagAr.GRADE_NEXT_TICKET_CTA else TagAr.GRADE_FINISH_SHIFT_CTA,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
             if (grade.forbiddenTripped) {
                 Surface(
                     color = palette.terracotta.copy(alpha = 0.14f),
@@ -197,20 +214,6 @@ fun GradeCardView(
                 }
             }
 
-            Button(
-                onClick = onContinue,
-                colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
-                border = BorderStroke(1.2.dp, palette.goldGlow),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("grade_continue_button"),
-            ) {
-                Text(
-                    text = if (hasRemainingTickets) TagAr.GRADE_NEXT_TICKET_CTA else TagAr.GRADE_FINISH_SHIFT_CTA,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
         }
     }
 }

@@ -59,6 +59,7 @@ fun FirewallSiemView(
     onOpenResolveNote: () -> Unit,
     onBackToTicket: () -> Unit,
     modifier: Modifier = Modifier,
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val effectiveUpstream = upstreamHostname.ifBlank { ticket.upstreamHostname.ifBlank { device.upstreamHostname } }
@@ -105,6 +106,8 @@ fun FirewallSiemView(
                     Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
                 }
             }
+
+            stageContext()
 
             Surface(
                 color = palette.steelHeader,

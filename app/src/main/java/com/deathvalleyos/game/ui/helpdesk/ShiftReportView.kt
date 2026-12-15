@@ -39,6 +39,13 @@ fun ShiftReportView(
             .testTag("shift_report"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        ResultRevealCard(
+            isPauseActive = isPauseActive,
+            result = result,
+            reducedMotion = reducedMotion,
+            onContinue = onContinue,
+        )
+
         if (shift != null && shift.completedGrades.isNotEmpty() && !isPauseActive) {
             val avg = shift.completedGrades.sumOf { it.totalScore } / shift.completedGrades.size
             Surface(
@@ -94,11 +101,6 @@ fun ShiftReportView(
             }
         }
 
-        ResultRevealCard(
-            isPauseActive = isPauseActive,
-            result = result,
-            reducedMotion = reducedMotion,
-            onContinue = onContinue,
-        )
+
     }
 }

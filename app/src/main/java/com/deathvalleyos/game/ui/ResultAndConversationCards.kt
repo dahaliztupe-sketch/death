@@ -130,6 +130,20 @@ fun ResultRevealCard(
                         exit = ExitTransition.None,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            // The shift report's only action, above the explanation rather than
+                            // under it.
+                            Button(
+                                onClick = onContinue,
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
+                                border = BorderStroke(1.dp, palette.goldTrim),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("result_continue_button"),
+                            ) {
+                                Text(TagAr.RESULT_CONTINUE, style = MaterialTheme.typography.labelLarge)
+                            }
+
                             val animatedDelta by animateIntAsState(
                                 targetValue = result.numericDelta,
                                 animationSpec = tween(if (reducedMotion) 0 else 280),
@@ -188,17 +202,6 @@ fun ResultRevealCard(
                                     color = palette.ink,
                                     modifier = Modifier.padding(10.dp),
                                 )
-                            }
-                            Button(
-                                onClick = onContinue,
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.steelHeader, contentColor = palette.onSteel),
-                                border = BorderStroke(1.dp, palette.goldTrim),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("result_continue_button"),
-                            ) {
-                                Text(TagAr.RESULT_CONTINUE, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }

@@ -211,7 +211,7 @@ fun CommandScreen(
         // actions to y=405 and below, where a player cannot reach them. The SLA clock is on the sheet
         // and on the note, so nothing here is information the work screen does not already carry.
         // The crisis stage banner stays: it holds the advance-stage action.
-        if (!inTicketWork) {
+        val worldContext: @Composable () -> Unit = {
             WorldHost(
                 runState = run,
                 themeMode = uiState.settings.themeMode,
@@ -243,6 +243,13 @@ fun CommandScreen(
 
             ForecastThreatBanner(forecastLineAr = run.forecastLineAr)
         }
+
+        // Keep the world context available without putting it ahead of the shift's next action.
+        val actionFirst = screenState == ScreenState.SUCCESS && run.beat in setOf(
+            LoopBeat.TICKET_QUEUE, LoopBeat.TICKET_GRADE, LoopBeat.RESULT_PAUSE,
+            LoopBeat.RESULT_REVEALED, LoopBeat.RECEIPT, LoopBeat.INVESTMENT,
+        )
+        if (!inTicketWork && !actionFirst) worldContext()
 
         val onboardingHint = when (run.month) {
             1 -> TagAr.ONBOARDING_HINT_M1
@@ -303,7 +310,7 @@ fun CommandScreen(
                     ScreenStateCard(state = ScreenState.OFFLINE)
                 }
 
-                if (inTicketWork) {
+                val stageContext: @Composable () -> Unit = {
                     val shiftNow = run.activeShift
                     val ticketNow = shiftNow?.activeTicket
                     if (shiftNow != null && ticketNow != null && (ticketNow.stages.size > 1 || shiftNow.cascadingOutageActive)) {
@@ -314,6 +321,12 @@ fun CommandScreen(
                             onAdvanceStage = onAdvanceTicketStage,
                             onOpenFirewall = onOpenFirewallSiem,
                         )
+                    }
+                }
+                if (inTicketWork) {
+                    if (run.beat !in setOf(LoopBeat.TICKET_OPEN, LoopBeat.SOP_BINDER,
+                            LoopBeat.DEVICE_CONSOLE, LoopBeat.FIREWALL_SIEM)) {
+                        stageContext()
                     }
                     WorkstationToolSwitchBar(
                         currentBeat = run.beat,
@@ -384,6 +397,7 @@ fun CommandScreen(
                                     onOpenFirewallSiem = onOpenFirewallSiem,
                                     activeStageIndex = shift.activeTicketStageIndex,
                                     cascadingOutageActive = shift.cascadingOutageActive,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.SOP_BINDER -> if (activeTicket != null) {
@@ -391,6 +405,7 @@ fun CommandScreen(
                                     ticket = activeTicket,
                                     onOpenConsole = onOpenDeviceConsole,
                                     onBackToTicket = onReturnToTicketSheet,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.DEVICE_CONSOLE -> if (activeTicket != null && inspectedDevice != null) {
@@ -403,6 +418,7 @@ fun CommandScreen(
                                     onBackToTicket = onReturnToTicketSheet,
                                     hqNodes = shift.hqNodes,
                                     incidentFeed = shift.incidentFeed,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.REMOTE_DESKTOP -> if (activeTicket != null && inspectedDevice != null) {
@@ -463,6 +479,7 @@ fun CommandScreen(
                                     onRestoreUpstream = onRestoreUpstreamNode,
                                     onOpenResolveNote = onOpenResolveNote,
                                     onBackToTicket = onReturnToTicketSheet,
+                                    stageContext = stageContext,
                                 )
                             }
                             LoopBeat.RESOLVE_NOTE -> Spacer(Modifier.height(1.dp))
@@ -590,6 +607,7 @@ fun CommandScreen(
                 }
             }
         }
+        if (actionFirst) worldContext()
         Spacer(Modifier.height(12.dp))
     }
 }

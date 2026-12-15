@@ -81,6 +81,21 @@ fun MonthReceiptCard(
                     )
                 }
             }
+            // The month cannot advance until this is stamped, so the stamp sits under the title
+            // instead of at the end of the ledger.
+            Button(
+                onClick = onStamp,
+                colors = ButtonDefaults.buttonColors(containerColor = palette.stampTint, contentColor = palette.onPrimary),
+                border = BorderStroke(1.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("stamp_receipt_button"),
+            ) {
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(TagAr.RECEIPT_STAMP_CTA, style = MaterialTheme.typography.labelLarge)
+            }
             HorizontalDivider(color = palette.goldTrim.copy(alpha = 0.45f))
             if (receipt.expansionRevenue > 0) {
                 ReceiptRow(
@@ -183,20 +198,6 @@ fun MonthReceiptCard(
                 if (receipt.cashAfter > 0) palette.ink else palette.terracotta,
                 valueModifier = Modifier.testTag("receipt_closing_cash"),
             )
-            Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = onStamp,
-                colors = ButtonDefaults.buttonColors(containerColor = palette.stampTint, contentColor = palette.onPrimary),
-                border = BorderStroke(1.dp, palette.goldTrim),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("stamp_receipt_button"),
-            ) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(TagAr.RECEIPT_STAMP_CTA, style = MaterialTheme.typography.labelLarge)
-            }
         }
     }
 }
@@ -263,6 +264,17 @@ fun InvestmentPickerCard(
                     )
                 }
             }
+            // Declining is a real choice, not a footnote under the list.
+            OutlinedButton(
+                onClick = { onChoose(null) },
+                border = BorderStroke(1.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("skip_investment_button"),
+            ) {
+                Text("الاحتفاظ بالسيولة دون استثمار هذا الشهر", style = MaterialTheme.typography.labelLarge)
+            }
             investments.forEachIndexed { idx, inv ->
                 val affordable = availableCash >= inv.costCash
                 Surface(
@@ -290,16 +302,6 @@ fun InvestmentPickerCard(
                         )
                     }
                 }
-            }
-            OutlinedButton(
-                onClick = { onChoose(null) },
-                border = BorderStroke(1.dp, palette.goldTrim),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("skip_investment_button"),
-            ) {
-                Text("الاحتفاظ بالسيولة دون استثمار هذا الشهر", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
