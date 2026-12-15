@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +77,6 @@ import com.deathvalleyos.game.ui.helpdesk.TicketSheetView
 import com.deathvalleyos.game.ui.office.OfficeFloorData
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CommandScreen(
     uiState: GameUiState,
@@ -171,19 +167,20 @@ fun CommandScreen(
     val isWorldCollapsed = userExpandOverride ?: (inTicketWork && uiState.settings.compactHqDuringTicket)
 
     val scrollState = rememberScrollState()
-    val noteBringIntoView = remember { BringIntoViewRequester() }
     androidx.compose.runtime.LaunchedEffect(run.beat, run.month, run.activeShift?.activeTicket?.id) {
         scrollState.scrollTo(0)
-        if (run.beat == LoopBeat.RESOLVE_NOTE) {
-            // The note is the tallest screen in the loop and it opens below the map. Scrolling to
-            // the top leaves the player looking at a header, so pull the note into view instead.
-            withFrameNanos { }
-            noteBringIntoView.bringIntoView()
-        }
     }
 
+    // The note takes over the whole window while it is open: it is the core action of a shift and
+    // nothing on it should be below the fold.
+    val noteShift = run.activeShift
+    val noteTicket = noteShift?.activeTicket
+    val noteDevice = noteShift?.activeDevice
+    val noteOpen = run.beat == LoopBeat.RESOLVE_NOTE && noteShift != null && noteTicket != null && noteDevice != null
+
+    Box(modifier = modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -442,18 +439,7 @@ fun CommandScreen(
                                     onBackToTicket = onReturnToTicketSheet,
                                 )
                             }
-                            LoopBeat.RESOLVE_NOTE -> if (shift != null && activeTicket != null && activeDevice != null) {
-                                ResolveNoteView(
-                                    ticket = activeTicket,
-                                    device = activeDevice,
-                                    modifier = Modifier.bringIntoViewRequester(noteBringIntoView),
-                                    draft = shift.draftNote,
-                                    onUpdateDraft = onUpdateResolveNoteDraft,
-                                    onRefuseAndEscalate = onRefuseAndEscalate,
-                                    onSubmitResolution = onSubmitTicketResolution,
-                                    onBackToConsole = onOpenDeviceConsole,
-                                )
-                            }
+                            LoopBeat.RESOLVE_NOTE -> Spacer(Modifier.height(1.dp))
                             LoopBeat.TICKET_GRADE -> {
                                 val latestGrade = shift?.completedGrades?.lastOrNull()
                                 if (shift != null && latestGrade != null) {
@@ -579,6 +565,23 @@ fun CommandScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+        if (noteOpen && noteShift != null && noteTicket != null && noteDevice != null) {
+            val slaRemMin = (noteShift.slaSecondsRemaining / 60).coerceAtLeast(0)
+            val slaRemSec = (noteShift.slaSecondsRemaining % 60).coerceAtLeast(0)
+            ResolveNoteView(
+                ticket = noteTicket,
+                device = noteDevice,
+                draft = noteShift.draftNote,
+                onUpdateDraft = onUpdateResolveNoteDraft,
+                onRefuseAndEscalate = onRefuseAndEscalate,
+                onSubmitResolution = onSubmitTicketResolution,
+                onBackToConsole = onOpenDeviceConsole,
+                modifier = Modifier.fillMaxSize(),
+                slaTextAr = "${slaRemMin.toString().padStart(2, '0')}:${slaRemSec.toString().padStart(2, '0')}",
+            )
+        }
     }
 }
 
