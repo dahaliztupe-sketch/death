@@ -178,9 +178,25 @@ fun CommandScreen(
     val noteDevice = noteShift?.currentInspectedDevice() ?: noteShift?.activeDevice
     val noteOpen = run.beat == LoopBeat.RESOLVE_NOTE && noteShift != null && noteTicket != null && noteDevice != null
 
-    Box(modifier = modifier.fillMaxSize()) {
+    if (noteOpen && noteShift != null && noteTicket != null && noteDevice != null) {
+        val slaRemMin = (noteShift.slaSecondsRemaining / 60).coerceAtLeast(0)
+        val slaRemSec = (noteShift.slaSecondsRemaining % 60).coerceAtLeast(0)
+        ResolveNoteView(
+            ticket = noteTicket,
+            device = noteDevice,
+            draft = noteShift.draftNote,
+            onUpdateDraft = onUpdateResolveNoteDraft,
+            onRefuseAndEscalate = onRefuseAndEscalate,
+            onSubmitResolution = onSubmitTicketResolution,
+            onBackToConsole = onOpenDeviceConsole,
+            modifier = modifier.fillMaxSize(),
+            slaTextAr = "${slaRemMin.toString().padStart(2, '0')}:${slaRemSec.toString().padStart(2, '0')}",
+        )
+        return
+    }
+
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -567,21 +583,6 @@ fun CommandScreen(
         Spacer(Modifier.height(12.dp))
     }
 
-        if (noteOpen && noteShift != null && noteTicket != null && noteDevice != null) {
-            val slaRemMin = (noteShift.slaSecondsRemaining / 60).coerceAtLeast(0)
-            val slaRemSec = (noteShift.slaSecondsRemaining % 60).coerceAtLeast(0)
-            ResolveNoteView(
-                ticket = noteTicket,
-                device = noteDevice,
-                draft = noteShift.draftNote,
-                onUpdateDraft = onUpdateResolveNoteDraft,
-                onRefuseAndEscalate = onRefuseAndEscalate,
-                onSubmitResolution = onSubmitTicketResolution,
-                onBackToConsole = onOpenDeviceConsole,
-                modifier = Modifier.fillMaxSize(),
-                slaTextAr = "${slaRemMin.toString().padStart(2, '0')}:${slaRemSec.toString().padStart(2, '0')}",
-            )
-        }
     }
 }
 
