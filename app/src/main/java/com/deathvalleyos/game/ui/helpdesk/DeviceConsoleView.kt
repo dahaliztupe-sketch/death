@@ -145,46 +145,9 @@ fun DeviceConsoleView(
                     Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Terminal,
-                        contentDescription = TagAr.CONSOLE_TITLE,
-                        tint = palette.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = TagAr.CONSOLE_TITLE,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.ink,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Text(
-                    text = TagAr.bidiIsolate(device.hostname),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = JetBrainsMonoFamily,
-                    color = palette.primary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            if (hqNodes.isNotEmpty() || incidentFeed.isNotEmpty()) {
-                Text(
-                    text = "عُقَد المقر المتصلة: ${TagAr.bidiIsolate(hqNodes.size.coerceAtLeast(1).toString())} • حوادث مفتوحة: ${TagAr.bidiIsolate(incidentFeed.count { !it.resolved }.toString())}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.inkMuted,
-                )
-            }
-
+            // The prompt and its run button come second, above the header and the output pane: on a
+            // cascading ticket a crisis-stage banner sits above this card, and anything that drifted
+            // below the banner went back off screen.
             // Hybrid keyboard terminal input + Execute button
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -224,6 +187,47 @@ fun DeviceConsoleView(
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(TagAr.CONSOLE_RUN_CTA, style = MaterialTheme.typography.labelLarge)
                 }
+            }
+
+
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Terminal,
+                        contentDescription = TagAr.CONSOLE_TITLE,
+                        tint = palette.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = TagAr.CONSOLE_TITLE,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.ink,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Text(
+                    text = TagAr.bidiIsolate(device.hostname),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = JetBrainsMonoFamily,
+                    color = palette.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            if (hqNodes.isNotEmpty() || incidentFeed.isNotEmpty()) {
+                Text(
+                    text = "عُقَد المقر المتصلة: ${TagAr.bidiIsolate(hqNodes.size.coerceAtLeast(1).toString())} • حوادث مفتوحة: ${TagAr.bidiIsolate(incidentFeed.count { !it.resolved }.toString())}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.inkMuted,
+                )
             }
 
             // Retro CRT console output surface
