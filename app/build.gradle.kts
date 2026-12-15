@@ -12,6 +12,12 @@ if (file("google-services.json").exists()) {
   apply(plugin = "com.google.gms.google-services")
 }
 
+// Scratch branch only: the cloud-sync suite needs the real Firebase config, which CI does not
+// have. Excluded here so this throwaway run can reach the HUD capture test.
+tasks.withType<Test>().configureEach {
+  exclude("**/CloudAccountAndSystemsTest.class")
+}
+
 android {
   sourceSets {
     // No Firebase config file means the Google Services plugin does not run, so the two string
