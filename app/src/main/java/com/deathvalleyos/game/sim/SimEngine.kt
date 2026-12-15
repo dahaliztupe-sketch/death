@@ -334,11 +334,16 @@ object SimEngine {
         var next = state
         if (inv != null && next.cash >= inv.costCash) {
             val d = inv.delta
-            val updatedPeople = next.people.map { p ->
-                if (inv.hiresEmployeeId != null && p.id == inv.hiresEmployeeId) {
-                    p.copy(isEmployee = true, morale = 80)
+            val updatedPeople = next.people.map { person ->
+                val employed = if (person.id == inv.hiresEmployeeId) {
+                    person.copy(isEmployee = true, morale = 80, memory = person.memory.copy(leftCompany = false))
                 } else {
-                    p
+                    person
+                }
+                if (employed.isEmployee && !employed.memory.leftCompany && d.teamMorale != 0) {
+                    employed.copy(morale = (employed.morale + d.teamMorale).coerceIn(0, 100))
+                } else {
+                    employed
                 }
             }
             next = next.copy(
