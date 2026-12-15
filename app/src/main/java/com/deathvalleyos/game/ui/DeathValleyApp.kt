@@ -110,8 +110,21 @@ fun DeathValleyApp(
             // 800x400 phone the body is 59dp and the ticket sheet's finishing actions measure
             // 0,0,0,0, so the shift is portrait-only on a short window and says so rather than
             // opening a screen whose way forward cannot be tapped.
-            val shiftTicketOpen = uiState.runState.activeShift?.activeTicket != null
-            if (shiftTicketOpen && uiState.activeDestination == AppDestination.COMMAND && maxHeight < 480.dp) {
+            // Only the work screens: the queue and the grade card still read fine sideways, and a
+            // shift that has not started must not be replaced by the notice.
+            val shiftWorkBeat = uiState.runState.beat in setOf(
+                LoopBeat.TICKET_OPEN,
+                LoopBeat.SOP_BINDER,
+                LoopBeat.DEVICE_CONSOLE,
+                LoopBeat.REMOTE_DESKTOP,
+                LoopBeat.ADUC_PANEL,
+                LoopBeat.EMPLOYEE_CHAT,
+                LoopBeat.FIREWALL_SIEM,
+                LoopBeat.RESOLVE_NOTE,
+            )
+            if (shiftWorkBeat && uiState.runState.activeShift?.activeTicket != null &&
+                uiState.activeDestination == AppDestination.COMMAND && maxHeight < 480.dp
+            ) {
                 ShiftNeedsPortraitNotice()
                 return@BoxWithConstraints
             }

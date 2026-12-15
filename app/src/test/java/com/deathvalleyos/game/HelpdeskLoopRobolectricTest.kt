@@ -191,42 +191,26 @@ class HelpdeskLoopRobolectricTest {
 
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w800dp-h400dp")
-    fun `landscape 800x400 RTL renders SOP binder, hybrid console, resolve note, and grade card cleanly`() {
+    fun `landscape 800x400 asks for portrait instead of opening a shift it cannot show`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
+            // The queue still reads sideways.
+            composeRule.onNodeWithTag("ticket_queue").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("open_next_ticket_button").performScrollTo().performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("ticket_sheet").performScrollTo().assertIsDisplayed()
 
-            composeRule.onNodeWithTag("open_sop_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("sop_binder").performScrollTo().assertIsDisplayed()
-
-            composeRule.onNodeWithTag("sop_open_console_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("device_console").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("quick_cmd_users").performScrollTo().performClick()
-            composeRule.onNodeWithTag("terminal_run_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
-
-            composeRule.onNodeWithTag("console_open_note_button").performScrollTo().performClick()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("resolve_note").assertIsDisplayed()
-            NoteTestSupport.fillResolutionNote(composeRule)
-            NoteTestSupport.scrollNoteIntoView(composeRule, "submit_resolution_button")
-            composeRule.onNodeWithTag("submit_resolution_button").assertIsEnabled()
-            composeRule.onNodeWithTag("submit_resolution_button").performClick()
-            composeRule.waitForIdle()
-
+            // The work screens do not: the body is 59dp and the sheet's finishing actions were
+            // measured at 0,0,0,0. Full screen coverage at 360x640 lives in the portrait test above.
+            composeRule.onNodeWithTag("shift_portrait_only_notice").assertIsDisplayed()
             assertTrue(
-                "the note screen is still open after submitting, so the ticket never advanced",
-                composeRule.onAllNodes(hasTestTag("resolve_note")).fetchSemanticsNodes().isEmpty(),
+                "the ticket sheet must not open on a short landscape window",
+                composeRule.onAllNodes(hasTestTag("ticket_sheet")).fetchSemanticsNodes().isEmpty(),
             )
-            composeRule.onNodeWithTag("grade_card").performScrollTo().assertIsDisplayed()
-            assertTrue(composeRule.onAllNodes(hasTestTag("modern_age_top_hud")).fetchSemanticsNodes().isNotEmpty())
         }
+    }
+}
     }
 }
