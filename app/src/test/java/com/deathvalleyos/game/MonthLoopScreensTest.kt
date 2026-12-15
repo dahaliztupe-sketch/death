@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.deathvalleyos.game.sim.SimEngine
@@ -31,9 +32,21 @@ class MonthLoopScreensTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    private fun tool(tag: String, vararg controls: String) {
+        composeRule.onNodeWithTag(tag).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        controls.forEach { composeRule.assertTappableHeight(it, minHeight = 48) }
+    }
+
+    private fun verifyWorkstationTools() {
+        tool("tool_tab_rdp", "rdp_back_button", "rdp_open_note_button", "rdp_toggle_vpn_button", "rdp_fix_dns_button")
+        tool("tool_tab_aduc", "aduc_search_input", "aduc_back_button", "aduc_open_note_button")
+        tool("tool_tab_chat", "chat_ask_symptom", "chat_back_button", "chat_open_note_button")
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
-    fun `the first action of the shift and every month-loop button are on screen`() {
+    fun `a full shift reaches its receipt with the primary controls in view`() {
         File(ApplicationProvider.getApplicationContext<Context>().filesDir, "dvos_saves").deleteRecursively()
         ActivityScenario.launch(MainActivity::class.java).use {
             composeRule.waitForIdle()
@@ -44,7 +57,17 @@ class MonthLoopScreensTest {
                 composeRule.assertTappableHeight("open_next_ticket_button")
                 composeRule.onNodeWithTag("open_next_ticket_button").performClick()
                 composeRule.waitForIdle()
-                composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().performClick()
+                verifyWorkstationTools()
+                tool("tool_tab_sop", "sop_open_console_button", "sop_back_button")
+                composeRule.onNodeWithTag("sop_open_console_button").performClick()
+                composeRule.waitForIdle()
+                composeRule.assertTappableHeight("terminal_input", minHeight = 48)
+                composeRule.assertTappableHeight("terminal_run_button", minHeight = 48)
+                composeRule.onNodeWithTag("terminal_input").performTextInput("help")
+                composeRule.onNodeWithTag("terminal_run_button").performClick()
+                composeRule.waitForIdle()
+                tool("tool_tab_firewall", "fw_back_ticket_button", "fw_open_note_button")
+                composeRule.onNodeWithTag("fw_open_note_button").performClick()
                 composeRule.waitForIdle()
                 NoteTestSupport.fillResolutionNote(composeRule)
                 NoteTestSupport.scrollNoteIntoView(composeRule, "submit_resolution_button")
@@ -99,7 +122,9 @@ class MonthLoopScreensTest {
             composeRule.assertTappableHeight("open_resolve_note_button")
             composeRule.assertTappableHeight("refuse_escalate_button")
 
-            // The tool bar above the card carries every tool, so it is the way in a player would use.
+            verifyWorkstationTools()
+
+            // Use the tool bar to switch screens without scrolling down the card.
             composeRule.onNodeWithTag("tool_tab_console").performScrollTo().performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("crisis_stage_banner").assertExists()

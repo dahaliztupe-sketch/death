@@ -77,6 +77,7 @@ fun RemoteDesktopView(
     automationCredits: Int = 0,
     onInspectNode: (String) -> Unit = {},
     onRunAutomation: () -> Unit = {},
+    stageContext: @Composable () -> Unit = {},
 ) {
     val palette = LocalDvosPalette.current
     val pixel = PixelPalette.resolve(themeMode)
@@ -123,7 +124,9 @@ fun RemoteDesktopView(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = "جلسة سطح المكتب البعيد",
+                            text = "سطح المكتب البعيد",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
                             color = palette.onSteel,
                             fontWeight = FontWeight.Bold,
@@ -131,7 +134,7 @@ fun RemoteDesktopView(
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Text(
-                            text = "${device.hostname} • ${device.ipAddress}",
+                            text = device.hostname,
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontFeatureSettings = "tnum",
@@ -141,6 +144,68 @@ fun RemoteDesktopView(
                     }
                 }
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onBackToTicket,
+                    border = BorderStroke(1.2.dp, palette.goldTrim),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("rdp_back_button"),
+                ) {
+                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+                Button(
+                    onClick = onOpenResolveNote,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("rdp_open_note_button"),
+                ) {
+                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onToggleVpn,
+                    border = BorderStroke(1.2.dp, if (device.vpnConnected) palette.teal else palette.amber),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("rdp_toggle_vpn_button"),
+                ) {
+                    Text(
+                        text = if (device.vpnConnected) "فصل النفق المشفر" else "توصيل النفق المشفر",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.ink,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onFixDnsAndProxy,
+                    border = BorderStroke(1.2.dp, palette.primary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("rdp_fix_dns_button"),
+                ) {
+                    Text(
+                        text = "إصلاح الأسماء والبروكسي",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.primary,
+                    )
+                }
+            }
+
+            stageContext()
 
             if (hqNodes.size > 1) {
                 Surface(
@@ -250,7 +315,7 @@ fun RemoteDesktopView(
                     ) {
                         Icon(Icons.Filled.Lan, contentDescription = null, tint = palette.primary, modifier = Modifier.size(17.dp))
                         Text(
-                            text = "لوحة الشبكة ونظام الأسماء والبروكسي",
+                            text = "لوحة الشبكة ونظام الأسماء والبروكسي (${device.ipAddress})",
                             style = MaterialTheme.typography.titleSmall,
                             color = palette.onSteel,
                             fontWeight = FontWeight.Bold,
@@ -277,39 +342,6 @@ fun RemoteDesktopView(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onToggleVpn,
-                            border = BorderStroke(1.2.dp, if (device.vpnConnected) palette.teal else palette.amber),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("rdp_toggle_vpn_button"),
-                        ) {
-                            Text(
-                                text = if (device.vpnConnected) "فصل النفق المشفر" else "توصيل النفق المشفر",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.onSteel,
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onFixDnsAndProxy,
-                            border = BorderStroke(1.2.dp, palette.primary),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("rdp_fix_dns_button"),
-                        ) {
-                            Text(
-                                text = "إصلاح الأسماء والبروكسي",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.goldGlow,
-                            )
-                        }
-                    }
                 }
             }
 
@@ -592,32 +624,6 @@ fun RemoteDesktopView(
                             }
                         }
                     }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onBackToTicket,
-                    border = BorderStroke(1.2.dp, palette.goldTrim),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("rdp_back_button"),
-                ) {
-                    Text(TagAr.SOP_BACK_TO_TICKET_CTA, style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onOpenResolveNote,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("rdp_open_note_button"),
-                ) {
-                    Text(TagAr.HELPDESK_OPEN_NOTE_CTA, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
