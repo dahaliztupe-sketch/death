@@ -175,7 +175,7 @@ fun CommandScreen(
     // nothing on it should be below the fold.
     val noteShift = run.activeShift
     val noteTicket = noteShift?.activeTicket
-    val noteDevice = noteShift?.activeDevice
+    val noteDevice = noteShift?.currentInspectedDevice() ?: noteShift?.activeDevice
     val noteOpen = run.beat == LoopBeat.RESOLVE_NOTE && noteShift != null && noteTicket != null && noteDevice != null
 
     Box(modifier = modifier.fillMaxSize()) {
