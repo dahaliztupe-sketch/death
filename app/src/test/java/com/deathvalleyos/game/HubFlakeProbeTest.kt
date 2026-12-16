@@ -87,11 +87,11 @@ class HubFlakeProbeTest {
         }
     }
 
-    @get:Rule
-    private val repeatRule: RepeatRule = RepeatRule(20)
+    val composeRule = createEmptyComposeRule()
 
     @get:Rule
-    val composeRule = createEmptyComposeRule()
+    val chain: org.junit.rules.RuleChain =
+        org.junit.rules.RuleChain.outerRule(RepeatRule(20)).around(composeRule)
 
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
