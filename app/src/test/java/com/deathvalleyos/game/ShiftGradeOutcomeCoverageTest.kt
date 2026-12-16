@@ -153,10 +153,24 @@ class ShiftGradeOutcomeCoverageTest {
 
         val resting = finalized.people.first { it.id == "resting" }
         val working = finalized.people.first { it.id == "working" }
+        val restingBefore = graded.people.first { it.id == "resting" }
+        val workingBefore = graded.people.first { it.id == "working" }
+
         assertEquals("a rested person comes back with five fatigue left", 5, resting.fatigue)
         assertFalse("and is available again", resting.restingForShift)
-        assertEquals("and their morale recovers", 78, resting.morale)
-        assertTrue("someone who worked the shift is more tired than they started", working.fatigue > 10)
+        assertEquals(
+            "and their morale recovers by eight",
+            (restingBefore.morale + 8).coerceAtMost(100),
+            resting.morale,
+        )
+        assertTrue(
+            "someone who worked the shift ends more tired than the grade left them",
+            working.fatigue > workingBefore.fatigue,
+        )
+        assertTrue(
+            "the wear is the normal ten, or seven with a comfort upgrade",
+            working.fatigue - workingBefore.fatigue in setOf(7, 10),
+        )
     }
 
     private fun gradedState(score: Int, forbidden: Boolean = false, cash: Int = 170_000): RunState {
