@@ -1,6 +1,58 @@
 package com.deathvalleyos.game
 
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.deathvalleyos.game.cloud.AuthSession
+import com.deathvalleyos.game.cloud.FirestoreValueCodec
+import com.deathvalleyos.game.cloud.FounderEmblem
+import com.deathvalleyos.game.cloud.FounderSpecialization
+import com.deathvalleyos.game.cloud.GlobalLeaderboardEntry
+import com.deathvalleyos.game.cloud.SaveSlotIds
+import com.deathvalleyos.game.cloud.UserAccountProfile
+import com.deathvalleyos.game.i18n.RegisterRules
+import com.deathvalleyos.game.i18n.TagAr
+import com.deathvalleyos.game.sim.ArchiveEntry
+import com.deathvalleyos.game.sim.ArchiveStore
+import com.deathvalleyos.game.sim.BalanceConfig
+import com.deathvalleyos.game.sim.CampaignDifficulty
+import com.deathvalleyos.game.sim.CampaignMode
+import com.deathvalleyos.game.sim.CareerAchievementsCatalog
+import com.deathvalleyos.game.sim.Chapter
+import com.deathvalleyos.game.sim.DecisionLogEntry
+import com.deathvalleyos.game.sim.FailureEnding
+import com.deathvalleyos.game.sim.FirstShiftTutorialEngine
+import com.deathvalleyos.game.sim.FirstShiftTutorialStep
+import com.deathvalleyos.game.sim.LoopBeat
+import com.deathvalleyos.game.sim.Severity
+import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.sim.TicketGrade
+import com.deathvalleyos.game.state.GameStorageManager
+import com.deathvalleyos.game.state.SaveCodec
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
 import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
@@ -25,21 +77,24 @@ class HubFlakeProbeTest {
                 for (i in 1..times) {
                     try {
                         base.evaluate()
-                        println("REPEAT|$i|PASS")
+                        println("REPEAT|" + i + "|PASS")
                     } catch (t: Throwable) {
                         failures++
                         val where = t.stackTrace.firstOrNull { it.className.contains("HubFlakeProbeTest") }
-                        println("REPEAT|$i|FAIL|${t.javaClass.simpleName}|line=${where?.lineNumber}|${t.message?.replace('\n',' ')?.take(160)}")
+                        println(
+                            "REPEAT|" + i + "|FAIL|" + t.javaClass.simpleName + "|line=" + where?.lineNumber +
+                                "|" + t.message?.replace('\n', ' ')?.take(160),
+                        )
                     }
                 }
-                println("REPEAT_SUMMARY|runs=$times|failures=$failures")
-                Assert.assertTrue("$failures of $times iterations failed", failures == 0)
+                println("REPEAT_SUMMARY|runs=" + times + "|failures=" + failures)
+                Assert.assertTrue(failures.toString() + " of " + times + " iterations failed", failures == 0)
             }
         }
     }
 
     @get:Rule
-    val repeatRule: RepeatRule = RepeatRule(20)
+    private val repeatRule: RepeatRule = RepeatRule(20)
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
