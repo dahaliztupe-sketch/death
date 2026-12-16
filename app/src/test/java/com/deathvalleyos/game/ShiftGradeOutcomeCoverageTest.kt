@@ -10,6 +10,7 @@ import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.SimShiftKernel
 import com.deathvalleyos.game.sim.SupportTicket
 import com.deathvalleyos.game.sim.TicketData
+import com.deathvalleyos.game.sim.TicketGrade
 import com.deathvalleyos.game.sim.TicketPriority
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -158,27 +159,63 @@ class ShiftGradeOutcomeCoverageTest {
         assertTrue("someone who worked the shift is more tired than they started", working.fatigue > 10)
     }
 
-    @Test
-    fun `a shift with a failing average is reported as critical`() {
-        val ticket = playable().first()
-        // An empty note on a fresh device is the worst honest attempt: nothing was fixed.
-        val graded = SimShiftKernel.submitTicketResolution(stateFor(ticket))
-        val finalized = SimShiftKernel.advanceAfterTicketGrade(graded)
+    private fun gradedState(score: Int, forbidden: Boolean = false, cash: Int = 170_000): RunState {
+        val grade = TicketGrade(ticketId = "graded-1", totalScore = score, forbiddenTripped = forbidden)
+        return base().copy(
+            cash = cash,
+            beat = LoopBeat.TICKET_GRADE,
+            activeShift = ShiftState(queueTicketIds = listOf("graded-1"), completedGrades = listOf(grade)),
+        )
+    }
 
-        val summary = finalized.activeResult
-        assertNotNull(summary)
-        val average = graded.activeShift?.completedGrades?.first()?.totalScore ?: 0
-        if (average < 55) {
-            assertEquals(
-                "a failing shift is flagged critical, not calm",
-                Severity.CRITICAL,
-                summary?.severity,
-            )
-        } else {
-            assertTrue(
-                "a passing shift is never flagged critical",
-                summary?.severity != Severity.CRITICAL,
-            )
+    @Test
+    fun `the severity ladder breaks exactly at its boundaries`() {
+        assertEquals(
+            "54 is a failing shift",
+            Severity.CRITICAL,
+            SimShiftKernel.advanceAfterTicketGrade(gradedState(54)).activeResult?.severity,
+        )
+        assertEquals(
+            "55 is no longer critical",
+            Severity.STRAIN,
+            SimShiftKernel.advanceAfterTicketGrade(gradedState(55)).activeResult?.severity,
+        )
+        assertEquals(
+            "74 is still strained",
+            Severity.STRAIN,
+            SimShiftKernel.advanceAfterTicketGrade(gradedState(74)).activeResult?.severity,
+        )
+        assertEquals(
+            "75 is a calm shift",
+            Severity.CALM,
+            SimShiftKernel.advanceAfterTicketGrade(gradedState(75)).activeResult?.severity,
+        )
+    }
+
+    @Test
+    fun `one forbidden action ruins a perfect shift`() {
+        val forbidden = gradedState(score = 100, forbidden = true)
+        val finalized = SimShiftKernel.advanceAfterTicketGrade(forbidden)
+
+        assertEquals(
+            "a forbidden action is critical no matter how high the score",
+            Severity.CRITICAL,
+            finalized.activeResult?.severity,
+        )
+    }
+
+    @Test
+    fun `a shift that ends the month still shows its result`() {
+        // The finalize path ticks payroll and the snapshot after writing the summary. A company that
+        // cannot pay must still end with both the shift result and the ending recorded, not one or
+        // the other.
+        val doomed = gradedState(score = 80, cash = -16_000)
+        val finalized = SimShiftKernel.advanceAfterTicketGrade(doomed)
+
+        assertNotNull("the shift result survives the ending", finalized.activeResult)
+        if (finalized.gameOver) {
+            assertNotNull("the run records why it ended", finalized.ending)
+            assertTrue("the shift is still marked complete", finalized.activeShift?.shiftCompleted ?: false)
         }
     }
 }
