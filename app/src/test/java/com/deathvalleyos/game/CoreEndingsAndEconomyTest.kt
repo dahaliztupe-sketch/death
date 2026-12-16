@@ -265,4 +265,116 @@ class CoreEndingsAndEconomyTest {
             )
         }
     }
+
+    @Test
+    fun `the ending fires on the exact boundary and not one point above it`() {
+        val healthy = base()
+        assertFalse(
+            "one point of health left is survivable",
+            SimTickKernel.tickSnapshot(healthy.copy(founder = healthy.founder.copy(health = 1))).gameOver,
+        )
+        assertTrue(
+            "zero health is the line",
+            SimTickKernel.tickSnapshot(healthy.copy(founder = healthy.founder.copy(health = 0))).gameOver,
+        )
+
+        val atFloor = healthy.copy(chapter = Chapter.GARAGE, cash = -16_000)
+        assertTrue("the chapter floor itself is fatal", SimTickKernel.tickSnapshot(atFloor).gameOver)
+        assertFalse(
+            "one riyal above the floor is not",
+            SimTickKernel.tickSnapshot(atFloor.copy(cash = -15_999)).gameOver,
+        )
+    }
+
+    @Test
+    fun `a recovered month resets the edge counter and a relapse starts from one`() {
+        val band = base().copy(monthlyRevenue = 0, monthlyBurn = 11_000, cash = 33_000)
+        val monthOne = SimTickKernel.tickSnapshot(band)
+        assertEquals(1, monthOne.cashEdgeMonths)
+
+        val recovered = SimTickKernel.tickSnapshot(monthOne.copy(cash = 500_000))
+        assertEquals("one healthy month clears the whole count", 0, recovered.cashEdgeMonths)
+
+        val relapse = SimTickKernel.tickSnapshot(recovered.copy(cash = 33_000))
+        assertEquals("the relapse starts counting from one again", 1, relapse.cashEdgeMonths)
+        assertFalse(relapse.gameOver)
+    }
+
+    @Test
+    fun `runway survives a month with no burn`() {
+        val noBurn = base().copy(cash = -5_000, monthlyBurn = 0, monthlyRevenue = 0)
+        assertEquals("a company that burns nothing has no runway limit", 99, noBurn.runwayMonths())
+        val paidByRevenue = base().copy(cash = 1_000, monthlyBurn = 0, monthlyRevenue = 0)
+        assertEquals(99, paidByRevenue.runwayMonths())
+    }
+
+    @Test
+    fun `monthly revenue matches the preset's own formula at a known point`() {
+        val preset = BalancePresets.ACTIVE
+        val pmf = 40
+        val techDebt = 22
+        val employees = 2
+        val expected = (
+            (pmf * preset.revenuePmfMultiplier) /
+                (1.0 + (techDebt * preset.techDebtPenaltyFactor)) *
+                (1.0 + (employees * 0.14))
+            ).toInt()
+
+        assertEquals(
+            "revenue is fit times the preset's multiplier, dragged by debt and lifted by the team",
+            expected,
+            SimTickKernel.computeMonthlyRevenue(pmf, techDebt, employees),
+        )
+    }
+
+    @Test
+    fun `valuation and confidence stay inside their bounds at extreme inputs`() {
+        val wrecked = base().copy(cash = -500_000, monthlyRevenue = 0, productMarketFit = 0, techDebt = 100)
+        val gigantic = base().copy(cash = 500_000_000, monthlyRevenue = 5_000_000, productMarketFit = 100)
+
+        val floor = SimBoardroomFinance.computeCompanyValuation(wrecked)
+        assertTrue("valuation never goes below its floor", floor >= 45_000)
+        assertEquals("valuation is rounded to the nearest 500", 0, floor % 500)
+        assertTrue(
+            "a huge company is still worth more than a wrecked one",
+            SimBoardroomFinance.computeCompanyValuation(gigantic) > floor,
+        )
+
+        assertTrue(
+            "confidence clamps at its ceiling",
+            SimBoardroomFinance.computeInvestorConfidence(gigantic) <= 98,
+        )
+        assertTrue(
+            "confidence clamps at its floor",
+            SimBoardroomFinance.computeInvestorConfidence(wrecked) >= 14,
+        )
+    }
+
+    @Test
+    fun `the same seed produces the same month`() {
+        val first = base("DETERMINISM-1")
+        val second = base("DETERMINISM-1")
+        assertEquals("a seed rebuilds the same company", first, second)
+
+        val marketA = SimTickKernel.tickMarketMovement(first)
+        val marketB = SimTickKernel.tickMarketMovement(second)
+        assertEquals("the same state moves the market the same way", marketA.productMarketFit, marketB.productMarketFit)
+        assertEquals("and advances the rng cursor the same way", marketA.rngState, marketB.rngState)
+
+        val other = base("DETERMINISM-2")
+        assertTrue("a different seed is a different company", other.rngState != first.rngState)
+    }
+
+    @Test
+    fun `someone who left stops earning and stops counting`() {
+        val staffed = base().copy(people = listOf(employee(70)))
+        val present = SimTickKernel.tickPayrollAndBurn(staffed)
+
+        val gone = staffed.copy(people = staffed.people.map { it.copy(memory = it.memory.copy(leftCompany = true)) })
+        val absent = SimTickKernel.tickPayrollAndBurn(gone)
+
+        assertTrue("a salary stops when the person leaves", absent.monthlyBurn < present.monthlyBurn)
+        assertTrue("and they stop lifting revenue", absent.monthlyRevenue < present.monthlyRevenue)
+        assertEquals("the headcount really drops", 0, gone.activeEmployees().size)
+    }
 }
