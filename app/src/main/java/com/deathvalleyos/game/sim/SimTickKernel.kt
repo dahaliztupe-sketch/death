@@ -208,7 +208,7 @@ internal object SimTickKernel {
         val d = option.delta
         val newCash = state.cash + d.cash
         val newPmf = (state.productMarketFit + d.pmf).coerceIn(0, 100)
-        val newDebt = (state.techDebt + d.techDebt).coerceIn(0, 100)
+        val newDebt = (state.techDebt + d.techDebt + BalanceConfig.TECH_DEBT_MONTHLY_DRIFT).coerceIn(0, 100)
         val newFounder = state.founder.copy(
             health = (state.founder.health + d.health).coerceIn(0, 100),
             mental = (state.founder.mental + d.mental).coerceIn(0, 100),
@@ -367,7 +367,21 @@ internal object SimTickKernel {
             securityGearBurn = securityGearBurn,
         )
         val debtWear = if (state.techDebt >= 52) -2 else 0
-        val moraleWear = if (state.techDebt >= 58 || state.founder.stability <= 35) -2 else 0
+        val pressureWear = if (
+            state.techDebt >= BalanceConfig.MORALE_WEAR_DEBT_THRESHOLD ||
+            state.founder.stability <= BalanceConfig.MORALE_WEAR_FOUNDER_THRESHOLD ||
+            state.runwayMonths() <= BalanceConfig.MORALE_WEAR_RUNWAY_MONTHS
+        ) {
+            BalanceConfig.MORALE_WEAR_AMOUNT
+        } else {
+            0
+        }
+        val escalationWear = if (slaEscalatedCount > 0) {
+            BalanceConfig.MORALE_WEAR_ESCALATION_AMOUNT * minOf(slaEscalatedCount, 2)
+        } else {
+            0
+        }
+        val moraleWear = pressureWear + escalationWear
         val updatedPeople = if (moraleWear != 0) {
             state.people.map { if (it.isEmployee) it.copy(morale = (it.morale + moraleWear).coerceIn(0, 100)) else it }
         } else state.people
@@ -394,7 +408,7 @@ internal object SimTickKernel {
 
     fun tickMarketMovement(state: RunState): RunState {
         val r = Mulberry32.nextInt(state.rngState, 5)
-        val organicDrift = r.value - 2
+        val organicDrift = r.value - 2 - BalanceConfig.PMF_MONTHLY_DECAY
         val debtPenalty = when {
             state.techDebt >= 70 -> -4
             state.techDebt >= 50 -> -2
