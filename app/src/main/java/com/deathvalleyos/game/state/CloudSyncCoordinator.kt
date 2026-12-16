@@ -420,6 +420,10 @@ class CloudSyncCoordinator(
     }
 
     fun switchToSlot(slotId: String, onLoaded: (RunState) -> Unit) {
+        // Loading a slot runs off the main thread, so the player can navigate while it is in
+        // flight. Landing on COMMAND is only correct if they are still on the screen they tapped
+        // Load from; otherwise the load would yank them out of wherever they went.
+        val destinationAtRequest = uiState.value.activeDestination
         scope.launch {
             uiState.update { it.copy(isCloudSyncing = true, cloudSyncNoticeAr = null) }
             val local = storage.readSlotRun(slotId)
@@ -449,12 +453,13 @@ class CloudSyncCoordinator(
                 if (uid.isNotBlank()) cloud.updateUserProfileAndLeaderboard(uid, updated)
             }
             lastEvaluatedRun = chosen
-            uiState.update {
-                it.copy(
+            uiState.update { current ->
+                val stillOnRequestingScreen = current.activeDestination == destinationAtRequest
+                current.copy(
                     activeSlotId = slotId,
                     isCloudSyncing = false,
-                    activeDestination = AppDestination.COMMAND,
-                    commandSurfaceMode = CommandSurfaceMode.ACTIVE_BEAT,
+                    activeDestination = if (stillOnRequestingScreen) AppDestination.COMMAND else current.activeDestination,
+                    commandSurfaceMode = if (stillOnRequestingScreen) CommandSurfaceMode.ACTIVE_BEAT else current.commandSurfaceMode,
                 )
             }
             onLoaded(chosen)
