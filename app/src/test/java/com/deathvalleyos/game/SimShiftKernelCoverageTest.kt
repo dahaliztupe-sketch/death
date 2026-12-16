@@ -8,6 +8,7 @@ import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.ShiftState
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.SimShiftKernel
+import com.deathvalleyos.game.sim.SpecialistRecruitmentData
 import com.deathvalleyos.game.sim.SpecialistRole
 import com.deathvalleyos.game.sim.SupportTicket
 import com.deathvalleyos.game.sim.TicketData
@@ -66,11 +67,35 @@ class SimShiftKernelCoverageTest {
     }
 
     @Test
-    fun `every device kind lands in a room`() {
+    fun `every device kind lands in a real room and the ticket devices share the lead's room`() {
         DeviceKind.values().forEach { kind ->
             val room = SimShiftKernel.roomIdForDeviceKind(kind)
-            assertTrue("$kind must resolve to a room", room.isNotBlank())
+            assertTrue(
+                "$kind must resolve to a room that exists in the office",
+                room in SpecialistRecruitmentData.validRoomIds,
+            )
         }
+        assertEquals(
+            "a workstation ticket sits in the helpdesk room, where the lead bonus applies",
+            "zone_helpdesk",
+            SimShiftKernel.roomIdForDeviceKind(DeviceKind.WORKSTATION),
+        )
+        assertEquals(
+            "the mapping does not collapse two device kinds into one room",
+            DeviceKind.values().size,
+            DeviceKind.values().map { SimShiftKernel.roomIdForDeviceKind(it) }.distinct().size,
+        )
+    }
+
+    @Test
+    fun `the starting shift's sla is what the player actually sees on day one`() {
+        // Not a formula check: the roster the game hands a new player already carries morale and
+        // room placement, and this pins the number that ends up on the ticket sheet.
+        val starting = base()
+        assertEquals(
+            1_380,
+            SimShiftKernel.computeEffectiveSlaSeconds(ticket(slaMinutes = 20), starting),
+        )
     }
 
     @Test
