@@ -79,12 +79,18 @@ object BalancePresets {
         moraleWearFounderThreshold = 45,
         moraleWearRunwayMonths = 3,
         maxTechDebtBeforeCollapse = 60,
-        dangerTeamMoraleThreshold = 45,
+        dangerTeamMoraleThreshold = 60,
         garageObsolescenceFloor = 8,
     )
 
     val ALL = listOf(BASELINE, PRESSURE)
 
-    /** The preset the game runs. Change this one line to switch the whole simulation. */
-    val ACTIVE: BalancePreset = PRESSURE
+    /**
+     * The preset the game runs. Change this one line to switch the whole simulation.
+     *
+     * Default is BASELINE on purpose: PRESSURE is measured and ready, but switching it on changes
+     * how the campaign feels, and its calibration guard still reports zero founder-collapse endings
+     * because runs end on the other axes first. That is a design decision, so it waits for a person.
+     */
+    val ACTIVE: BalancePreset = BASELINE
 }

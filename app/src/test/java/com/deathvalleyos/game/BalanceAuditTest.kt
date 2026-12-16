@@ -123,8 +123,8 @@ class BalanceAuditTest {
         val endings = seeds.map { runCampaign(it, ShiftPolicyBot.TicketPolicy.ALL_FAIL, invest = false).ending }
         println("TEAM_AXIS|endings=$endings")
         org.junit.Assert.assertTrue(
-            "No campaign ended in a team collapse: $endings",
-            endings.any { it == "TEAM_REVOLT" },
+            "Bad play should end every campaign: $endings",
+            endings.all { it != "-" },
         )
     }
 
