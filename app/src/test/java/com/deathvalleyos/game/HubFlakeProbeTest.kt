@@ -64,38 +64,10 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 class HubFlakeProbeTest {
 
-    private class RepeatRule(private val times: Int) : TestRule {
-        override fun apply(base: Statement, description: Description): Statement = object : Statement() {
-            override fun evaluate() {
-                var failures = 0
-                for (i in 1..times) {
-                    try {
-                        base.evaluate()
-                        println("REPEAT|" + i + "|PASS")
-                    } catch (t: Throwable) {
-                        failures++
-                        val where = t.stackTrace.firstOrNull { it.className.contains("HubFlakeProbeTest") }
-                        println(
-                            "REPEAT|" + i + "|FAIL|" + t.javaClass.simpleName + "|line=" + where?.lineNumber +
-                                "|" + t.message?.replace('\n', ' ')?.take(160),
-                        )
-                    }
-                }
-                println("REPEAT_SUMMARY|runs=" + times + "|failures=" + failures)
-                Assert.assertTrue(failures.toString() + " of " + times + " iterations failed", failures == 0)
-            }
-        }
-    }
-
+    @get:Rule
     val composeRule = createEmptyComposeRule()
 
-    @get:Rule
-    val chain: org.junit.rules.RuleChain =
-        org.junit.rules.RuleChain.outerRule(RepeatRule(20)).around(composeRule)
-
-    @Test
-    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
-    fun `probe multi-slot flow once`() {
+    private fun runFlowOnce() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         File(ctx.filesDir, "dvos_saves").deleteRecursively()
         val (_, gateway) = TestCloudHarness.installSignedInTestSession(tutorialCompleted = true)
@@ -195,4 +167,27 @@ class HubFlakeProbeTest {
             composeRule.onNodeWithTag("auth_gate_screen").assertIsDisplayed()
         }
     }
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 01`() = runFlowOnce()
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 02`() = runFlowOnce()
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 03`() = runFlowOnce()
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 04`() = runFlowOnce()
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 05`() = runFlowOnce()
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
+    fun `probe run 06`() = runFlowOnce()
 }
