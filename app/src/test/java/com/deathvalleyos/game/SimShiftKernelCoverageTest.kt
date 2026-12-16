@@ -1,5 +1,6 @@
 package com.deathvalleyos.game
 
+import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.DeviceKind
 import com.deathvalleyos.game.sim.LoopBeat
 import com.deathvalleyos.game.sim.PersonRecord
@@ -52,6 +53,9 @@ class SimShiftKernelCoverageTest {
     private fun ticket(slaMinutes: Int = 20, deviceKind: DeviceKind = DeviceKind.WORKSTATION) =
         SupportTicket(id = "t1", deviceKind = deviceKind, slaMinutes = slaMinutes)
 
+    /** A company with nobody on staff, so the SLA cases measure one effect at a time. */
+    private fun bare(): RunState = base().copy(people = emptyList(), techDebt = BalanceConfig.STARTING_TECH_DEBT)
+
     @Test
     fun `the workday clock reads as a real time and never leaves the working day`() {
         assertEquals("08:30", SimShiftKernel.formatWorkdayClock(510))
@@ -71,33 +75,33 @@ class SimShiftKernelCoverageTest {
 
     @Test
     fun `the sla is the ticket's own minutes when nothing moves it`() {
-        assertEquals(1_200, SimShiftKernel.computeEffectiveSlaSeconds(ticket(slaMinutes = 20), base()))
+        assertEquals(1_200, SimShiftKernel.computeEffectiveSlaSeconds(ticket(slaMinutes = 20), bare()))
     }
 
     @Test
     fun `team morale stretches or shrinks the sla`() {
-        val happy = base().copy(people = listOf(employee(morale = 90)))
+        val happy = bare().copy(people = listOf(employee(morale = 90, room = "zone_offsite")))
         assertEquals("a happy team buys three extra minutes", 1_380, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), happy))
 
-        val worn = base().copy(people = listOf(employee(morale = 20)))
+        val worn = bare().copy(people = listOf(employee(morale = 20, room = "zone_offsite")))
         assertEquals("a worn team loses four minutes", 960, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), worn))
     }
 
     @Test
     fun `tech debt eats the sla in two steps`() {
-        val heavy = base().copy(techDebt = 70)
+        val heavy = bare().copy(techDebt = 70)
         assertEquals(960, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), heavy))
 
-        val moderate = base().copy(techDebt = 60)
+        val moderate = bare().copy(techDebt = 60)
         assertEquals(1_020, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), moderate))
 
-        val clean = base().copy(techDebt = 40)
+        val clean = bare().copy(techDebt = 40)
         assertEquals("debt below the first step costs nothing", 1_200, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), clean))
     }
 
     @Test
     fun `office upgrades and a helpdesk lead add time`() {
-        val withDesks = base().let {
+        val withDesks = bare().let {
             it.copy(officeCustomization = it.officeCustomization.copy(
                 installedUpgrades = it.officeCustomization.installedUpgrades + "upgrade_ergonomic_desks",
             ))
@@ -105,7 +109,7 @@ class SimShiftKernelCoverageTest {
         assertEquals(1_320, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), withDesks))
 
         val workstationRoom = SimShiftKernel.roomIdForDeviceKind(DeviceKind.WORKSTATION)
-        val withLead = base().copy(
+        val withLead = bare().copy(
             people = listOf(employee(roleKind = SpecialistRole.HELPDESK_LEAD, room = workstationRoom, trainingLevel = 2)),
         )
         assertEquals("a trained lead in the right room doubles down", 1_560, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), withLead))
@@ -114,7 +118,7 @@ class SimShiftKernelCoverageTest {
     @Test
     fun `the specialist bonus is capped and the sla has a floor`() {
         val workstationRoom = SimShiftKernel.roomIdForDeviceKind(DeviceKind.WORKSTATION)
-        val crowd = base().copy(
+        val crowd = bare().copy(
             people = listOf(
                 employee(id = "a", roleKind = SpecialistRole.HELPDESK_LEAD, room = workstationRoom, trainingLevel = 2),
                 employee(id = "b", roleKind = SpecialistRole.HELPDESK_LEAD, room = workstationRoom, trainingLevel = 2),
@@ -122,7 +126,7 @@ class SimShiftKernelCoverageTest {
             ),
         )
         assertEquals("the room bonus cannot run away", 1_920, SimShiftKernel.computeEffectiveSlaSeconds(ticket(), crowd))
-        assertEquals("a one-minute ticket still gets a working window", 300, SimShiftKernel.computeEffectiveSlaSeconds(ticket(slaMinutes = 1), base()))
+        assertEquals("a one-minute ticket still gets a working window", 300, SimShiftKernel.computeEffectiveSlaSeconds(ticket(slaMinutes = 1), bare()))
     }
 
     @Test
