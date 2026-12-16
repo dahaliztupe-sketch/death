@@ -12,6 +12,11 @@ if (file("google-services.json").exists()) {
   apply(plugin = "com.google.gms.google-services")
 }
 
+// Scratch diagnostic branch: run only the probe.
+tasks.withType<Test>().configureEach {
+  filter { includeTestsMatching("*HubFlakeProbeTest*") }
+}
+
 android {
   sourceSets {
     // No Firebase config file means the Google Services plugin does not run, so the two string
