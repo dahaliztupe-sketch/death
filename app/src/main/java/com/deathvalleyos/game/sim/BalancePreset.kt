@@ -79,7 +79,7 @@ object BalancePresets {
         moraleWearFounderThreshold = 45,
         moraleWearRunwayMonths = 3,
         maxTechDebtBeforeCollapse = 60,
-        dangerTeamMoraleThreshold = 60,
+        dangerTeamMoraleThreshold = 45,
         garageObsolescenceFloor = 8,
     )
 
