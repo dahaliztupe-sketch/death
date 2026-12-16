@@ -564,7 +564,11 @@ class CloudAccountAndSystemsTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("slot_load_slot_1").performScrollTo().performClick()
-            composeRule.waitForIdle()
+            // Switching slots loads off the main thread; wait for the campaign it lands on before
+            // navigating again, instead of racing the load.
+            composeRule.waitUntil(timeoutMillis = 15_000) {
+                composeRule.onAllNodesWithTag("ticket_queue").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithTag("nav_departments").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("dept_tile_save_slots").performScrollTo().performClick()
