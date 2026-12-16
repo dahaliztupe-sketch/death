@@ -425,11 +425,14 @@ fun ModalQuickSwitchBar(
                         tint = if (selected) palette.steelHeader else palette.goldGlow,
                         modifier = Modifier.size(16.dp),
                     )
+                    // Four tabs share the width, so a single line ellipsised the Arabic labels as
+                    // soon as the user raised the font size. Two lines fit inside the 48dp target.
                     Text(
-                        text = " $label",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (selected) palette.ink else palette.onSteel,
-                        maxLines = 1,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
