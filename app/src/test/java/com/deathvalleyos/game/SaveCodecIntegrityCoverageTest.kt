@@ -2,6 +2,7 @@ package com.deathvalleyos.game
 
 import com.deathvalleyos.game.sim.BalanceConfig
 import com.deathvalleyos.game.sim.SimEngine
+import com.deathvalleyos.game.sim.SimShiftKernel
 import com.deathvalleyos.game.state.SaveCodec
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -107,14 +108,30 @@ class SaveCodecIntegrityCoverageTest {
     }
 
     @Test
-    fun `overwriting a save replaces it instead of appending`() {
-        val dir = tempDir()
-        val target = File(dir, "slot_1.json")
-        SaveCodec.writeRunAtomic(target, SimEngine.createNewRun(seedCode = "SAVE-3"))
-        SaveCodec.writeRunAtomic(target, SimEngine.createNewRun(seedCode = "SAVE-4"))
+    fun `a first save into a folder that does not exist yet still lands`() {
+        val root = tempDir()
+        val nested = File(File(root, "dvos_saves"), "slot_1.json")
+        val state = SimEngine.createNewRun(seedCode = "SAVE-3")
 
-        val read = SaveCodec.readRun(target)
+        assertTrue("first launch has no save folder, and that is not an error", SaveCodec.writeRunAtomic(nested, state).isSuccess)
+        val read = SaveCodec.readRun(nested)
         assertTrue(read is SaveCodec.LoadResult.Success)
-        assertEquals("the newer save wins", "SAVE-4", (read as SaveCodec.LoadResult.Success).value.seedCode)
+        assertEquals("SAVE-3", (read as SaveCodec.LoadResult.Success).value.seedCode)
+    }
+
+    @Test
+    fun `a save whose ticket no longer exists does not crash the resume path`() {
+        // Content updates rename and delete tickets. The JSON stays valid and the schema matches, so
+        // the decoder has nothing to complain about; the question is whether resuming blows up.
+        val json = sampleJson()
+            .replace(Regex("\"activeTicketId\":\"[^\"]*\""), "\"activeTicketId\":\"tkt_that_was_removed\"")
+            .replace(Regex("\"queueTicketIds\":\\[[^\\]]*\\]"), "\"queueTicketIds\":[\"tkt_that_was_removed\"]")
+
+        val decoded = SaveCodec.decodeRun(json)
+        assertTrue("the decoder cannot see this class of problem: $decoded", decoded is SaveCodec.LoadResult.Success)
+        val stale = (decoded as SaveCodec.LoadResult.Success).value
+
+        val resumed = runCatching { SimShiftKernel.openTicket(stale) }
+        assertTrue("resuming a campaign with a missing ticket must not throw: ${resumed.exceptionOrNull()}", resumed.isSuccess)
     }
 }
