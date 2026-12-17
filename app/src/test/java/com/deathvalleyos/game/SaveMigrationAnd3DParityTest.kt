@@ -34,7 +34,7 @@ import org.junit.Test
 class SaveMigrationAnd3DParityTest {
 
     @Test
-    fun `saveCodec flags v1 to v7 runs as LegacyMigrated and round-trips schemaVersion 8 with shift, stage, and specialist fields`() {
+    fun `saveCodec upgrades v1 to v7 runs to the current schema and round-trips it with shift, stage, and specialist fields`() {
         val sampleShift = com.deathvalleyos.game.sim.ShiftState(
             month = 2,
             queueTicketIds = listOf("tkt_1", "tkt_2", "tkt_3"),
@@ -108,10 +108,12 @@ class SaveMigrationAnd3DParityTest {
                 "\"schemaVersion\":$oldVersion",
             )
             val result = SaveCodec.decodeRun(oldJson)
-            assertTrue("Expected LegacyMigrated for v$oldVersion, got $result", result is SaveCodec.LoadResult.LegacyMigrated)
-            val migrated = result as SaveCodec.LoadResult.LegacyMigrated
-            assertEquals(oldVersion, migrated.fromSchemaVersion)
-            assertTrue(migrated.noticeAr.isNotBlank())
+            assertTrue("Expected an upgrade for v$oldVersion, got $result", result is SaveCodec.LoadResult.Success)
+            val migrated = result as SaveCodec.LoadResult.Success
+            assertEquals(oldVersion, migrated.migratedFrom)
+            assertEquals("the upgraded save is current", BalanceConfig.SCHEMA_VERSION, migrated.value.schemaVersion)
+            assertEquals("the campaign is carried over, not reset", current.seedCode, migrated.value.seedCode)
+            assertEquals("and keeps its progress", current.month, migrated.value.month)
         }
     }
 

@@ -99,6 +99,7 @@ class GameStorageManager(
                             hasDecisions = restored.decisionLog.isNotEmpty(),
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
+                        migrationNoticeAr = loaded.migratedFrom?.let { SaveMigrations.noticeAr(it) },
                     ),
                     shouldPersistFreshRun = false,
                 )
