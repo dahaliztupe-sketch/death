@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 7,
+  "seedCode": "FIXTURE-V7",
+  "rngState": 1007,
+  "month": 10,
+  "chapter": "OPEN_DESERT",
+  "beat": "TICKET_QUEUE",
+  "cash": 100007,
+  "productMarketFit": 30,
+  "techDebt": 25,
+  "activeShift": {
+    "month": 10,
+    "queueTicketIds": [
+      "tkt_fixture_1"
+    ],
+    "currentTicketIndex": 0,
+    "activeTicketStageIndex": 2,
+    "stageCompletedFlags": [
+      0,
+      1
+    ],
+    "workdayMinute": 600
+  },
+  "activeTicketId": "tkt_fixture_1"
+}

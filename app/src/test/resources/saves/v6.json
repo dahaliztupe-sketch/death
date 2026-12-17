@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 6,
+  "seedCode": "FIXTURE-V6",
+  "rngState": 1006,
+  "month": 9,
+  "chapter": "VALLEY",
+  "beat": "TICKET_QUEUE",
+  "cash": 100006,
+  "productMarketFit": 30,
+  "techDebt": 25
+}

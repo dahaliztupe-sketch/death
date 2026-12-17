@@ -84,6 +84,11 @@ class GameStorageManager(
         return when (loaded) {
             is SaveCodec.LoadResult.Success -> {
                 val restored = loaded.value
+                if (loaded.migratedFrom != null) {
+                    // Write the upgraded campaign back as a current save, so the next launch opens a
+                    // current file instead of migrating again and repeating the notice.
+                    runCatching { SaveCodec.writeRunAtomic(targetSlotFile, restored) }
+                }
                 restored.activeShift?.generatedTickets?.let {
                     ProceduralTicketGenerator.registerAll(it)
                 }
@@ -99,6 +104,7 @@ class GameStorageManager(
                             hasDecisions = restored.decisionLog.isNotEmpty(),
                             hasArchive = archive.entries.isNotEmpty(),
                         ),
+                        migrationNoticeAr = loaded.migratedFrom?.let { SaveMigrations.noticeAr(it) },
                     ),
                     shouldPersistFreshRun = false,
                 )

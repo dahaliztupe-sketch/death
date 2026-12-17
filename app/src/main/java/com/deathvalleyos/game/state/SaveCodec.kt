@@ -18,7 +18,8 @@ object SaveCodec {
     private val archiveAdapter = moshi.adapter(ArchiveStore::class.java)
 
     sealed class LoadResult<out T> {
-        data class Success<T>(val value: T) : LoadResult<T>()
+        /** [migratedFrom] is the schema the save was upgraded from, or null for a current save. */
+        data class Success<T>(val value: T, val migratedFrom: Int? = null) : LoadResult<T>()
         data object Missing : LoadResult<Nothing>()
         data class LegacyMigrated(val fromSchemaVersion: Int, val noticeAr: String) : LoadResult<Nothing>()
         data class Corrupt(val reasonAr: String) : LoadResult<Nothing>()
@@ -33,10 +34,14 @@ object SaveCodec {
         } else if (parsed.schemaVersion > BalanceConfig.SCHEMA_VERSION) {
             LoadResult.Corrupt("إصدار الحفظ أحدث من هذه النسخة.")
         } else if (parsed.schemaVersion < BalanceConfig.SCHEMA_VERSION) {
-            LoadResult.LegacyMigrated(
-                fromSchemaVersion = parsed.schemaVersion,
-                noticeAr = "تم تحديث موازنة المحاكاة؛ بدأت جولة متوافقة مع الإبقاء على الأرشيف والإعدادات.",
-            )
+            if (!SaveMigrations.canMigrate(parsed.schemaVersion)) {
+                LoadResult.LegacyMigrated(
+                    fromSchemaVersion = parsed.schemaVersion,
+                    noticeAr = "هذا الحفظ من إصدار قديم لا يمكن ترقيته؛ بدأت جولة جديدة مع الإبقاء على الأرشيف والإعدادات.",
+                )
+            } else {
+                LoadResult.Success(SaveMigrations.migrate(parsed), migratedFrom = parsed.schemaVersion)
+            }
         } else {
             LoadResult.Success(parsed)
         }
