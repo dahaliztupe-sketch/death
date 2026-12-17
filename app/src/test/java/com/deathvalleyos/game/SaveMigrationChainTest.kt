@@ -114,4 +114,57 @@ class SaveMigrationChainTest {
 
     private fun com.deathvalleyos.game.sim.ShiftState.activeTicketIdOrQueueFirst(): String? =
         activeTicket?.id ?: queueTicketIds.firstOrNull()
+
+    @Test
+    fun `the chain never skips or repeats a version`() {
+        val oldest = migrated(1).copy(schemaVersion = com.deathvalleyos.game.state.SaveMigrations.MIN_MIGRATABLE_VERSION)
+        var current = oldest
+        while (current.schemaVersion < BalanceConfig.SCHEMA_VERSION) {
+            val before = current.schemaVersion
+            current = com.deathvalleyos.game.state.SaveMigrations.stepOnce(current)
+            assertEquals("a step must move exactly one version forward", before + 1, current.schemaVersion)
+        }
+        assertEquals("the walk lands exactly on the current schema", BalanceConfig.SCHEMA_VERSION, current.schemaVersion)
+    }
+
+    @Test
+    fun `an upgraded campaign survives a full month with its money and its people intact`() {
+        (1..7).forEach { version ->
+            val state = migrated(version)
+            val burned = SimTickKernel.tickPayrollAndBurn(state)
+            val ticked = SimTickKernel.tickSnapshot(burned)
+
+            assertEquals(
+                "v$version: cash moves by revenue minus burn, nothing else",
+                state.cash + burned.monthlyRevenue - burned.monthlyBurn,
+                burned.cash,
+            )
+            assertTrue(
+                "v$version: runway stays on its scale, was ${ticked.runwayMonths()}",
+                ticked.runwayMonths() in 0..99,
+            )
+            assertEquals(
+                "v$version: headcount counts only people still at the company",
+                ticked.people.count { it.isEmployee && !it.memory.leftCompany },
+                ticked.activeEmployees().size,
+            )
+            val staffIds = ticked.people.map { it.id }.toSet()
+            val delegated = ticked.activeShift?.delegatedByPersonIds.orEmpty()
+            assertTrue(
+                "v$version: nobody is delegated to a person who is not in the save: ${delegated - staffIds}",
+                staffIds.containsAll(delegated),
+            )
+        }
+    }
+
+    @Test
+    fun `a fixture exists for every schema version this build can still upgrade`() {
+        (com.deathvalleyos.game.state.SaveMigrations.MIN_MIGRATABLE_VERSION until BalanceConfig.SCHEMA_VERSION).forEach { version ->
+            val resource = javaClass.classLoader!!.getResource("saves/v$version.json")
+            assertTrue(
+                "schema v$version has no fixture; freeze a real snapshot of it before bumping the schema",
+                resource != null,
+            )
+        }
+    }
 }

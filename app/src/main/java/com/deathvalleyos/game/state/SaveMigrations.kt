@@ -57,6 +57,9 @@ internal object SaveMigrations {
         return current.copy(schemaVersion = BalanceConfig.SCHEMA_VERSION)
     }
 
+    /** One version forward. Exposed so a test can prove the chain never skips a step. */
+    internal fun stepOnce(state: RunState): RunState = stepFrom(state.schemaVersion, state)
+
     private fun stepFrom(fromVersion: Int, state: RunState): RunState = when (fromVersion) {
         1 -> state.copy(schemaVersion = 2)
         2 -> state.copy(schemaVersion = 3, activeBoardMeeting = null)
