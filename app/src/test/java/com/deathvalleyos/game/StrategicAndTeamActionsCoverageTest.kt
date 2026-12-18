@@ -11,6 +11,8 @@ import com.deathvalleyos.game.sim.RunState
 import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.sim.SimStrategicActions
 import com.deathvalleyos.game.sim.SimTeamAndProductActions
+import com.deathvalleyos.game.sim.SimTickKernel
+import com.deathvalleyos.game.state.SaveCodec
 import com.deathvalleyos.game.sim.SpecialistRecruitmentData
 import com.deathvalleyos.game.sim.StrategicMapData
 import org.junit.Assert.assertEquals
@@ -122,9 +124,10 @@ class StrategicAndTeamActionsCoverageTest {
     fun `a contract is signed once and its revenue counts once`() {
         val contract = ContractsAndGearData.availableContracts.first()
         val before = rich()
-        if (!SimStrategicActions.canSignContract(before, contract.id)) {
-            return
-        }
+        assertTrue(
+            "the fixture must qualify for a contract, or this case proves nothing",
+            SimStrategicActions.canSignContract(before, contract.id),
+        )
         val after = SimStrategicActions.signContract(before, contract.id)
         assertEquals("the contract is on the books once", 1, after.activeContracts.count { it.id == contract.id })
 
@@ -136,9 +139,10 @@ class StrategicAndTeamActionsCoverageTest {
     fun `security gear is bought once and never duplicated`() {
         val gear = ContractsAndGearData.securityGearCatalog.first()
         val before = rich()
-        if (!SimStrategicActions.canBuySecurityGear(before, gear.id)) {
-            return
-        }
+        assertTrue(
+            "the fixture must be able to afford the gear, or this case proves nothing",
+            SimStrategicActions.canBuySecurityGear(before, gear.id),
+        )
         val after = SimStrategicActions.buySecurityGear(before, gear.id)
         assertEquals("the gear is installed once", 1, after.installedSecurityGearIds.count { it == gear.id })
         assertEquals("and a second call changes nothing", after, SimStrategicActions.buySecurityGear(after, gear.id))
@@ -228,5 +232,65 @@ class StrategicAndTeamActionsCoverageTest {
 
         val back = SimTeamAndProductActions.toggleRestSpecialist(resting, candidate.id)
         assertFalse("toggling again brings them back", back.people.first { it.id == candidate.id }.restingForShift)
+    }
+
+    @Test
+    fun `what a player already spent stays spent after a save and reload`() {
+        val upgrade = CustomizationData.officeUpgrades.first()
+        val location = StrategicMapData.locations.first {
+            it.id != StrategicMapData.STARTER_LOCATION_ID && 60 >= it.minMonth && 100 >= it.minPmf
+        }
+        val contract = ContractsAndGearData.availableContracts.first()
+        val gear = ContractsAndGearData.securityGearCatalog.first()
+        val mission = MissionsData.allMissions.first { MissionsData.isConditionMet(rich(), it) }
+
+        var state = rich()
+        state = SimStrategicActions.installOfficeUpgrade(state, upgrade.id)
+        state = SimStrategicActions.expandToStrategicLocation(state, location.id)
+        state = SimStrategicActions.signContract(state, contract.id)
+        state = SimStrategicActions.buySecurityGear(state, gear.id)
+        state = SimStrategicActions.claimMissionReward(state, mission.id)
+        state = SimStrategicActions.executeRivalCounterMove(state, RivalCounterMoveType.CUSTOMER_RETENTION)
+        state = SimTeamAndProductActions.runProductSprint(state, ProductSprintType.REFACTOR_SPRINT)
+
+        // The player closes the game and comes back: the save has to remember every limit.
+        val reloaded = SaveCodec.decodeRun(SaveCodec.encodeRun(state))
+        assertTrue("the save must load", reloaded is SaveCodec.LoadResult.Success)
+        val back = (reloaded as SaveCodec.LoadResult.Success).value
+
+        assertEquals("cash is not refunded by a reload", state.cash, back.cash)
+        assertFalse("an installed upgrade stays installed", SimStrategicActions.canInstallOfficeUpgrade(back, upgrade.id))
+        assertFalse("an expanded location stays expanded", SimStrategicActions.canExpandToLocation(back, location.id))
+        assertFalse("a signed contract cannot be signed again", SimStrategicActions.canSignContract(back, contract.id))
+        assertFalse("bought gear cannot be bought again", SimStrategicActions.canBuySecurityGear(back, gear.id))
+        assertFalse("a claimed mission cannot be claimed again", SimStrategicActions.canClaimMission(back, mission.id))
+        assertFalse(
+            "the chapter's rival counter stays used",
+            SimStrategicActions.canExecuteRivalCounterMove(back, RivalCounterMoveType.CUSTOMER_RETENTION),
+        )
+        assertFalse(
+            "the month's sprint stays used",
+            SimTeamAndProductActions.canRunProductSprint(back, ProductSprintType.REFACTOR_SPRINT),
+        )
+    }
+
+    @Test
+    fun `an upgrade the player paid for actually changes the next month`() {
+        val upgrade = CustomizationData.officeUpgrades.first { it.monthlyBurnReduction > 0 || it.pmfBonus != 0 }
+        val before = rich().copy(officeCustomization = rich().officeCustomization.copy(installedUpgrades = emptyList()))
+        val after = SimStrategicActions.installOfficeUpgrade(before, upgrade.id)
+
+        val monthBefore = SimTickKernel.tickPayrollAndBurn(before)
+        val monthAfter = SimTickKernel.tickPayrollAndBurn(after)
+
+        if (upgrade.monthlyBurnReduction > 0) {
+            assertTrue(
+                "a burn reduction has to reach the month, not just the list",
+                monthAfter.monthlyBurn < monthBefore.monthlyBurn,
+            )
+        }
+        if (upgrade.pmfBonus != 0) {
+            assertTrue("a fit bonus has to reach the month", monthAfter.monthlyRevenue > monthBefore.monthlyRevenue)
+        }
     }
 }
