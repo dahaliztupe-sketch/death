@@ -27,6 +27,8 @@ class TicketSheetShotProbe {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    private var scenario: ActivityScenario<MainActivity>? = null
+
     @org.junit.Before
     fun setUp() {
         TestCloudHarness.installSignedInTestSession()
@@ -40,18 +42,31 @@ class TicketSheetShotProbe {
     private fun shoot(name: String) {
         // The CI uploads app/build/reports/tests on failure, so the shots live there.
         val dir = File("build/reports/tests/shots").apply { mkdirs() }
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        File(dir, "$name.png").outputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        var width = 0
+        var height = 0
+        scenario!!.onActivity { activity ->
+            val view = activity.window.decorView
+            val bitmap = Bitmap.createBitmap(
+                view.width.coerceAtLeast(1),
+                view.height.coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+            view.draw(android.graphics.Canvas(bitmap))
+            width = bitmap.width
+            height = bitmap.height
+            File(dir, "$name.png").outputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
         }
-        println("SHOT|$name|${bitmap.width}x${bitmap.height}")
+        println("SHOT|$name|${width}x${height}")
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "ar-ldrtl-w360dp-h640dp")
     fun `capture the ticket sheet`() {
         File(ApplicationProvider.getApplicationContext<Context>().filesDir, "dvos_saves").deleteRecursively()
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { launched ->
+            scenario = launched
             composeRule.waitForIdle()
             shoot("01-start")
             composeRule.onNodeWithTag("start_first_run_button").performScrollTo().performClick()
