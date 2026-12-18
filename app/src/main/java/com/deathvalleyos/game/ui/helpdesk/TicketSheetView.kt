@@ -83,7 +83,8 @@ fun TicketSheetView(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // The ticket is a management decision before it is a task: what closing it does to the
-            // company is the first thing on the sheet, not a reward discovered afterwards.
+            // company is the first thing on the sheet, not a reward discovered afterwards. One line,
+            // so the two finishing actions stay above the fold on a 360x640 phone.
             Surface(
                 color = palette.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
@@ -92,26 +93,19 @@ fun TicketSheetView(
                     .fillMaxWidth()
                     .testTag("ticket_company_impact"),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = "أثر إغلاق التذكرة على الشركة",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.goldGlow,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        ImpactCell("السيولة", signedDelta(ticket.rewardDelta.cash), palette)
-                        ImpactCell("السوق", signedDelta(ticket.rewardDelta.pmf), palette)
-                        ImpactCell("السمعة", signedDelta(ticket.rewardDelta.reputation), palette)
-                        ImpactCell("الدين التقني", signedDelta(ticket.rewardDelta.techDebt), palette)
-                    }
-                }
+                Text(
+                    text = "أثر الإغلاق: " + listOf(
+                        "سيولة ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.cash))}",
+                        "سوق ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.pmf))}",
+                        "سمعة ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.reputation))}",
+                        "دين ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.techDebt))}",
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.ink,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
             }
 
             Surface(
@@ -458,37 +452,3 @@ fun TicketSheetView(
 }
 
 private fun signedDelta(value: Int): String = if (value > 0) "+$value" else "$value"
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.ImpactCell(
-    label: String,
-    value: String,
-    palette: com.deathvalleyos.game.ui.theme.DvosPalette,
-) {
-    Surface(
-        color = palette.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, palette.steelHeader),
-        modifier = Modifier.weight(1f),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.inkMuted,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                text = TagAr.bidiIsolate(value),
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
-                color = if (value.startsWith("+")) palette.teal else palette.terracotta,
-                maxLines = 1,
-            )
-        }
-    }
-}
