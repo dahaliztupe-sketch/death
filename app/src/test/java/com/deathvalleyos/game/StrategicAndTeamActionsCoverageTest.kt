@@ -129,7 +129,7 @@ class StrategicAndTeamActionsCoverageTest {
             SimStrategicActions.canSignContract(before, contract.id),
         )
         val after = SimStrategicActions.signContract(before, contract.id)
-        assertEquals("the contract is on the books once", 1, after.activeContracts.count { it.id == contract.id })
+        assertEquals("the contract is on the books once", 1, after.activeContracts.count { it.contractId == contract.id })
 
         assertFalse("the same contract cannot be signed twice", SimStrategicActions.canSignContract(after, contract.id))
         assertEquals("and a second call changes nothing", after, SimStrategicActions.signContract(after, contract.id))
