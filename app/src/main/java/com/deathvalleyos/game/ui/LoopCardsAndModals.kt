@@ -36,6 +36,7 @@ import com.deathvalleyos.game.sim.CampaignMode
 import com.deathvalleyos.game.sim.Chapter
 import com.deathvalleyos.game.sim.PostMortemReport
 import com.deathvalleyos.game.sim.RunState
+import com.deathvalleyos.game.sim.SimEngine
 import com.deathvalleyos.game.ui.theme.LocalDvosPalette
 
 @Composable
@@ -51,7 +52,7 @@ fun ShareCardView(
         runState.campaignMode == CampaignMode.ENDLESS_NOC ->
             "${TagAr.ENDLESS_WAVE_PREFIX} ${TagAr.bidiIsolate(runState.endlessWave.toString())} (${TagAr.ENDLESS_BEST_WAVE_PREFIX} ${TagAr.bidiIsolate(runState.bestEndlessWave.toString())})"
         runState.ending != null -> "النهاية: ${runState.ending.titleAr}"
-        runState.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS -> "الإنجاز: عبور الستين شهراً وإتمام الإرث"
+        SimEngine.isCampaignVictory(runState) -> "الفوز: عبور الستين شهراً وإتمام الإرث"
         else -> "إتمام فصل ${runState.chapter.titleAr}"
     }
 
@@ -261,6 +262,23 @@ fun ChapterEpilogueView(
                         style = MaterialTheme.typography.titleMedium,
                         color = palette.onSteel,
                         fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            if (SimEngine.isCampaignVictory(runState)) {
+                Surface(
+                    color = palette.goldTrim,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("campaign_victory_banner"),
+                ) {
+                    Text(
+                        text = "أكملت الستين شهراً. الحملة انتهت بالفوز في ${TagAr.formatMonthAr(runState.month, BalanceConfig.FULL_CAMPAIGN_MONTHS)}.",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = palette.onSteel,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
             }

@@ -506,6 +506,16 @@ object SimEngine {
 
     fun chapterEndMonth(chapter: Chapter): Int = chapter.endMonth
 
+    /**
+     * The campaign is won by surviving to the end of the last chapter: month 60 of 60. Reaching the
+     * end of an earlier chapter is a milestone, not a win, and a run that ended on a failure meter
+     * never counts even if it reached the last month.
+     */
+    fun isCampaignVictory(state: RunState): Boolean =
+        !state.gameOver &&
+            state.beat == LoopBeat.CHAPTER_COMPLETE &&
+            state.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS
+
     fun nextChapterAfter(chapter: Chapter): Chapter? = when (chapter) {
         Chapter.GARAGE -> Chapter.VALLEY
         Chapter.VALLEY -> Chapter.OPEN_DESERT

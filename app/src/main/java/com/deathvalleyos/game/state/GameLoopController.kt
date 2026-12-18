@@ -174,7 +174,7 @@ internal class GameLoopController(
         }
         enqueuePersistRun(resolved)
         if (resolved.beat == LoopBeat.CHAPTER_COMPLETE) {
-            val isLegacy = resolved.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS
+            val isLegacy = SimEngine.isCampaignVictory(resolved)
             emitCinematicMoment(
                 CinematicEventKind.MILESTONE_ACHIEVED,
                 if (isLegacy) TagAr.CINEMATIC_LEGACY_VICTORY_TITLE else TagAr.CINEMATIC_MILESTONE_TITLE,
