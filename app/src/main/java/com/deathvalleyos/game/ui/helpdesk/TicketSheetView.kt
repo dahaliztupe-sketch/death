@@ -82,6 +82,38 @@ fun TicketSheetView(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // The ticket is a management decision before it is a task: what closing it does to the
+            // company is the first thing on the sheet, not a reward discovered afterwards.
+            Surface(
+                color = palette.surfaceVariant,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ticket_company_impact"),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "أثر إغلاق التذكرة على الشركة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.goldGlow,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ImpactCell("السيولة", signedDelta(ticket.rewardDelta.cash), palette)
+                        ImpactCell("السوق", signedDelta(ticket.rewardDelta.pmf), palette)
+                        ImpactCell("السمعة", signedDelta(ticket.rewardDelta.reputation), palette)
+                        ImpactCell("الدين التقني", signedDelta(ticket.rewardDelta.techDebt), palette)
+                    }
+                }
+            }
+
             Surface(
                 color = palette.steelHeader,
                 shape = RoundedCornerShape(8.dp),
@@ -105,11 +137,38 @@ fun TicketSheetView(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "${TagAr.HELPDESK_SLA_PREFIX} ${TagAr.bidiIsolate("$minutesUsed/${ticket.slaMinutes}")} ${TagAr.HELPDESK_MINUTES_SUFFIX}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "الوقت المستهلك",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
+                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = TagAr.bidiIsolate("$minutesUsed"),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
+                                )
+                                Text(
+                                    text = "من",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = palette.onSteel,
+                                )
+                                Text(
+                                    text = TagAr.bidiIsolate("${ticket.slaMinutes}"),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = palette.onSteel,
+                                )
+                            }
+                            Text(
+                                text = "دقيقة",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.onSteel,
+                            )
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(
                                 text = slaRemClock,
@@ -394,6 +453,42 @@ fun TicketSheetView(
                 }
             }
 
+        }
+    }
+}
+
+private fun signedDelta(value: Int): String = if (value > 0) "+$value" else "$value"
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.ImpactCell(
+    label: String,
+    value: String,
+    palette: com.deathvalleyos.game.ui.theme.DvosPalette,
+) {
+    Surface(
+        color = palette.surface,
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, palette.steelHeader),
+        modifier = Modifier.weight(1f),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.inkMuted,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                text = TagAr.bidiIsolate(value),
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
+                color = if (value.startsWith("+")) palette.teal else palette.terracotta,
+                maxLines = 1,
+            )
         }
     }
 }
