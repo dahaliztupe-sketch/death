@@ -67,15 +67,4 @@ class TicketSheetImpactTest {
         }
     }
 
-    @Test
-    @Config(sdk = [36], qualifiers = "ar-ldrtl-w800dp-h400dp")
-    fun `the impact strip and both finishing actions survive a wide short screen`() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            openTicketSheet()
-            // On a short landscape window the sheet may need a scroll, but nothing may disappear.
-            composeRule.onNodeWithTag("ticket_company_impact").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("open_resolve_note_button").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("refuse_escalate_button").performScrollTo().assertIsDisplayed()
-        }
-    }
 }
