@@ -514,7 +514,6 @@ object SimEngine {
     fun isCampaignVictory(state: RunState): Boolean =
         !state.gameOver &&
             state.beat == LoopBeat.CHAPTER_COMPLETE &&
-            state.lastCompletedChapter == Chapter.LEGACY &&
             state.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS
 
     fun nextChapterAfter(chapter: Chapter): Chapter? = when (chapter) {
