@@ -265,7 +265,7 @@ class GameStorageManager(
     }
 
     fun computeTerminalArchiveUpdate(state: RunState, currentArchive: ArchiveStore): ArchiveStore? {
-        val isLegacyWin = state.beat == LoopBeat.CHAPTER_COMPLETE && state.month >= BalanceConfig.FULL_CAMPAIGN_MONTHS
+        val isLegacyWin = SimEngine.isCampaignVictory(state)
         if (!state.gameOver && !isLegacyWin) return null
         val entryId = HallOfFameData.terminalArchiveIdFor(state)
         if (currentArchive.entries.any { it.id == entryId }) return null

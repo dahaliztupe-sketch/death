@@ -129,7 +129,7 @@ class BalanceAuditTest {
     }
 
     @Test
-    fun `print the 48 campaign balance table`() {
+    fun `print the campaign behaviour table`() {
         val strategies = listOf(
             Triple("PASS_BUY", ShiftPolicyBot.TicketPolicy.ALL_PASS, true),
             Triple("PASS_SKIP", ShiftPolicyBot.TicketPolicy.ALL_PASS, false),
@@ -155,7 +155,7 @@ class BalanceAuditTest {
         val debts = rows.map { it.maxDebt }.sorted()
         val pmfs = rows.map { it.endPmf }.sorted()
         println(
-            "AUDIT_SUMMARY|campaigns=${rows.size}|wins=$wins|winRate=${(wins * 100) / rows.size}%|" +
+            "AUDIT_SUMMARY|campaigns=${rows.size}|completed=${wins}|" +
                 "minRunway=${runways.first()}|medianMinRunway=${runways[runways.size / 2]}|" +
                 "debtP50=${debts[debts.size / 2]}|debtP90=${debts[(debts.size * 9) / 10]}|" +
                 "pmfP10=${pmfs[pmfs.size / 10]}|pmfP50=${pmfs[pmfs.size / 2]}|" +
