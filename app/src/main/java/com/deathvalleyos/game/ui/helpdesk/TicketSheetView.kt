@@ -82,6 +82,32 @@ fun TicketSheetView(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // The ticket is a management decision before it is a task: what closing it does to the
+            // company is the first thing on the sheet, not a reward discovered afterwards. One line,
+            // so the two finishing actions stay above the fold on a 360x640 phone.
+            Surface(
+                color = palette.surfaceVariant,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, palette.goldTrim),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ticket_company_impact"),
+            ) {
+                Text(
+                    text = "أثر الإغلاق: " + listOf(
+                        "سيولة ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.cash))}",
+                        "سوق ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.pmf))}",
+                        "سمعة ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.reputation))}",
+                        "دين ${TagAr.bidiIsolate(signedDelta(ticket.rewardDelta.techDebt))}",
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.ink,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+
             Surface(
                 color = palette.steelHeader,
                 shape = RoundedCornerShape(8.dp),
@@ -105,11 +131,38 @@ fun TicketSheetView(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "${TagAr.HELPDESK_SLA_PREFIX} ${TagAr.bidiIsolate("$minutesUsed/${ticket.slaMinutes}")} ${TagAr.HELPDESK_MINUTES_SUFFIX}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "الوقت المستهلك",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
+                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = TagAr.bidiIsolate("$minutesUsed"),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = if (minutesUsed > ticket.slaMinutes) palette.terracotta else palette.onSteel,
+                                )
+                                Text(
+                                    text = "من",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = palette.onSteel,
+                                )
+                                Text(
+                                    text = TagAr.bidiIsolate("${ticket.slaMinutes}"),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = palette.onSteel,
+                                )
+                            }
+                            Text(
+                                text = "دقيقة",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.onSteel,
+                            )
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(
                                 text = slaRemClock,
@@ -397,3 +450,5 @@ fun TicketSheetView(
         }
     }
 }
+
+private fun signedDelta(value: Int): String = if (value > 0) "+$value" else "$value"
